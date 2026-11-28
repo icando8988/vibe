@@ -1,5 +1,10 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { PublicChannelFeedGrid, type PublicChannelFeed } from './public-channel-feed';
+import { HomeDepartureFact } from './home-departure-fact';
+import { LatestStories } from './latest-stories';
+import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
+import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
 
 /**
  * DESIGN-HOME-PHOTO-REVISION-102: 홈 실사 사진(분위기 연출용). Wikimedia Commons 출처·라이선스를 화면에 함께 표기한다.
@@ -28,13 +33,35 @@ const preparationSteps = [
 ];
 
 /**
+ * 채널 영역 제목(한 곳에서만 쓴다). 화면 글자와 접근 이름이 모두 이 상수에서 나온다.
+ * HOME-CHANNEL-HEADING-ZOOM200: 좁은 폭·확대에서 "Instagram에/서" 끊김을 막으려고 가운뎃점 뒤에 줄바꿈 자리(<wbr>)를 둔다.
+ * HOME-CHANNEL-HEADING-AX-A1: <wbr>로 글 조각이 나뉘면 Chrome이 이름에 공백을 넣으므로 aria-label로 원래 문장을 그대로 준다.
+ */
+const CHANNELS_TITLE = '블로그·Threads·Instagram에서 이야기를 만나세요.';
+
+/** 가운뎃점 뒤마다 <wbr>를 넣는다. 보이는 글자는 입력과 같다. */
+function breakAfterDots(text: string) {
+  const parts = text.split('·');
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      {i < parts.length - 1 ? <>·<wbr /></> : null}
+    </Fragment>
+  ));
+}
+
+/** HOME-02 홈 출항일 데이터 값. 주인님 결정(2026-11-28)으로 미정(TBD)이다. 확정일 표시는 날짜 승인 뒤 별도 작업에서 연결한다. */
+const HOME_DEPARTURE_DATE: string = DEPARTURE_DATE_TBD;
+
+/**
  * DESIGN-CHANNELS-HOME-082: 홈은 공개 채널 콘텐츠 중심으로 구성한다.
  * channelFeeds는 서버가 외부 게시 확인 항목만 담아 넘긴다(계약은 public-channel-feed.tsx).
  * 넘기지 않으면 세 채널 모두 빈 상태로 보인다 — 개발용 fixture를 기본값으로 두지 않는다.
+ * HOME-06: latestStories는 page가 getLatestStories() 결과(서버 판정 공개 DTO)를 넘긴다. 넘기지 않으면(null) 최신 이야기 영역을 그리지 않는다.
  */
-export function ProjectHome({ channelFeeds = [] }: { channelFeeds?: readonly PublicChannelFeed[] }) {
+export function ProjectHome({ channelFeeds = [], latestStories = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null }) {
   return (
-    <main id="main-content" tabIndex={-1} className="ds-main">
+    <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
       {/* DESIGN-HOME-PHOTO-REVISION-102: 097 "지구 한 바퀴" 문구 유지, 배경을 실사 사진(분위기 연출용)으로 교체. 사진은 장식(alt=""), 정보는 텍스트로 전달. */}
       <section className="ds-hero ds-hero--photo" aria-labelledby="home-title">
         <picture className="ds-hero-photo-media">
@@ -48,7 +75,7 @@ export function ProjectHome({ channelFeeds = [] }: { channelFeeds?: readonly Pub
             <p className="ds-lead">원민철의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·Threads·Instagram에 남길 계획입니다.</p>
             <dl className="ds-hero-photo-facts">
               <div><dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd></div>
-              <div><dt>일정</dt><dd>출발일 미정</dd></div>
+              <HomeDepartureFact departureDate={HOME_DEPARTURE_DATE} />
             </dl>
             <div className="ds-actions">
               <a className="ds-button ds-button--primary" href="#channels">채널별 공개 글 보기 <span aria-hidden="true">↓</span></a>
@@ -60,11 +87,14 @@ export function ProjectHome({ channelFeeds = [] }: { channelFeeds?: readonly Pub
         <p className="ds-hero-photo-credit">분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.hero} /></p>
       </section>
 
+      {/* HOME-06 D2: 최신 이야기는 기존 채널별 공개 글 그리드 바로 앞에 둔다(그리드·기존 자료 경로 유지). */}
+      {latestStories ? <LatestStories data={latestStories} /> : null}
+
       <section id="channels" tabIndex={-1} className="ds-section ds-container" aria-labelledby="channels-title">
         <div className="ds-section-heading">
           <div>
             <p className="ds-eyebrow">채널별 공개 글</p>
-            <h2 id="channels-title">블로그·Threads·Instagram에서 이야기를 만나세요.</h2>
+            <h2 id="channels-title" aria-label={CHANNELS_TITLE}>{breakAfterDots(CHANNELS_TITLE)}</h2>
             <p className="ds-section-intro">게시가 확인된 글만 모아 보여드리고, 아직 준비 중인 채널은 그 상태를 칸마다 안내합니다. 게시가 확인되지 않은 글은 표시하지 않습니다.</p>
           </div>
         </div>

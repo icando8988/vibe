@@ -1,6 +1,7 @@
 import { ProjectHome } from "../components/project-home";
 import { PUBLIC_CHANNEL_ORDER, type PublicChannelFeed, type PublicChannelUnavailable } from "../components/public-channel-feed";
 import { getPublicChannelFeeds } from "@/server/public-feed";
+import { getLatestStories, type LatestStoriesData } from "@/server/public-feed/latest-stories";
 
 /**
  * 홈(Server Component) — FE-HOME-PUBLIC-FEED-085.
@@ -29,7 +30,20 @@ async function loadChannelFeeds(): Promise<readonly PublicChannelFeed[]> {
   return PUBLIC_CHANNEL_ORDER.map((channel) => ({ channel, posts: [], unavailable: reason }));
 }
 
+/**
+ * HOME-06 최신 이야기 — getLatestStories()(server-only, 1단계: 사이트 안 이야기만·블로그 not_configured)의 공개 DTO를 그대로 넘긴다.
+ * 로더는 이야기 읽기 실패를 stories: "error"로 돌려준다. 그래도 예외가 나면 같은 모양의 실패 값으로 바꾼다(블로그는 꺼진 상태 유지).
+ */
+async function loadLatestStories(): Promise<LatestStoriesData> {
+  try {
+    return await getLatestStories();
+  } catch {
+    return { items: [], blog: { kind: "not_configured" }, blogProfileUrl: null, stories: "error", hasPublishedStories: false };
+  }
+}
+
 // ProjectHome이 자체 main#main-content와 h1을 포함한다. 추가 main으로 감싸지 않는다.
 export default async function HomePage() {
-  return <ProjectHome channelFeeds={await loadChannelFeeds()} />;
+  const [channelFeeds, latestStories] = await Promise.all([loadChannelFeeds(), loadLatestStories()]);
+  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} />;
 }

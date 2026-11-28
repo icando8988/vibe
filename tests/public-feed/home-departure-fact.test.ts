@@ -1,0 +1,51 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { DEPARTURE_DATE_TBD } from "@/lib/domain/departure-countdown";
+import { HomeDepartureFact } from "@/components/home-departure-fact";
+import { ProjectHome } from "@/components/project-home";
+
+const fact = (departureDate: string | null | undefined) => renderToStaticMarkup(createElement(HomeDepartureFact, { departureDate }));
+const TBD_FACT = '<div><dt>부산항 출항 예정일</dt><dd><span class="ds-date-tbd">202X년 xx월 xx일</span><span class="ds-visually-hidden">(미정)</span></dd></div>';
+const FALLBACK_FACT = "<div><dt>일정</dt><dd>출발일 미정</dd></div>";
+// 계산된 날짜·남은 날·배지·time이 새지 않았는지(자리 표시 "202X년"은 숫자 4자리가 아니라 걸리지 않음)
+const LEAK = /\d+일|D[-+]|D-DAY|\d{4}년|<time|출항까지|출항한 지|오늘 부산항/;
+
+describe("HOME-02 홈 출항일 칸", () => {
+  it("미정(TBD): 승인 글자와 숨은 (미정) 순서 그대로, 계산·배지·time 없음", () => {
+    const h = fact(DEPARTURE_DATE_TBD);
+    expect(h).toBe(TBD_FACT);
+    expect(h).not.toMatch(LEAK);
+    expect(h.indexOf("202X년 xx월 xx일")).toBeLessThan(h.indexOf("(미정)"));
+  });
+
+  it("미정이 아닌 값(형식이 맞는 날짜·값 없음·형식 오류·TBD 비슷한 값): 기존 칸 그대로", () => {
+    for (const other of ["2029-03-15", null, undefined, "", "tbd", " TBD", "TBD ", "202X년 xx월 xx일", "2029-02-30", "2029-3-15"]) {
+      expect(fact(other)).toBe(FALLBACK_FACT);
+    }
+  });
+});
+
+describe("HOME-02 홈 히어로 연결", () => {
+  const html = renderToStaticMarkup(createElement(ProjectHome, {}));
+  const facts = html.match(/<dl class="ds-hero-photo-facts">([\s\S]*?)<\/dl>/)?.[1] ?? "";
+
+  it("히어로 사실 칸: 지구 둘레 칸 다음에 미정 출항일 칸, 기존 '출발일 미정' 칸은 없음", () => {
+    expect(facts).toBe(`<div><dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd></div>${TBD_FACT}`);
+    expect(html).not.toContain("출발일 미정");
+  });
+
+  it("히어로에 남은 날·D-N/D+·출항 time이 새지 않음", () => {
+    const hero = html.match(/<section class="ds-hero ds-hero--photo"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(hero).not.toMatch(/D[-+]\d|D-DAY|출항까지|출항한 지|<time/);
+  });
+
+  it("브랜드·날짜 아닌 히어로 문구 유지", () => {
+    expect(html).toContain('<p class="ds-hero-photo-kicker">자전거 세계일주 · 출발 준비 중</p>');
+    expect(html).toContain("지구 한 바퀴,");
+    expect(html).toContain("원민철의 자전거 세계일주 도전 계획.");
+    expect(html).toContain('<dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd>');
+    expect(html).toContain("도전 이야기 읽기");
+    expect(html).toContain("분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다");
+  });
+});
