@@ -275,6 +275,7 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-photo-band-title { font-weight: 750; font-size: 1.05rem; }
 .ds-photo-band small { font-size: .72rem; }
 .ds-main .ds-photo-band a { color: inherit; }
+@media (max-width: 300px) { /* HOME-PHOTO-BAND-ZOOM200: 180·195px(200% 확대)에서 사진 띠 설명 글(absolute)이 띠 높이(162px)보다 길어져 윗부분이 잘린다(overflow: hidden, 180에서 115px). 300px 이하에서만 사진은 9rem으로 두고 설명 글을 사진 아래 글 흐름에 놓는다. 글자는 띠 배경 #24324a 위(대비 약 12:1) */ .ds-photo-band { height: auto; } .ds-photo-band picture { height: 9rem; } .ds-photo-band figcaption { position: static; padding-top: .8rem; background: none; } }
 .ds-photo-prep { display: grid; gap: .4rem; margin: 1.6rem 0 0; }
 .ds-photo-prep img { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 60%; border-radius: var(--ds-radius); }
 .ds-photo-prep figcaption { font-size: .78rem; color: var(--ds-muted); }
