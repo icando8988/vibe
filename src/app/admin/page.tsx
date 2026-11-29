@@ -49,6 +49,16 @@ export default async function AdminPage() {
           </Link>
         </section>
       ) : null}
+      {/* 개발 문서 관리: D1(admin + 승인됨)일 때만 보인다. 프로젝트 구성원 확인은 /admin/dev-docs 각 화면에서 다시 한다. */}
+      {distribution.allowed ? (
+        <section aria-labelledby="admin-dev-docs" className="dc-admin-entry">
+          <h2 id="admin-dev-docs">개발 문서 관리</h2>
+          <p>작업 현황, 관리자 승인, 실행 요청, 지침 반영을 한곳에서 확인합니다.</p>
+          <Link className="ds-text-link" href="/admin/dev-docs">
+            개발 문서 관리 열기
+          </Link>
+        </section>
+      ) : null}
     </PageMain>
   );
 }

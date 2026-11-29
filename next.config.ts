@@ -6,9 +6,35 @@ const privateNoStore = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+// 개발 문서 관리 지침 원문: 실행 시점에 fs로 읽으므로(src/server/dev-docs/guidelines.ts) 배포 묶음에 명시적으로 넣는다.
+// docs/dev-management/guidelines-index.json 색인과 그 색인이 가리키는 파일만 넣는다(handoff·harness 디렉터리 전체 금지).
+// 색인을 바꾸면 이 목록도 함께 바꾼다(tests/dev-docs/tracing-config.test.ts가 일치를 확인한다).
+const DEV_DOCS_TRACED_FILES = [
+  "./docs/dev-management/guidelines-index.json",
+  "./docs/dev-management/개발문서관리-운영지침.md",
+  "./docs/dev-management/README.md",
+  "./AGENTS.md",
+  "./CLAUDE.md",
+  "./handoff/workspace/AI_TEAM_RULES.md",
+  "./harness/PROTOCOL.md",
+  "./harness/VIBE.md",
+  "./handoff/workspace/.ai/TEAM_CURRENT.md",
+  "./handoff/workspace/.ai/roles/CODEX_MASTER.md",
+  "./handoff/workspace/.ai/roles/CLAUDE_DESIGN.md",
+  "./handoff/workspace/.ai/roles/CLAUDE_FRONT.md",
+  "./handoff/workspace/.ai/roles/CLAUDE_BACKEND.md",
+  "./handoff/workspace/.ai/roles/CLAUDE_CODE.md",
+  "./handoff/workspace/.ai/roles/CODEX_SUB_UI.md",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/admin/dev-docs": DEV_DOCS_TRACED_FILES,
+    "/admin/dev-docs/**": DEV_DOCS_TRACED_FILES,
+    "/api/admin/dev-docs/**": DEV_DOCS_TRACED_FILES,
+  },
   async headers() {
     return [
       {

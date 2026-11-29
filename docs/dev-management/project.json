@@ -1,0 +1,24 @@
+{
+  "id": "vibe",
+  "name": "작심천일(VIBE)",
+  "roles": [
+    { "id": "CX-MASTER-01", "label": "Master(Codex)", "scope": "총괄·계획·통합, 배포·운영 판단" },
+    { "id": "CC-DESIGN-01", "label": "Design", "scope": "디자인·UI, 공통 CSS" },
+    { "id": "CC-FRONT-01", "label": "Front", "scope": "프런트 동작·화면 마크업" },
+    { "id": "CC-BACKEND-01", "label": "Backend", "scope": "서버·DB 계약·관리자 기능" },
+    { "id": "CC-TESTER-01", "label": "Tester", "scope": "독립 검수" },
+    { "id": "CX-QA-ADMIN-01", "label": "Admin QA(Codex)", "scope": "고부하 렌더 검수·디버그" },
+    { "id": "admin", "label": "관리자(주인님)", "scope": "승인·로그인·운영 실행" }
+  ],
+  "programs": [
+    { "id": "F01", "label": "F01 프로젝트/출판 탐색" },
+    { "id": "F02", "label": "F02 인증과 권한" },
+    { "id": "F03", "label": "F03 참여·취소·수량" },
+    { "id": "F04", "label": "F04 마이페이지/수동 입금 운영" },
+    { "id": "F05", "label": "F05 운영 관리와 알림" },
+    { "id": "HOME", "label": "작심천일 공개 홈페이지(§25)" },
+    { "id": "AUTOPOST", "label": "콘텐츠 배포(Blog·Threads·Instagram)" },
+    { "id": "DEV-DOCS", "label": "개발 문서 관리" }
+  ],
+  "_source": "역할: handoff/workspace/.ai/TEAM_CURRENT.md(2026-11-27·11-29), 프로그램: handoff/workspace/docs/MASTER_DEVELOPMENT_PLAN.md §6·§25, 콘텐츠 배포 콘솔"
+}
