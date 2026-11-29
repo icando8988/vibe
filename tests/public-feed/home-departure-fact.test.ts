@@ -30,8 +30,8 @@ describe("HOME-02 홈 히어로 연결", () => {
   const html = renderToStaticMarkup(createElement(ProjectHome, {}));
   const facts = html.match(/<dl class="ds-hero-photo-facts">([\s\S]*?)<\/dl>/)?.[1] ?? "";
 
-  it("히어로 사실 칸: 지구 둘레 칸 다음에 미정 출항일 칸, 기존 '출발일 미정' 칸은 없음", () => {
-    expect(facts).toBe(`<div><dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd></div>${TBD_FACT}`);
+  it("히어로 사실 칸: 미정 출항일 칸 하나만(적도 둘레 칸 삭제), 기존 '출발일 미정' 칸은 없음", () => {
+    expect(facts).toBe(TBD_FACT);
     expect(html).not.toContain("출발일 미정");
   });
 
@@ -43,8 +43,10 @@ describe("HOME-02 홈 히어로 연결", () => {
   it("브랜드·날짜 아닌 히어로 문구 유지", () => {
     expect(html).toContain('<p class="ds-hero-photo-kicker">자전거 세계일주 · 출발 준비 중</p>');
     expect(html).toContain("지구 한 바퀴,");
-    expect(html).toContain("원민철의 자전거 세계일주 도전 계획.");
-    expect(html).toContain('<dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd>');
+    expect(html).toContain("원더풀의 자전거 세계일주 도전 계획.");
+    expect(html).not.toContain("원민철");
+    expect(html).not.toContain("적도 기준 지구 둘레");
+    expect(html).not.toContain("40,075");
     expect(html).toContain("도전 이야기 읽기");
     expect(html).toContain("분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다");
   });

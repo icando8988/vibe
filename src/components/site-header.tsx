@@ -12,9 +12,9 @@ export function SiteHeader() {
       <a className="ds-skip-link" href="#main-content">본문 바로가기</a>
       <header className="ds-header">
         <div className="ds-container ds-header-inner">
-          <Link className="ds-brand" href="/" aria-label="세계일주 · 출판 프로젝트 홈">
+          <Link className="ds-brand" href="/" aria-label="작심천일 홈">
             <span className="ds-brand-symbol" aria-hidden="true">↗</span>
-            <span>세계일주 · 출판<span className="ds-brand-caption">프로젝트 · 임시 이름</span></span>
+            <span>작심천일</span>
           </Link>
           <nav aria-label="주요 메뉴" className="ds-nav">
             {navigation.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}

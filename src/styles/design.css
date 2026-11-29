@@ -22,6 +22,7 @@ body { margin: 0; color: var(--ds-ink); background: var(--ds-paper); font-family
 .ds-main, .ds-header, .ds-footer { overflow-wrap: anywhere; }
 /* 공개 화면 opt-in: 단어 단위 줄바꿈. 칸보다 긴 단어는 위 overflow-wrap이 받친다(HOME-KEEPALL-PUBLIC-20261123). */
 .ds-main--keep-all { word-break: keep-all; }
+.ds-footer { word-break: keep-all; }
 .ds-main h1, .ds-main h2, .ds-main h3, .ds-footer h2 { color: var(--ds-ink); line-height: 1.3; letter-spacing: -.035em; text-wrap: balance; }
 .ds-main h1 { font-size: clamp(2rem, 4.6vw, 3.8rem); margin: 0 0 1.3rem; }
 .ds-main h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 1rem; }
@@ -156,6 +157,7 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 /* HOME-02-DEPARTURE-TBD: 미정 날짜 자리 표시 "202X년 xx월 xx일"을 한 덩어리로(Design HOME-12 r2 T1). 추가 전용.
    폭 300px 이하(200% 확대의 좁은 상자)에서는 공백 위치 줄바꿈 허용(Design HOME-07-POLICY-PAGES). */
 .ds-date-tbd { white-space: nowrap; }
+.ds-nowrap { white-space: nowrap; } /* DESIGN-NARROW-PAREN-NOWRAP: 괄호 앞뒤에서 줄이 바뀌면 안 되는 짧은 덩어리(예: "사진(카자흐스탄의")를 묶는다. 묶는 덩어리는 가장 좁은 칸(200% 확대 160px에서 약 109px)보다 짧을 때만 쓴다 */
 @media (max-width: 300px) { .ds-date-tbd { white-space: normal; } }
 .ds-channel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; align-items: stretch; }
 .ds-channel { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.5rem; background: var(--ds-paper); border: 1px solid var(--ds-line); border-top: 5px solid var(--ds-blue); border-radius: var(--ds-radius); }
@@ -182,8 +184,11 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
   .ds-channel { padding: 1.15rem; }
 }
 @media (max-width: 300px) { /* DESIGN-CHANNEL-NARROW: 360·390 화면 200% 확대(180·195px) */
-  .ds-channel { padding: .8rem .6rem; } /* DESIGN-CHANNEL-NARROW r2: 좌우만 줄여 "보여드리/지" 끊김 제거 */
-  .ds-channel-empty { padding: .7rem .55rem; }
+  .ds-channel { padding: .8rem .3rem; } /* DESIGN-CHANNEL-NARROW r2: 좌우만 줄여 "보여드리/지" 끊김 제거. HOME-WORDBREAK-REST: .6→.3rem, 빈 상자 안내문 "않았습니/다." 끊김 제거(180px 여유 9px) */
+  .ds-channel-empty { padding: .7rem .3rem; }
+  /* HOME-WORDBREAK-REST: 공개 화면 제목 단계를 확대 화면에 맞춘다(h1 31.5px·h2 23.4px, 본문 18px). "함께하/기"·"없습니/다."·"준비합니/다." 끊김 제거. 따로 크기를 준 제목(히어로·채널)은 우선순위가 높아 그대로다 */
+  .ds-main--keep-all h1 { font-size: 1.75rem; }
+  .ds-main--keep-all h2 { font-size: 1.3rem; }
   /* DESIGN-BUTTON-ZOOM200 r2: 공개 화면(.ds-main--keep-all)만. 화살표가 따로 한 칸을 차지해 글이 3줄로 쪼개지지 않게 글과 화살표를 한 줄 흐름으로. 관리·로그인 화면 제외 */
   .ds-main--keep-all .ds-button { display: block; width: 100%; text-align: center; padding-inline: .8rem; }
   .ds-main--keep-all .ds-empty-state { padding: 1.2rem .7rem; }
@@ -204,7 +209,7 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-latest .ds-latest-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: .6rem 0 0; }
 @media (max-width: 300px) { .ds-latest .ds-post-card { padding: .8rem .6rem; } }
 @media (max-width: 300px) { /* HOME-06-VISUAL-POLISH O2: 링크 글이 두 줄로 접히면 화살표를 마지막 낱말 바로 뒤에 둔다. 높이 44px·초점 테두리는 기본 .ds-text-link 규칙 그대로 */ .ds-latest .ds-latest-links .ds-text-link { display: block; text-wrap: balance; } }
-@media (max-width: 300px) { /* HOME-CHANNEL-HEADING-ZOOM200: 채널 영역 제목의 "Instagram에서"가 1.6rem에서는 한 줄(144px)보다 길다. Front의 가운뎃점 뒤 <wbr>와 짝 */ #channels .ds-section-heading h2 { font-size: 1.2rem; } }
+@media (max-width: 300px) { /* HOME-CHANNEL-HEADING-ZOOM200: 채널 영역 제목의 "Instagram에서"가 1.6rem에서는 한 줄(144px)보다 길다. Front의 가운뎃점 뒤 <wbr>와 짝. HOME-WORDBREAK-REST: 1.2→1.05rem, 180px에서 여유 2px→8px */ #channels .ds-section-heading h2 { font-size: 1.05rem; } }
 /* DESIGN-HOME-HERO-GLOBE-097: 홈 히어로 B안 "지구 한 바퀴". 추가 전용 — 기존 .ds-hero 규칙은 그대로 두고 수정자 클래스로만 덮는다.
    밤하늘 남색 배경 위 텍스트 대비(계산값): #eef4ff 약 17:1, #b4c3da 약 10:1, 금색 #ffcf5a 약 12:1. 기본 파란 초점선은 남색 위에서 안 보이므로 금색으로 바꾼다. */
 .ds-hero.ds-hero--globe { --globe-bg: #07111f; --globe-ink: #eef4ff; --globe-sub: #b4c3da; --globe-gold: #ffcf5a; --globe-line: #2a3d5a; background: radial-gradient(1100px 560px at 78% 40%, #12305a 0%, var(--globe-bg) 62%); border-bottom: 0; color: var(--globe-ink); overflow: hidden; }
@@ -276,6 +281,8 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-photo-band small { font-size: .72rem; }
 .ds-main .ds-photo-band a { color: inherit; }
 @media (max-width: 300px) { /* HOME-PHOTO-BAND-ZOOM200: 180·195px(200% 확대)에서 사진 띠 설명 글(absolute)이 띠 높이(162px)보다 길어져 윗부분이 잘린다(overflow: hidden, 180에서 115px). 300px 이하에서만 사진은 9rem으로 두고 설명 글을 사진 아래 글 흐름에 놓는다. 글자는 띠 배경 #24324a 위(대비 약 12:1) */ .ds-photo-band { height: auto; } .ds-photo-band picture { height: 9rem; } .ds-photo-band figcaption { position: static; padding-top: .8rem; background: none; } }
+@media (max-width: 300px) { /* HOME-WORDBREAK-HEADER-HERO: 200% 확대 모사(195px 이하)에서 히어로 제목 "잇습니다."(글자 크기의 약 4.09배)가 제목 칸보다 넓어 "잇습니/다."로 끊긴다. 제목만 줄인다(창 폭 176px 이상에서 한 줄). */ .ds-main .ds-hero--photo h1 { font-size: 1.7rem; } }
+@media (max-width: 185px) { /* HOME-WORDBREAK-HEADER-HERO: 185px 이하(320px 화면의 200% = 160px 포함)에서 제목은 한 단계 더 줄이고(160px 여유 6px), 머리글 이름 "작심천일"(72px)이 "작심천/일"로 끊기지 않게 장식 기호와 간격만 줄인다(이름 글자·링크 대상·접근 이름 그대로, 링크 높이 44px 유지). */ .ds-main .ds-hero--photo h1 { font-size: 1.4rem; } .ds-header .ds-brand { gap: .3rem; } .ds-header .ds-brand-symbol { width: 1.5rem; height: 1.5rem; font-size: 1.1rem; } }
 .ds-photo-prep { display: grid; gap: .4rem; margin: 1.6rem 0 0; }
 .ds-photo-prep img { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 60%; border-radius: var(--ds-radius); }
 .ds-photo-prep figcaption { font-size: .78rem; color: var(--ds-muted); }

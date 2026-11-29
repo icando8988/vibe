@@ -6,8 +6,8 @@ import "../styles/design.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "세계일주·출판 프로젝트 (가칭)",
-    template: "%s | 세계일주·출판 프로젝트 (가칭)",
+    default: "작심천일",
+    template: "%s | 작심천일",
   },
   description: "자전거 세계일주 도전과 출판 여정을 기록하는 프로젝트 사이트 — 비공개 개발 단계",
   // 비공개 개발 단계: 검색 노출 금지. 공개 승인(RELEASE-001) 시 해제.
