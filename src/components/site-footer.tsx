@@ -4,7 +4,7 @@ export function SiteFooter() {
     <footer className="ds-footer">
       <div className="ds-container ds-footer-grid">
         <div>
-          <p className="ds-footer-title">세계일주 · 출판 프로젝트</p>
+          <p className="ds-footer-title">작심천일</p>
           <p>도전의 이야기와 책으로 만나는 여정.</p>
           <p className="ds-muted">비공개 검토용 화면 · 공식 이름과 공개 자료 준비 중</p>
         </div>

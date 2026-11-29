@@ -72,9 +72,8 @@ export function ProjectHome({ channelFeeds = [], latestStories = null }: { chann
           <div className="ds-hero-photo-copy">
             <p className="ds-hero-photo-kicker">자전거 세계일주 · 출발 준비 중</p>
             <h1 id="home-title"><span className="ds-hero-photo-line">지구 한 바퀴,</span> <span className="ds-hero-photo-line"><span className="ds-hero-photo-accent">페달</span>로 잇습니다.</span></h1>
-            <p className="ds-lead">원민철의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·Threads·Instagram에 남길 계획입니다.</p>
+            <p className="ds-lead">원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 {breakAfterDots('블로그·Threads·Instagram에')} 남길 계획입니다.</p>
             <dl className="ds-hero-photo-facts">
-              <div><dt>적도 기준 지구 둘레(약)</dt><dd>40,075km</dd></div>
               <HomeDepartureFact departureDate={HOME_DEPARTURE_DATE} />
             </dl>
             <div className="ds-actions">
@@ -108,7 +107,7 @@ export function ProjectHome({ channelFeeds = [], latestStories = null }: { chann
         </picture>
         <figcaption>
           <span className="ds-photo-band-title">길 위에서 만날 풍경을 상상하며 준비합니다.</span>
-          <small>분위기 연출용 사진(카자흐스탄의 가을)이며 실제 여정이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.band} /></small>
+          <small>분위기 연출용 <span className="ds-nowrap">사진(카자흐스탄의</span> <span className="ds-nowrap">가을)이며</span> 실제 여정이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.band} /></small>
         </figcaption>
       </figure>
 
