@@ -6,6 +6,8 @@
 
 모든 사용자 대화·작업 설명·보고는 한국어. 사용자 직접 지시 우선, 역할은 Codex master/Claude(Front)/Claude(Backend)/Codex Design으로 구분하며 새 담당을 실제 세션에 연결한다. 비밀값·비밀번호·로그인상태를 소스/문서/커밋에 넣지 않는다. 기존 미커밋 작업과 다른 담당 변경을 보존한다.
 
+개발 문서 관리: 작업 시작 전·작업 후·관리자 요청 처리 때 [개발 문서 관리 운영지침](docs/dev-management/개발문서관리-운영지침.md)과 [설치·원본 안내](docs/dev-management/README.md)를 읽고, 요청 조회·완료 기록은 `node scripts/dev-docs.mjs`로 한다(관리 화면 `/admin/dev-docs`).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
