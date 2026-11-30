@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StatusNotice } from "../../components/status-notice";
+import { showAdminEntry } from "@/components/distribution-console/access";
 import { PASSWORD_MIN, parseLoginMode, parseLoginNotice, type LoginMode, type LoginNotice } from "@/lib/auth/email-login";
 import { getViewer } from "@/lib/auth/viewer";
 import { safeReturnTo } from "@/lib/domain/input";
@@ -141,7 +143,8 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const rawReturn = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo;
-  const returnTo = safeReturnTo(rawReturn, "/me");
+  const requestedReturnTo = safeReturnTo(rawReturn, "");
+  const returnTo = requestedReturnTo || "/me";
   const mode = parseLoginMode(params.mode);
   const notice = parseLoginNotice(params.notice);
   const viewer = await getViewer();
@@ -157,6 +160,8 @@ export default async function LoginPage({
   }
 
   if (viewer.kind === "member") {
+    if (!requestedReturnTo && showAdminEntry(viewer)) redirect("/admin");
+
     return (
       <PageMain eyebrow="회원" title="로그인됨">
         <p>이미 로그인되어 있습니다.</p>
@@ -241,7 +246,7 @@ export default async function LoginPage({
         </form>
       ) : (
         <form action={signInWithPassword} className="ds-auth-form">
-          <input type="hidden" name="returnTo" value={returnTo} />
+          <input type="hidden" name="returnTo" value={requestedReturnTo} />
           <EmailField id="login-email" />
           <PasswordField id="login-password" label="비밀번호" name="password" autoComplete="current-password" required maxLength={1024} placeholder="비밀번호" />
           <p className="ds-auth-row">

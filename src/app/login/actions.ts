@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { showAdminEntry } from "@/components/distribution-console/access";
+import { getViewer } from "@/lib/auth/viewer";
 import {
   buildEmailRedirect,
   normalizeEmail,
@@ -15,10 +17,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // 비밀번호·이메일 원문은 URL·로그에 남기지 않는다. 결과는 허용 목록 notice 코드로만 전달한다.
 
-function loginUrl(notice: LoginNotice, returnTo: string, mode: LoginMode = "login"): string {
+function loginUrl(notice: LoginNotice, returnTo: string, mode: LoginMode = "login", preserveMe = false): string {
   const q = new URLSearchParams({ notice });
   if (mode !== "login") q.set("mode", mode);
-  if (returnTo !== "/me") q.set("returnTo", returnTo);
+  if (returnTo && (returnTo !== "/me" || preserveMe)) q.set("returnTo", returnTo);
   return `/login?${q.toString()}`;
 }
 
@@ -33,25 +35,27 @@ function isRateLimited(error: { status?: number; code?: string }): boolean {
 
 /** 로그인. 계정 없음·비밀번호 틀림은 같은 안내로 처리한다. */
 export async function signInWithPassword(formData: FormData): Promise<void> {
-  const returnTo = safeReturnTo(formData.get("returnTo"), "/me");
+  const returnTo = safeReturnTo(formData.get("returnTo"), "");
+  const failLogin = (notice: LoginNotice) => redirect(loginUrl(notice, returnTo, "login", true));
   const email = normalizeEmail(formData.get("email"));
   const password = formData.get("password");
-  if (!email) redirect(loginUrl("invalid_email", returnTo));
+  if (!email) return failLogin("invalid_email");
   if (typeof password !== "string" || password.length === 0 || password.length > 1024) {
-    redirect(loginUrl("invalid_login", returnTo));
+    return failLogin("invalid_login");
   }
 
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect(loginUrl("unavailable", returnTo));
+  if (!supabase) return failLogin("unavailable");
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    if (error.code === "email_not_confirmed") redirect(loginUrl("email_not_confirmed", returnTo));
-    if (isRateLimited(error)) redirect(loginUrl("rate_limited", returnTo));
-    if (error.code === "invalid_credentials" || error.status === 400) redirect(loginUrl("invalid_login", returnTo));
-    redirect(loginUrl("unavailable", returnTo));
+    if (error.code === "email_not_confirmed") return failLogin("email_not_confirmed");
+    if (isRateLimited(error)) return failLogin("rate_limited");
+    if (error.code === "invalid_credentials" || error.status === 400) return failLogin("invalid_login");
+    return failLogin("unavailable");
   }
-  redirect(returnTo);
+  if (returnTo) redirect(returnTo);
+  redirect(showAdminEntry(await getViewer()) ? "/admin" : "/me");
 }
 
 /** 회원가입. 메일 인증 후 로그인된다. 이미 있는 주소인지는 응답으로 드러내지 않는다. */
