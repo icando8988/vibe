@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 const navigation = [
   { href: '/about', label: '도전 이야기' },
   { href: '/stories', label: '이야기 목록' },
@@ -7,6 +10,9 @@ const navigation = [
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  if (pathname === '/admin' || pathname?.startsWith('/admin/')) return null;
+
   return (
     <>
       <a className="ds-skip-link" href="#main-content">본문 바로가기</a>
