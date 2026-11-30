@@ -216,15 +216,28 @@ function newRequest(ctx: Ctx, input: NewRequestInput, key: string): DevRequest {
 /** 요청 등록. 같은 키로 다시 제출하면 처음 만든 요청을 돌려준다. */
 export async function createRequest(ctx: Ctx, input: NewRequestInput, key: string): Promise<Result<DevRequest>> {
   const k = requireKey(key);
-  const existing = (await ctx.store.listRequests(ctx.projectId)).find((r) => r.idempotencyKey === k);
+  const requests = await ctx.store.listRequests(ctx.projectId);
+  const existing = requests.find((r) => r.idempotencyKey === k);
   if (existing) return { value: existing, replayed: true };
   if (!input.title.trim()) throw new DevDocsError("invalid", "요청 제목을 적어 주세요.");
-  if (input.taskId) await getTask(ctx, input.taskId);
+  const task = input.taskId ? await getTask(ctx, input.taskId) : null;
   if (input.type === "doc_proposal" && !input.proposal) throw new DevDocsError("invalid", "문서 수정안에는 대상 문서와 원문 버전이 필요합니다.");
-  if (input.type === "approval" && !input.taskId) throw new DevDocsError("invalid", "승인 요청은 연결할 작업이 필요합니다.");
-  const req = newRequest(ctx, input, k);
+  const ops: Op[] = [];
+  if (input.type === "approval") {
+    if (!task) throw new DevDocsError("invalid", "승인 요청은 연결할 작업이 필요합니다.");
+    if (requests.some((r) => r.type === "approval" && r.status === "open" && r.taskId === task.id)) {
+      throw new DevDocsError("invalid", "이 작업에 처리 중인 승인 요청이 이미 있습니다.");
+    }
+    if (task.status !== "planned" || task.approval === "approved") {
+      throw new DevDocsError("invalid", "승인되지 않은 예정 작업만 제출할 수 있습니다.");
+    }
+    const at = nowIso(ctx);
+    const patch = { ...applyTaskTransition(task, { to: "awaiting_approval" }, at), updatedAt: at };
+    ops.push({ kind: "update_task", id: task.id, expectedVersion: task.version, patch }, event(ctx, "task", task.id, "transition", null, task.status, "awaiting_approval"));
+  }
+  const req = newRequest(ctx, input.type === "approval" ? { ...input, targetRole: "admin" } : input, k);
   try {
-    await ctx.store.commit(ctx.projectId, [{ kind: "insert_request", request: req }, event(ctx, "request", req.id, "create", null, null, "open")]);
+    await ctx.store.commit(ctx.projectId, [...ops, { kind: "insert_request", request: req }, event(ctx, "request", req.id, "create", null, null, "open")]);
   } catch (e) {
     if (e instanceof DuplicateKeyError) return { value: await getRequest(ctx, e.existingId), replayed: true };
     throw e;
@@ -252,14 +265,14 @@ async function decideApprovalInner(ctx: Ctx, requestId: string, expectedVersion:
   if (req.status !== "open") throw new DevDocsError("invalid", "이미 처리된 요청입니다.");
   if (decision === "rejected" && !reason.trim()) throw new DevDocsError("invalid", "반려 사유를 적어 주세요.");
   const extra: Op[] = [];
-  if (req.taskId) {
-    const task = await getTask(ctx, req.taskId);
-    if (task.status === "awaiting_approval") {
-      const at = nowIso(ctx);
-      const patch = { ...applyTaskTransition(task, { to: "planned", decision, reason }, at), updatedAt: at };
-      extra.push({ kind: "update_task", id: task.id, expectedVersion: task.version, patch }, event(ctx, "task", task.id, "approval", `${k}:task`, task.status, "planned", decision));
-    }
+  if (!req.taskId) throw new DevDocsError("invalid", "승인 요청에 연결된 작업이 없습니다.");
+  const task = await getTask(ctx, req.taskId);
+  if (task.status !== "awaiting_approval" || task.approval !== "pending") {
+    throw new DevDocsError("invalid", "연결된 작업이 승인 대기 상태가 아닙니다.");
   }
+  const at = nowIso(ctx);
+  const patch = { ...applyTaskTransition(task, { to: "planned", decision, reason }, at), updatedAt: at };
+  extra.push({ kind: "update_task", id: task.id, expectedVersion: task.version, patch }, event(ctx, "task", task.id, "approval", `${k}:task`, task.status, "planned", decision));
   return updateRequest(
     ctx,
     req,

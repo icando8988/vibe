@@ -112,7 +112,7 @@ export function DevDocsShell({
             <nav aria-label="개발 문서 관리 메뉴">
               <Nav tab={tab} />
             </nav>
-            <p className="dc-aside-note">명령 실행 버튼은 없습니다. 실행은 담당 세션 CLI(scripts/dev-docs.mjs)나 사람이 하고, 이 화면은 요청·담당·결과를 기록합니다.</p>
+            <p className="dc-aside-note">승인된 개발 작업은 담당 CLI 작업함에 표시됩니다. 실행 결과는 담당 세션이 기록합니다.</p>
           </aside>
           <div className={`dc-content ${styles.content}`}>
             <header className="dc-pagehead">

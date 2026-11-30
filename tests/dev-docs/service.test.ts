@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { summarize, filterTasks, TAB_STATUSES, type Project } from "@/server/dev-docs/model";
+import { canDecideApproval, cliInbox } from "@/server/dev-docs/inbox";
 import { MemoryStore } from "@/server/dev-docs/store";
 import {
   applyProposal,
@@ -39,6 +40,33 @@ async function setup() {
 const key = (s: string) => `key-${s}-0000`;
 
 describe("작업 흐름: 예정 → 승인 대기 → 승인 → 진행 중 → 검수 대기 → 완료", () => {
+  it("같은 승인 요청을 중복 등록하지 않고, 승인 뒤 담당자의 CLI 작업함에 표시한다", async () => {
+    const { store, ctx } = await setup();
+    const role = "CC-FRONT-01";
+    const taskId = "T-CLI";
+    await createTask(ctx, { id: taskId, title: "CLI 시험", program: "dev-docs", role, needsApproval: true }, key("cli-task"));
+    const input = { type: "approval" as const, taskId, title: "CLI 승인", body: "범위", targetRole: "admin" };
+    const snapshot = async (as: string) => cliInbox(as, await store.listTasks("vibe"), await store.listRequests("vibe"));
+    const results = await Promise.allSettled([
+      createRequest(ctx, input, key("cli-a")),
+      createRequest(ctx, input, key("cli-b")),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const requests = await store.listRequests("vibe");
+    expect(requests).toHaveLength(1);
+    const req = requests[0]!;
+    expect(canDecideApproval(req, await getTask(ctx, taskId))).toBe(true);
+    expect(await snapshot(role)).toEqual([]);
+
+    await decideApproval(ctx, req.id, req.version, "approved", "", key("cli-accept"));
+    const task = await getTask(ctx, taskId);
+    expect(await snapshot(role)).toEqual([{ kind: "approved_task", id: taskId, version: task.version, title: task.title }]);
+    expect(await snapshot("CC-TESTER-01")).toEqual([]);
+    expect(cliInbox(role, [{ ...task, dependsOn: ["unfinished"] }], [])).toEqual([]);
+    await transitionTask({ ...ctx, actor: role }, taskId, task.version, { to: "in_progress" }, key("cli-start"));
+    expect(await snapshot(role)).toEqual([]);
+  });
+
   it("상태와 집계가 맞고, 완료와 배포가 따로 표시된다", async () => {
     const { store, ctx } = await setup();
     const created = await createTask(ctx, { id: "T-1", title: "시험 작업", program: "dev-docs", role: "CC-FRONT-01", needsApproval: true }, key("c"));

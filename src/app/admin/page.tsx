@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusNotice } from "../../components/status-notice";
 import { decideDistributionAccess } from "@/components/distribution-console/access";
-import { decideAccess, getViewer } from "@/lib/auth/viewer";
+import { ReadStateNotice } from "@/components/distribution-console/write-notice-view";
+import { getViewer } from "@/lib/auth/viewer";
+import { isWriteConfigured, loadContentList, loadJobs } from "@/server/distribution/content-page";
+import { jobNeedsAttention, jobStatusText } from "@/server/distribution/jobs-dto";
+import styles from "./distribution/overview.module.css";
 import { PageMain } from "../_components/page-main";
 
-export const metadata: Metadata = { title: "관리", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "관리 홈", robots: { index: false, follow: false } };
 // 운영 데이터 경로: 정적 생성·공유 캐시 금지
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const viewer = await getViewer();
-  const access = decideAccess(viewer, "admin");
+  const access = decideDistributionAccess(viewer);
 
   if (!access.allowed) {
     // 운영 데이터·건수·관리 메뉴 구조를 노출하지 않는다.
@@ -28,37 +32,57 @@ export default async function AdminPage() {
     );
   }
 
-  // 콘텐츠 배포 진입 카드는 D1(admin + 승인됨)일 때만 보인다. 승인되지 않은 admin에게는 메뉴 존재도 숨긴다.
-  const distribution = decideDistributionAccess(viewer);
+  const [jobs, contents] = await Promise.all([loadJobs(), loadContentList()]);
+  const needsAttention = jobs.status === "ok"
+    ? jobs.data.filter(jobNeedsAttention).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    : [];
+  const titles = new Map(contents.status === "ok" ? contents.data.map((content) => [content.id, content.title]) : []);
+  const distributionPath = "/admin/distribution";
 
-  // DEV-007: 승인 대기·입금 대기·알림 실패 요약 (서버에서 역할 재확인 후 조회)
   return (
-    <PageMain title="관리">
-      <p>관리 기능은 DEV-007에서 연결합니다.</p>
-      {distribution.allowed ? (
-        <section aria-labelledby="admin-distribution" className="dc-admin-entry">
+    <PageMain title="관리 홈">
+      <p><Link className="ds-button ds-button--secondary" href="/">작심천일 Home</Link></p>
+      <section aria-labelledby="admin-attention" className="dc-admin-entry">
+        <div className={styles.sectionHead}>
+          <h2 id="admin-attention">확인할 게시 작업</h2>
+          <Link href={`${distributionPath}/jobs`}>게시 작업 전체 보기</Link>
+        </div>
+        {jobs.status !== "ok" ? (
+          <ReadStateNotice status={jobs.status} what="게시 작업" />
+        ) : (
+          <>
+            <p className="ds-muted">최근 게시 작업 기준 · 확인 필요 {needsAttention.length}건</p>
+            {needsAttention.length === 0 ? (
+              <p>현재 확인이 필요한 게시 작업이 없습니다.</p>
+            ) : (
+              <ul className={styles.rows}>
+                {needsAttention.slice(0, 5).map((job) => (
+                  <li key={job.id}>
+                    <Link href={`${distributionPath}/jobs/${job.id}`}>
+                      {titles.get(job.contentId) || "게시 작업"}
+                    </Link>
+                    <span>{job.channel} · {jobStatusText(job)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
+      <section aria-labelledby="admin-distribution" className="dc-admin-entry">
+        <div className={styles.sectionHead}>
           <h2 id="admin-distribution">콘텐츠 배포</h2>
-          <p>
-            <span className="ds-tag">실제 게시 gate 닫힘</span>
-          </p>
-          <p>
-            원문 하나로 Blog·Threads·Instagram 초안을 준비·검토하는 콘솔입니다. Blog는 수동 게시와 증거 기록, Threads는 계정 연결과 모의 실행 작업, Instagram은 초안·이미지 선택·미디어 권리와 계정 연결 화면(서버 설정 준비 시)까지 쓸 수 있습니다. 자동 게시·예약은 열려 있지 않습니다.
-          </p>
-          <Link className="ds-text-link" href="/admin/distribution">
-            콘텐츠 배포 콘솔 열기
-          </Link>
-        </section>
-      ) : null}
-      {/* 개발 문서 관리: D1(admin + 승인됨)일 때만 보인다. 프로젝트 구성원 확인은 /admin/dev-docs 각 화면에서 다시 한다. */}
-      {distribution.allowed ? (
-        <section aria-labelledby="admin-dev-docs" className="dc-admin-entry">
-          <h2 id="admin-dev-docs">개발 문서 관리</h2>
-          <p>작업 현황, 관리자 승인, 실행 요청, 지침 반영을 한곳에서 확인합니다.</p>
-          <Link className="ds-text-link" href="/admin/dev-docs">
-            개발 문서 관리 열기
-          </Link>
-        </section>
-      ) : null}
+          <Link href="/admin/distribution">콘텐츠 배포 홈</Link>
+        </div>
+        <p className="ds-muted">자동 게시·예약은 열려 있지 않습니다.</p>
+        <ul>
+          {isWriteConfigured() && contents.status === "ok" ? (
+            <li><Link href={`${distributionPath}/contents/new`}>새 원고 작성</Link></li>
+          ) : null}
+          <li><Link href={`${distributionPath}/contents`}>원고 보관함</Link></li>
+          <li><Link href={`${distributionPath}/connections`}>채널 계정 연결</Link></li>
+        </ul>
+      </section>
     </PageMain>
   );
 }

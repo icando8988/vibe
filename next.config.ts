@@ -24,7 +24,6 @@ const DEV_DOCS_TRACED_FILES = [
   "./handoff/workspace/.ai/roles/CLAUDE_FRONT.md",
   "./handoff/workspace/.ai/roles/CLAUDE_BACKEND.md",
   "./handoff/workspace/.ai/roles/CLAUDE_CODE.md",
-  "./handoff/workspace/.ai/roles/CODEX_SUB_UI.md",
 ];
 
 const nextConfig: NextConfig = {

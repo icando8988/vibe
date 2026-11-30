@@ -51,6 +51,11 @@ export type JobDto = {
   updatedAt: string;
 };
 
+export function jobNeedsAttention(job: JobDto): boolean {
+  return job.hasIssues || job.reconciliationRequired || job.holdReason !== null ||
+    ["failed", "unknown", "awaiting_evidence"].includes(job.status);
+}
+
 export type EvidenceDto = {
   id: string;
   source: string;
