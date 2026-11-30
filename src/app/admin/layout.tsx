@@ -16,9 +16,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           {canManage ? (
             <nav aria-label="관리자 메뉴" className="ds-nav">
               <Link href="/admin">관리 홈</Link>
-              <Link href="/admin/distribution">콘텐츠 배포</Link>
               <Link href="/admin/dev-docs">개발 문서 관리</Link>
-              <Link className="ds-account-link" href="/">공개 사이트</Link>
             </nav>
           ) : (
             <Link className="ds-account-link" href="/login?returnTo=%2Fadmin">관리자 로그인</Link>

@@ -5,6 +5,7 @@
  * 처리 후에는 같은 화면으로 redirect(새로고침해도 재제출되지 않음). 폼마다 렌더 시 만든 처리 키와 버전을 함께 보낸다.
  */
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { getDevDocsAccess } from "@/server/dev-docs/access";
 import { readGuideDoc, loadGuideIndex } from "@/server/dev-docs/guidelines";
 import { DevDocsError, type DeployState, type Priority, type RequestType, type TaskTransition } from "@/server/dev-docs/model";
@@ -19,6 +20,7 @@ import {
   type Ctx,
 } from "@/server/dev-docs/service";
 import { DuplicateKeyError } from "@/server/dev-docs/store";
+import { safeReturnTo } from "@/lib/domain/input";
 
 const BASE = "/admin/dev-docs";
 const s = (f: FormData, k: string) => {
@@ -27,9 +29,9 @@ const s = (f: FormData, k: string) => {
 };
 
 function backUrl(f: FormData): string {
-  const b = s(f, "back");
-  // 열린 이동 방지: 개발 문서 관리 안의 경로만
-  return b.startsWith(`${BASE}`) && !b.startsWith("//") && !b.includes("\\") ? b : BASE;
+  const b = safeReturnTo(s(f, "back"), BASE);
+  const pathname = new URL(b, "http://local").pathname;
+  return pathname === BASE || pathname.startsWith(`${BASE}/`) ? b : BASE;
 }
 function withMsg(url: string, key: "ok" | "err", msg: string) {
   const u = new URL(url, "http://local");
@@ -159,7 +161,12 @@ export async function proposalAction(f: FormData) {
       if (!/^[0-9a-f]{64}$/.test(baseHash)) throw new DevDocsError("invalid", "원문 버전 정보가 없습니다. 문서를 다시 열어 주세요.");
       const proposedText = s(f, "proposedText");
       const current = readGuideDoc(entry.path);
-      if (current.ok && current.text === proposedText) throw new DevDocsError("invalid", "원문과 달라진 내용이 없습니다.");
+      if (!current.ok) throw new DevDocsError("source_unavailable", current.error);
+      if (current.hash !== baseHash) throw new DevDocsError("version_conflict", "문서가 변경됐습니다. 최신 원문을 다시 열어 주세요.");
+      if (!proposedText.trim() || Buffer.byteLength(proposedText, "utf8") > 512 * 1024) {
+        throw new DevDocsError("invalid", "내용을 입력해 주세요. 지침은 512KB 이하로 저장할 수 있습니다.");
+      }
+      if (current.text.replace(/\r\n/g, "\n") === proposedText.replace(/\r\n/g, "\n")) throw new DevDocsError("invalid", "원문과 달라진 내용이 없습니다.");
       const r = await createRequest(
         ctx,
         {
@@ -181,9 +188,11 @@ export async function proposalAction(f: FormData) {
 
 export async function decideAction(f: FormData) {
   await run(f, async (ctx) => {
-    const decision = s(f, "decision") === "approved" ? "approved" : "rejected";
+    const decision = s(f, "decision");
+    if (decision !== "approved" && decision !== "rejected") throw new DevDocsError("invalid", "승인 또는 반려를 선택해 주세요.");
     const r = await decideApproval(ctx, s(f, "requestId"), version(f), decision, s(f, "reason"), s(f, "key"));
-    return replayNote(r, decision === "approved" ? `승인했습니다(${r.value.id}).` : `반려했습니다(${r.value.id}).`);
+    revalidatePath(BASE, "layout");
+    return replayNote(r, decision === "approved" ? `승인했습니다. 담당 CLI에서 작업을 확인할 수 있습니다 (${r.value.id}).` : `반려했습니다 (${r.value.id}).`);
   });
 }
 

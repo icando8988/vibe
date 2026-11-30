@@ -12,7 +12,6 @@
     { "id": "role-design", "title": "역할: Design", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_DESIGN.md", "owner": "CC-DESIGN-01", "scope": "디자인·UI" },
     { "id": "role-front", "title": "역할: Front", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_FRONT.md", "owner": "CC-FRONT-01", "scope": "프런트" },
     { "id": "role-backend", "title": "역할: Backend", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_BACKEND.md", "owner": "CC-BACKEND-01", "scope": "서버·DB" },
-    { "id": "role-tester", "title": "역할: Claude Code(Tester)", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_CODE.md", "owner": "CC-TESTER-01", "scope": "검수" },
-    { "id": "role-sub-ui", "title": "역할: Codex Sub UI", "level": "role", "path": "handoff/workspace/.ai/roles/CODEX_SUB_UI.md", "owner": "", "scope": "" }
+    { "id": "role-tester", "title": "역할: Claude Code(Tester)", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_CODE.md", "owner": "CC-TESTER-01", "scope": "검수" }
   ]
 }

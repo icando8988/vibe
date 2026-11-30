@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   APPROVAL_LABEL,
   DEPLOY_LABEL,
@@ -128,7 +129,11 @@ export function TaskTable({ project, tasks, mode }: { project: Project; tasks: r
   );
 }
 
-export function RequestTable({ project, requests }: { project: Project; requests: readonly DevRequest[] }) {
+export function RequestTable({ project, requests, action }: {
+  project: Project;
+  requests: readonly DevRequest[];
+  action?: (request: DevRequest) => ReactNode;
+}) {
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -141,6 +146,7 @@ export function RequestTable({ project, requests }: { project: Project; requests
             <th scope="col">연결 작업</th>
             <th scope="col">상태</th>
             <th scope="col">갱신</th>
+            {action ? <th scope="col">처리</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -167,6 +173,7 @@ export function RequestTable({ project, requests }: { project: Project; requests
                 <RequestStatusChip status={r.status} />
               </td>
               <td>{fmt(r.updatedAt)}</td>
+              {action ? <td>{action(r)}</td> : null}
             </tr>
           ))}
         </tbody>

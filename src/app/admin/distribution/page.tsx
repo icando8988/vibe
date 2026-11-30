@@ -3,7 +3,7 @@ import { ConsoleShell } from "@/components/distribution-console/console-shell";
 import { denyUnlessDistributionAdmin } from "@/components/distribution-console/guard";
 import { ReadStateNotice } from "@/components/distribution-console/write-notice-view";
 import { isWriteConfigured, loadContentList, loadJobs } from "@/server/distribution/content-page";
-import { jobStatusText, type JobDto } from "@/server/distribution/jobs-dto";
+import { jobNeedsAttention, jobStatusText } from "@/server/distribution/jobs-dto";
 import styles from "./overview.module.css";
 
 export const dynamic = "force-dynamic";
@@ -26,10 +26,6 @@ const channels = [
 
 const dateTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" });
 
-function needsAttention(job: JobDto): boolean {
-  return job.hasIssues || job.reconciliationRequired || job.holdReason !== null || ["failed", "unknown", "awaiting_evidence"].includes(job.status);
-}
-
 export default async function DistributionOverviewPage() {
   const denied = await denyUnlessDistributionAdmin();
   if (denied) return denied;
@@ -44,7 +40,7 @@ export default async function DistributionOverviewPage() {
     { label: "원고", count: contents.status === "ok" ? contentRows.length : null, detail: "최근 원고 최대 50건 기준", href: routes.library },
     { label: "예약 작업", count: jobs.status === "ok" ? jobRows.filter((job) => job.status === "scheduled" && job.mode === "live").length : null, detail: "실제 게시 예약", href: routes.jobs },
     { label: "게시 확인", count: jobs.status === "ok" ? jobRows.filter((job) => job.status === "published").length : null, detail: "게시 결과가 확인된 작업", href: routes.jobs },
-    { label: "조치 필요", count: jobs.status === "ok" ? jobRows.filter(needsAttention).length : null, detail: "실패·결과 불명·증거 대기 포함", href: routes.jobs },
+    { label: "조치 필요", count: jobs.status === "ok" ? jobRows.filter(jobNeedsAttention).length : null, detail: "실패·결과 불명·증거 대기 포함", href: routes.jobs },
   ];
 
   return (

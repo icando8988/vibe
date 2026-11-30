@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "지침 관리" };
 export const dynamic = "force-dynamic";
 
 const BASE = `${DEV_DOCS_BASE}/guidelines`;
+const guideHref = (doc: string, edit = false) => `${BASE}?${new URLSearchParams(edit ? { doc, edit: "1" } : { doc })}`;
 
 export default async function GuidelinesPage({ searchParams }: { searchParams: SearchParams }) {
   const r = await loadDevDocs(searchParams, "guidelines", "지침 관리");
@@ -60,17 +61,20 @@ export default async function GuidelinesPage({ searchParams }: { searchParams: S
           <SourceError message={doc.error} />
         ) : (
           <>
-            <section className={styles.section} aria-labelledby="gd-raw">
-              <h2 id="gd-raw">원문</h2>
-              <SafeMarkdown text={doc.text} />
-            </section>
+            {sp.edit !== "1" ? (
+              <section className={styles.section} aria-labelledby="gd-raw">
+                <h2 id="gd-raw">원문</h2>
+                <Link className={styles.btn} href={guideHref(entry.id, true)}>내용 수정</Link>
+                <SafeMarkdown text={doc.text} />
+              </section>
+            ) : (
             <section className={styles.section} aria-labelledby="gd-prop">
-              <h2 id="gd-prop">수정안 작성</h2>
+              <h2 id="gd-prop">지침 내용 수정</h2>
               <p className={styles.muted}>
                 저장하면 현재 원문 버전({doc.hash.slice(0, 12)})을 기준으로 수정안이 등록됩니다. 담당 세션이 반영할 때 원문이 바뀌었으면 덮어쓰지 않고 「충돌」로 남습니다.
               </p>
               <form action={proposalAction} className={styles.form}>
-                <Hidden project={project} back={`${BASE}?doc=${encodeURIComponent(entry.id)}`} />
+                <Hidden project={project} back={guideHref(entry.id, true)} />
                 <input type="hidden" name="docId" value={entry.id} />
                 <input type="hidden" name="baseHash" value={doc.hash} />
                 <label>
@@ -96,10 +100,12 @@ export default async function GuidelinesPage({ searchParams }: { searchParams: S
                   <textarea name="memo" />
                 </label>
                 <button className={styles.btn} type="submit">
-                  수정안 등록
+                  수정안 저장 및 CLI에 전달
                 </button>
+                <Link className="ds-text-link" href={guideHref(entry.id)}>취소하고 원문 보기</Link>
               </form>
             </section>
+            )}
           </>
         )}
         <section className={styles.section} aria-labelledby="gd-hist">
@@ -138,13 +144,14 @@ export default async function GuidelinesPage({ searchParams }: { searchParams: S
                 <ul>
                   {list.map((e) => (
                     <li key={e.id}>
-                      <Link className="ds-text-link" href={`${BASE}?doc=${encodeURIComponent(e.id)}`}>
+                      <Link className="ds-text-link" href={guideHref(e.id)}>
                         {e.title}
                       </Link>{" "}
                       <span className={styles.muted}>
                         {e.path} · {e.owner ? roleLabel(project, e.owner) : "담당 없음"}
                       </span>
                       {needsCompletion(e) ? <strong> · 보강 필요</strong> : null}
+                      {" · "}<Link className="ds-text-link" href={guideHref(e.id, true)} aria-label={`${e.title} 수정`}>수정</Link>
                     </li>
                   ))}
                 </ul>

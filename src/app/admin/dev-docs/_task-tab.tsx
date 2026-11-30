@@ -1,5 +1,5 @@
 import "server-only";
-import { NewTaskForm } from "@/components/dev-docs/forms";
+import { NewTaskForm, RequestCliAction } from "@/components/dev-docs/forms";
 import { DevDocsShell, DEV_DOCS_BASE, EmptyList } from "@/components/dev-docs/shell";
 import { RequestTable, TaskFilters, TaskTable } from "@/components/dev-docs/views";
 import { filterTasks, TAB_STATUSES, type DevTab } from "@/server/dev-docs/model";
@@ -8,7 +8,7 @@ import { loadDevDocs, type SearchParams } from "./_load";
 const TAB_INFO: Record<"in-progress" | "done" | "approval" | "planned", { title: string; path: string; mode: "progress" | "done" | "approval" | "planned"; description: string }> = {
   "in-progress": { title: "개발 진행 중", path: "/in-progress", mode: "progress", description: "진행 중·차단·검수 대기 작업. 차단은 사유와 재개 조건을 함께 표시합니다." },
   done: { title: "개발완료", path: "/done", mode: "done", description: "판정이 끝난 작업. 완료 판정과 배포 상태(로컬 완료·미배포·배포 완료)를 따로 표시합니다." },
-  approval: { title: "개발승인 대기중", path: "/approval", mode: "approval", description: "관리자 결정이 필요한 작업. 연결된 승인 요청에서 승인·반려합니다." },
+  approval: { title: "개발승인 대기중", path: "/approval", mode: "approval", description: "승인하면 담당 CLI의 작업함에 반영됩니다. 착수와 선행 작업 상태를 함께 확인할 수 있습니다." },
   planned: { title: "개발 예정", path: "/planned", mode: "planned", description: "착수 전 작업. 승인된 작업과 반려된 작업도 여기 남습니다." },
 };
 
@@ -19,6 +19,7 @@ export async function TaskTab({ tab, searchParams }: { tab: keyof typeof TAB_INF
   if ("page" in r) return r.page;
   const { project, tasks, requests, sp, local, flash } = r.data;
   const openApprovals = requests.filter((q) => q.type === "approval" && q.status === "open");
+  const approvedRequests = requests.filter((q) => q.type === "approval" && q.decision === "approved").slice(0, 25);
   const allowed = TAB_STATUSES[tab as DevTab]!;
   const status = sp.status && (allowed as readonly string[]).includes(sp.status) ? sp.status : undefined;
   const list = filterTasks(tasks, { role: sp.role, program: sp.program, status, from: sp.from, to: sp.to, q: sp.q }, allowed);
@@ -34,7 +35,13 @@ export async function TaskTab({ tab, searchParams }: { tab: keyof typeof TAB_INF
       {tab === "approval" ? (
         <section aria-labelledby="ap-req">
           <h2 id="ap-req">처리할 승인 요청 {openApprovals.length}건</h2>
-          {openApprovals.length === 0 ? <EmptyList what="처리할 승인 요청" /> : <RequestTable project={project} requests={openApprovals} />}
+          {openApprovals.length === 0 ? <EmptyList what="처리할 승인 요청" /> : <RequestTable project={project} requests={openApprovals} action={(req) => <RequestCliAction project={project} req={req} tasks={tasks} back={back} />} />}
+          {approvedRequests.length ? (
+            <>
+              <h3>최근 승인 및 착수 상태</h3>
+              <RequestTable project={project} requests={approvedRequests} action={(req) => <RequestCliAction project={project} req={req} tasks={tasks} back={back} />} />
+            </>
+          ) : null}
         </section>
       ) : null}
       {tab === "planned" ? <NewTaskForm project={project} back={back} /> : null}

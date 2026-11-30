@@ -66,6 +66,8 @@ describe("administrator entry", () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).toContain('aria-label="관리자 메뉴"');
     expect(html).toContain('href="/admin/dev-docs"');
+    expect(html).not.toContain('href="/admin/distribution"');
+    expect(html).not.toContain("공개 사이트");
   });
 
   it("keeps protected navigation links out of the unapproved layout", async () => {

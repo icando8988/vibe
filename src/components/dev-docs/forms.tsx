@@ -8,8 +8,9 @@ import {
   transitionAction,
 } from "@/app/admin/dev-docs/actions";
 import { DEPLOY_LABEL, DEPLOY_STATES, PRIORITY_LABEL, TASK_STATUS_LABEL, type DevRequest, type Project, type Task } from "@/server/dev-docs/model";
+import { canDecideApproval, taskReadyForCli } from "@/server/dev-docs/inbox";
 import styles from "./dev-docs.module.css";
-import { newKey } from "./views";
+import { newKey, roleLabel } from "./views";
 
 /** 모든 폼 공통 숨김 값: 프로젝트·돌아갈 주소·처리 키(렌더마다 새로)·버전 */
 export function Hidden({ project, back, version }: { project: Project; back: string; version?: number }) {
@@ -21,6 +22,35 @@ export function Hidden({ project, back, version }: { project: Project; back: str
       {version !== undefined ? <input type="hidden" name="version" value={version} /> : null}
     </>
   );
+}
+
+export function ApproveForCliForm({ project, req, back }: { project: Project; req: DevRequest; back: string }) {
+  return (
+    <form action={decideAction}>
+      <Hidden project={project} back={back} version={req.version} />
+      <input type="hidden" name="requestId" value={req.id} />
+      <input type="hidden" name="decision" value="approved" />
+      <button className={styles.btn} type="submit">승인하고 CLI에 전달</button>
+    </form>
+  );
+}
+
+export function RequestCliAction({ project, req, tasks, back }: {
+  project: Project; req: DevRequest; tasks: readonly Task[]; back: string;
+}) {
+  const task = tasks.find((value) => value.id === req.taskId);
+  if (task && canDecideApproval(req, task)) {
+    return <><div className={styles.muted}>전달 대상: {roleLabel(project, task.role)}</div><ApproveForCliForm project={project} req={req} back={back} /></>;
+  }
+  if (req.type === "approval" && req.decision === "approved" && task) {
+    if (taskReadyForCli(task, tasks)) return <span>CLI 착수 대기 · {roleLabel(project, task.role)}</span>;
+    if (task.status === "planned") return <span>선행 작업 완료 대기</span>;
+    return <span>{TASK_STATUS_LABEL[task.status]}</span>;
+  }
+  if (req.type === "approval" && req.status === "open") return <span>연결 작업 확인 필요</span>;
+  if (req.status === "open" && req.targetRole !== "admin") return <span>담당 CLI 확인 대기</span>;
+  if (req.status === "open") return <span>관리자 확인 대기</span>;
+  return null;
 }
 
 export function NewTaskForm({ project, back }: { project: Project; back: string }) {

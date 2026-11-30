@@ -23,6 +23,7 @@ import { registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 // TS 직접 실행 경고(타입 제거·모듈 형식 추정)는 숨기고 나머지 경고만 보인다.
 process.removeAllListeners("warning");
@@ -46,6 +47,7 @@ registerHooks({
 const mod = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 const { FileStore } = await mod("src/server/dev-docs/file-store.ts");
 const svc = await mod("src/server/dev-docs/service.ts");
+const { cliInbox, taskReadyForCli } = await mod("src/server/dev-docs/inbox.ts");
 const { readGuideDoc, writeGuideDoc } = await mod("src/server/dev-docs/guidelines.ts");
 const { TASK_STATUS_LABEL, REQUEST_STATUS_LABEL, REQUEST_TYPE_LABEL, DEPLOY_LABEL } = await mod("src/server/dev-docs/model.ts");
 
@@ -129,6 +131,42 @@ try {
       if (!list.length) console.log("해당 요청이 없습니다.");
       break;
     }
+    case "inbox": {
+      const role = opt.role;
+      const project = await svc.getProject(store, projectId);
+      if (typeof role !== "string" || role === "admin" || !project?.roles.some((r) => r.id === role)) {
+        fail("CLI 담당 역할을 --role로 지정하세요.");
+      }
+      let seen = new Set();
+      const show = async () => {
+        const [tasks, requests] = await Promise.all([store.listTasks(projectId), store.listRequests(projectId)]);
+        const items = cliInbox(role, tasks, requests);
+        if (opt.watch !== true) { out(items); return; }
+        const next = new Set();
+        for (const item of items) {
+          const key = `${item.kind}:${item.id}:${item.version}`;
+          next.add(key);
+          if (!seen.has(key)) console.log(JSON.stringify(item));
+        }
+        seen = next;
+      };
+      await show();
+      while (opt.watch === true) {
+        await delay(15000);
+        await show();
+      }
+      break;
+    }
+    case "start-approved": {
+      const ctx = await ctxAs();
+      const task = await svc.getTask(ctx, pos[1]);
+      if (task.role !== ctx.actor || ctx.actor === "admin") fail("본인에게 배정된 작업만 착수할 수 있습니다.");
+      const tasks = await store.listTasks(projectId);
+      if (!taskReadyForCli(task, tasks)) fail("승인되고 선행 작업이 끝난 예정 작업만 착수할 수 있습니다.");
+      const result = await svc.transitionTask(ctx, task.id, task.version, { to: "in_progress" }, keyFor("start-approved", task.id, task.version));
+      console.log(`${result.replayed ? "이미 착수됨" : "착수 기록"}: ${task.id}`);
+      break;
+    }
     case "request": {
       const ctx = { store, projectId, actor: "cli" };
       out(await svc.getRequest(ctx, pos[1]));
@@ -137,6 +175,7 @@ try {
     case "claim": {
       const ctx = await ctxAs();
       const r = await svc.getRequest(ctx, pos[1]);
+      if (r.targetRole !== ctx.actor || r.type === "approval") fail("본인에게 배정된 실행 요청만 맡을 수 있습니다.");
       const res = await svc.claimRequest(ctx, r.id, r.version, keyFor("claim", r.id, ctx.actor));
       console.log(`${res.replayed ? "이미 처리됨(재실행)" : "맡음"}: ${r.id} → ${REQUEST_STATUS_LABEL[res.value.status]} (담당 ${res.value.handler})`);
       break;
@@ -216,7 +255,7 @@ try {
       break;
     }
     default:
-      console.log("명령: init | tasks | requests | request | claim | complete | reject | proposal-apply | task-add | task-move | deploy (파일 머리 주석 참고)");
+      console.log("명령: init | inbox | start-approved | tasks | requests | request | claim | complete | reject | proposal-apply | task-add | task-move | deploy (파일 머리 주석 참고)");
   }
 } catch (e) {
   fail(e instanceof Error ? e.message : String(e));
