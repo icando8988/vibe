@@ -118,12 +118,14 @@ describe("동선: 진입·내부 링크", () => {
     }
   });
 
-  it("/me → /admin → 콘솔 진입이 있고, 관리 진입 문구가 현재 범위와 맞다", () => {
+  // 12-03 Master msg_c0fbbf04a44d: 관리 홈의 콘텐츠 배포 진입 영역을 뺐다. 콘솔은 게시 작업 확인 링크와 주소로만 들어간다.
+  it("/me → /admin 진입이 있고, 관리 홈에는 콘텐츠 배포 진입 영역이 없다", () => {
     expect(readFileSync(join(root, "src", "app", "me", "page.tsx"), "utf8")).toContain('href="/admin"');
     const admin = readFileSync(join(root, "src", "app", "admin", "page.tsx"), "utf8");
-    expect(admin).toContain('href="/admin/distribution"');
+    expect(admin).not.toContain('href="/admin/distribution"');
     expect(admin).not.toContain("저장·예약·게시는 할 수 없습니다");
-    expect(admin).toContain("자동 게시·예약은 열려 있지 않습니다");
+    expect(admin).not.toContain("자동 게시·예약은 열려 있지 않습니다");
+    expect(admin).toContain('href="/admin/roles"');
   });
 
   it("Instagram: 연결 화면·초안 화면이 실제 미디어·권리 화면으로 안내하고, 연결은 전용 화면(044)으로 안내", () => {

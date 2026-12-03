@@ -11,6 +11,7 @@ const U = {
   B: "00000000-0000-4000-8000-00000000000b", // 승인 회원 B
   P: "00000000-0000-4000-8000-00000000000c", // 승인 대기 회원
   ADM: "00000000-0000-4000-8000-0000000000ad", // 관리자
+  PADM: "00000000-0000-4000-8000-0000000000ae", // 관리자 역할이지만 승인 대기
 } as const;
 
 const ID = {
@@ -39,13 +40,14 @@ beforeAll(async () => {
   db = await freshDb();
   await exec(
     db,
-    `insert into auth.users (id) values ('${U.A}'), ('${U.B}'), ('${U.P}'), ('${U.ADM}');
+    `insert into auth.users (id) values ('${U.A}'), ('${U.B}'), ('${U.P}'), ('${U.ADM}'), ('${U.PADM}');
      insert into public.profiles (id, display_name, approval_status) values
        ('${U.A}', 'tester-a', 'approved'), ('${U.B}', 'tester-b', 'approved'),
-       ('${U.P}', 'tester-p', 'pending'), ('${U.ADM}', 'tester-admin', 'approved')
+       ('${U.P}', 'tester-p', 'pending'), ('${U.ADM}', 'tester-admin', 'approved'),
+       ('${U.PADM}', 'tester-padm', 'pending')
        -- 가입 트리거가 이미 pending 프로필을 만들었으므로 덮어쓴다.
        on conflict (id) do update set display_name = excluded.display_name, approval_status = excluded.approval_status;
-     insert into public.role_assignments (user_id, role, granted_by) values ('${U.ADM}', 'admin', '${U.ADM}');
+     insert into public.role_assignments (user_id, role, granted_by) values ('${U.ADM}', 'admin', '${U.ADM}'), ('${U.PADM}', 'admin', '${U.ADM}');
 
      insert into public.projects (id, slug, title, publication_status) values
        ('${ID.projPub}', 'pub', 'published project', 'published'),
@@ -130,7 +132,7 @@ describe("회원 데이터 — anon은 전부 거절", () => {
   });
 });
 
-describe("프로필 — 자기 승인·승격 불가, display_name만 수정", () => {
+describe("프로필 — 자기 승인·승격 불가, display_name은 승인 관리자 본인만 수정", () => {
   it("본인 행만 보인다", async () => {
     const r = await member(U.A, "select id from public.profiles");
     expect(r.rows.map((x) => x.id)).toEqual([U.A]);
@@ -142,13 +144,27 @@ describe("프로필 — 자기 승인·승격 불가, display_name만 수정", (
     expect((await member(U.A, "select approval_changed_by from public.profiles")).code).toBe(DENIED);
   });
 
-  it("display_name 본인 수정 가능, 타인 행은 0건", async () => {
+  it("display_name: 승인 관리자 본인만 1건, 일반 회원·승인 대기 관리자·타인 행은 0건(2026-12-03)", async () => {
+    const adm = await member(U.ADM, `update public.profiles set display_name = 'admin-renamed' where id = '${U.ADM}' returning id`);
+    expect(adm.ok).toBe(true);
+    expect(adm.rowCount).toBe(1);
     const own = await member(U.A, `update public.profiles set display_name = 'renamed' where id = '${U.A}' returning id`);
     expect(own.ok).toBe(true);
-    expect(own.rowCount).toBe(1);
+    expect(own.rowCount).toBe(0);
+    const pend = await member(U.P, `update public.profiles set display_name = 'renamed' where id = '${U.P}' returning id`);
+    expect(pend.rowCount).toBe(0);
+    const padm = await member(U.PADM, `update public.profiles set display_name = 'renamed' where id = '${U.PADM}' returning id`);
+    expect(padm.rowCount).toBe(0);
     const other = await member(U.A, `update public.profiles set display_name = 'hijack' where id = '${U.B}' returning id`);
     expect(other.ok).toBe(true);
     expect(other.rowCount).toBe(0);
+    const admOther = await member(U.ADM, `update public.profiles set display_name = 'hijack' where id = '${U.A}' returning id`);
+    expect(admOther.rowCount).toBe(0);
+  });
+
+  it("관리자도 표시 이름 말고 다른 열은 못 고친다", async () => {
+    const r = await member(U.ADM, `update public.profiles set approval_status = 'pending' where id = '${U.ADM}'`);
+    expect(r.code).toBe(DENIED);
   });
 
   it("승인 대기 회원의 자기 승인 거절", async () => {
@@ -231,7 +247,7 @@ describe("관리자(클라이언트 역할) — 허용 열 범위 읽기만", ()
   it("모든 주문·캠페인 읽기(공개 열)", async () => {
     expect((await member(U.ADM, "select id from public.orders")).rowCount).toBe(2);
     expect((await member(U.ADM, "select id from public.campaigns")).rowCount).toBe(4);
-    expect((await member(U.ADM, "select id from public.profiles")).rowCount).toBe(4);
+    expect((await member(U.ADM, "select id from public.profiles")).rowCount).toBe(5); // 승인 대기 관리자 PADM 포함
   });
   it("관리자도 클라이언트 경로로는 내부 열·감사 기록 불가(서버 service_role 경로 전용)", async () => {
     expect((await member(U.ADM, "select reconciliation_ref from public.payment_records")).code).toBe(DENIED);
