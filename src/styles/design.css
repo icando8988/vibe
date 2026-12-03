@@ -52,7 +52,7 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-admin-profile-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem 1.2rem; margin: 0 0 1.2rem; }
 .ds-admin-profile-facts dt { font-weight: 700; }
 .ds-admin-profile-facts dd { margin: 0; min-width: 0; }
-form.ds-editor-fields + h2.ds-admin-profile-password { margin-top: 2.4rem; } /* 내 정보: 저장 단추 바로 밑 "비밀번호 변경" 소제목이 붙지 않게 */
+form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logout) { margin-top: 2.4rem; } /* 내 정보: 저장 단추 바로 밑 "비밀번호 변경" 소제목이 붙지 않게 */
 @media (max-width: 700px) {
   .ds-admin-profile-facts { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
   .ds-admin-profile-facts dd + dt { margin-top: .6rem; }
@@ -369,4 +369,21 @@ form.ds-editor-fields + h2.ds-admin-profile-password { margin-top: 2.4rem; } /* 
   .ds-auth-photo { background: Canvas; color: CanvasText; }
   .ds-auth-quote, .ds-auth-quote span { color: CanvasText; }
   .ds-auth-tab[aria-current="page"], .ds-auth-submit, .ds-auth-box input { border: 1px solid ButtonText; }
+}
+
+/* 관리자 상단 메뉴 여섯 칸(주인님 12-03: 자동화 세 칸 추가). Design DESIGN-ADMIN-HEADER-SIX-MENU-FOLD-20261203 2절 권고, 접기 경계는 Design 재측정 뒤 1240px(DESIGN-ADMIN-TOP-MENU-FOLD900-0A6ABB5E-CHECK, Claude-master msg_b5c269dca18e). */
+.ds-header .ds-brand { flex-shrink: 0; word-break: keep-all; } /* 여섯 칸에서 이름 "관|리" 끊김 방지 */
+.ds-header .ds-nav[aria-label="관리자 메뉴"] { column-gap: .8rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { max-width: 9.5rem; line-height: 1.35; margin-top: 0; } /* 메일은 @ 뒤에서만 두 줄 */
+.ds-admin-menu-mobile { display: none; }
+@media (max-width: 1240px) {
+  .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }
+  .ds-header-inner:has(.ds-admin-menu-mobile) { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .ds-admin-menu-mobile { display: block; }
+  .ds-admin-menu-mobile > summary { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .8rem; border: 1px solid var(--ds-line); border-radius: 10px; font-weight: 650; cursor: pointer; word-break: keep-all; }
+  .ds-admin-menu-mobile[open] { flex-basis: 100%; }
+  .ds-admin-menu-mobile nav { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; margin-top: .6rem; }
+  .ds-admin-menu-mobile nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; word-break: keep-all; }
+  .ds-admin-menu-mobile nav a[aria-current="page"] { text-decoration: underline; }
+  .ds-admin-menu-mobile nav .ds-button { word-break: keep-all; padding-inline: .6rem; }
 }

@@ -58,9 +58,9 @@ export default async function BlogExtensionPage({ searchParams }: { searchParams
 
   return (
     <ConsoleShell
-      section="extension"
+      section="connections"
       title="Blog 확장 연결"
-      crumbs={[{ href: "/admin/distribution/connections", label: "연결·준비도" }, { label: "Blog 확장 연결" }]}
+      crumbs={[{ href: "/admin/distribution/connections", label: "API 등록·플랫폼 연동" }, { label: "Blog 확장 연결" }]}
       gateNotice={
         <StatusNotice tone="warning" title="실제 게시 gate 닫힘 · 토큰 관리는 서버 준비 시 실제 동작">
           <p>
@@ -199,7 +199,7 @@ export default async function BlogExtensionPage({ searchParams }: { searchParams
       </section>
       <p>
         <Link className="ds-text-link" href="/admin/distribution/connections">
-          연결·준비도로 돌아가기
+          API 등록·플랫폼 연동으로 돌아가기
         </Link>
       </p>
     </ConsoleShell>

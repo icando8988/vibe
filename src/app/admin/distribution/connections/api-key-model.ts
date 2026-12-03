@@ -1,0 +1,40 @@
+/**
+ * API 등록 화면 키 카드 판정(순수, 시험 대상). Backend 계약 BE-API-KEY-REGISTRY-CONTRACT 3절, Design 사양 4-2.
+ * 키 원문·가린 값·길이는 서버가 주지 않고 화면도 다루지 않는다. 상태·쓰는 곳·시각만 쓴다.
+ */
+import type { ApiKeyProvider, ApiKeyStatusDto, ApiKeyWriteNotice } from "@/server/distribution/api-keys/core";
+import type { Fact } from "../dashboard-model";
+
+/** 카드 상태 글(Design 사양 1-1): 등록됨 ●, 서버 설정값 ●, 미등록 ○ */
+export function keyStateFact(state: ApiKeyStatusDto["state"]): Fact {
+  if (state === "registered") return { tone: "value", text: "등록됨" };
+  if (state === "server_env") return { tone: "value", text: "서버 설정값 사용 중" };
+  return { tone: "waiting", text: "미등록" };
+}
+
+/** 카드 조각 주소(자동화 화면의 "등록하기" 링크가 바로 이 카드로 오게). */
+export function keyAnchor(provider: ApiKeyProvider): string {
+  return `key-${provider.replace(/_/g, "-")}`;
+}
+
+/** 삭제 확인 문장. 화면에서 등록한 값만 지우고, 서버 설정값이 있으면 그 값으로 돌아간다(계약 3절). */
+export function deleteWarning(key: Pick<ApiKeyStatusDto, "usedBy">): string {
+  const uses = key.usedBy.length ? key.usedBy.join(", ") : "이 키를 쓰는 기능";
+  return `이 키를 지우면 되돌릴 수 없습니다. 서버 설정값이 없으면 ${uses}을(를) 쓸 수 없게 됩니다.`;
+}
+
+export type KeyNotice = { tone: "info" | "warning" | "error"; title: string; text: string };
+
+/** 저장·삭제 결과 안내. 주소의 notice는 허용 목록 코드만 받는다(임의 문자열 렌더 없음). */
+export const KEY_NOTICE: Readonly<Record<ApiKeyWriteNotice, KeyNotice>> = Object.freeze({
+  key_saved: { tone: "info", title: "키를 저장했습니다", text: "저장한 키는 다시 보이지 않습니다. 바꾸려면 새 키를 넣어 교체하세요." },
+  key_deleted: { tone: "info", title: "키를 지웠습니다", text: "서버 설정값이 있으면 그 값을 씁니다." },
+  key_invalid: { tone: "error", title: "키 형식이 맞지 않습니다", text: "저장하지 않았습니다. 키를 다시 확인해 넣어 주세요." },
+  key_storage_not_ready: { tone: "warning", title: "키 저장 준비 전", text: "서버의 암호화 설정이 준비되지 않아 저장하지 않았습니다." },
+  key_denied: { tone: "error", title: "권한이 없습니다", text: "승인된 관리자만 키를 등록하거나 지울 수 있습니다. 로그인 상태를 확인하세요." },
+  key_failed: { tone: "error", title: "처리하지 못했습니다", text: "서버가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도하세요." },
+});
+
+export function keyNotice(raw: unknown): KeyNotice | null {
+  return typeof raw === "string" && Object.prototype.hasOwnProperty.call(KEY_NOTICE, raw) ? KEY_NOTICE[raw as ApiKeyWriteNotice] : null;
+}

@@ -58,7 +58,8 @@ export function parseOAuthResult(v: unknown): OAuthResult | null {
 export type OAuthDeps = {
   resolveActor: () => Promise<ActorResult>;
   getClient: () => RpcClient | null;
-  getConfig: () => ThreadsOAuthConfigResult;
+  /** 등록 키를 덮는 경우 비동기(관리자 확인 뒤에만 불린다). */
+  getConfig: () => ThreadsOAuthConfigResult | Promise<ThreadsOAuthConfigResult>;
   http: ThreadsHttpDeps;
   generateState?: () => string;
   now?: () => number;
@@ -79,7 +80,7 @@ export async function startThreadsConnect(deps: OAuthDeps, input: { connectionId
     target = { id: input.connectionId, version: v as number };
   }
 
-  const cfg = deps.getConfig();
+  const cfg = await deps.getConfig();
   if (cfg.status !== "ok") return { kind: "result", result: "not_ready" };
   const client = deps.getClient();
   if (!client) return { kind: "result", result: "not_ready" };
@@ -185,7 +186,7 @@ function saveResult(out: WriteOutcome<unknown>, okResult: OAuthResult): OAuthRes
 export async function handleThreadsCallback(deps: OAuthDeps, input: CallbackInput): Promise<OAuthResult> {
   const actor = await deps.resolveActor();
   if (!actor.ok) return "denied";
-  const cfg = deps.getConfig();
+  const cfg = await deps.getConfig();
   if (cfg.status !== "ok") return "not_ready";
   const client = deps.getClient();
   if (!client) return "not_ready";

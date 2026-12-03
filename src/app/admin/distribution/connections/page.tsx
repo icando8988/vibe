@@ -1,30 +1,70 @@
 import Link from "next/link";
 import { ConsoleShell } from "@/components/distribution-console/console-shell";
 import { denyUnlessDistributionAdmin } from "@/components/distribution-console/guard";
-import { CHANNEL_INFO, CHANNELS } from "@/components/distribution-console/readiness";
+import { CHANNEL_INFO, CHANNELS, LIVE_GATE_OPEN } from "@/components/distribution-console/readiness";
 import { CapabilityTable, Dependencies, ModeTable } from "@/components/distribution-console/states";
+import { StatusNotice } from "@/components/status-notice";
+import { requireDistributionActor } from "@/server/distribution/actor";
+import { listApiKeyStatus } from "@/server/distribution/api-keys/service";
+import { getServiceRpcClient } from "@/server/distribution/blog/service";
+import { listExtensionTokens } from "@/server/distribution/blog/token-service";
+import { listConnections } from "@/server/distribution/connections/service";
+import { accountNames, buildChannelCards, type Fact } from "../dashboard-model";
+import styles from "../overview.module.css";
+import { ApiKeyCards } from "./api-key-cards";
+import { keyNotice } from "./api-key-model";
+
+const MARK: Record<Fact["tone"], string> = { value: "●", waiting: "○", error: "!", none: "–" };
+
+/** 상태 글(Design 사양 1-1). 모양은 낭독하지 않고 글이 뜻을 전한다. */
+function FactDd({ fact }: { fact: Fact }) {
+  return (
+    <dd className={fact.tone === "waiting" || fact.tone === "none" ? "ds-muted" : undefined} data-tone={fact.tone}>
+      <span aria-hidden="true" className={styles.mark}>{MARK[fact.tone]}</span>
+      {fact.text}
+    </dd>
+  );
+}
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "연결·준비도" };
+export const metadata = { title: "API 등록·플랫폼 연동" };
 
-/** W5 연결·기능 준비도. 연결됨 ≠ 게시 가능. 비밀값 입력란은 두지 않는다. */
-export default async function ConnectionsPage() {
+/**
+ * W5 연결·기능 준비도 + API 키 등록(Design 사양 4절, Backend 계약 BE-API-KEY-REGISTRY-CONTRACT 3절).
+ * 연결됨 ≠ 게시 가능. 키 입력칸은 늘 빈칸이고 저장한 키는 다시 보이지 않는다(원문·가린 값·길이 없음).
+ */
+export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const denied = await denyUnlessDistributionAdmin();
   if (denied) return denied;
+  const deps = { resolveActor: requireDistributionActor, getClient: getServiceRpcClient };
+  const [params, keys, connections, tokens] = await Promise.all([searchParams, listApiKeyStatus(), listConnections(deps), listExtensionTokens(deps)]);
+  // 플랫폼 카드 상태는 대시보드와 같은 판정(Design 사양 4-2 끝줄·4-3: 다른 화면으로 넘기지 않고 여기서 바로 보인다)
+  const cards = new Map(buildChannelCards(connections, tokens, LIVE_GATE_OPEN).map((card) => [card.channel, card]));
+  const notice = keyNotice(params.notice);
 
   return (
-    <ConsoleShell section="connections" title="연결·준비도" crumbs={[{ label: "연결·준비도" }]}>
+    <ConsoleShell section="connections" title="API 등록·플랫폼 연동" crumbs={[{ label: "API 등록·플랫폼 연동" }]}>
+      {notice ? (
+        <StatusNotice tone={notice.tone} title={notice.title} announce>
+          <p>{notice.text}</p>
+        </StatusNotice>
+      ) : null}
       <p>연결 상태와 기능 준비도는 따로 봅니다. 계정이 연결돼도 기능이 검증되기 전에는 게시할 수 없습니다.</p>
+      <section aria-labelledby="cn-keys" className="dc-block">
+        <h2 id="cn-keys">API 키</h2>
+        <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록합니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
+        <ApiKeyCards result={keys} />
+      </section>
       {CHANNELS.map((c) => (
         <section key={c} aria-labelledby={`cn-${c}`} className="dc-block dc-card">
           <h2 id={`cn-${c}`}>{CHANNEL_INFO[c].label}</h2>
           <dl className="dc-facts">
             <dt>연결 상태</dt>
-            <dd>{c === "blog" ? "연결 대상 아님 (수동 게시)" : c === "threads" ? "Threads 계정 연결 화면에서 확인" : "Instagram 계정 연결 화면에서 확인"}</dd>
+            <FactDd fact={c === "blog" ? { tone: "none", text: "연결 대상 아님 (수동 게시)" } : (cards.get(c)?.connection ?? { tone: "error", text: "확인 실패" })} />
             <dt>계정</dt>
-            <dd>{c === "blog" ? "없음" : `${CHANNEL_INFO[c].label} 계정 연결 화면에서 확인`}</dd>
+            <FactDd fact={c === "blog" ? { tone: "none", text: "없음" } : accountNames(connections, c)} />
             <dt>마지막 확인</dt>
-            <dd>{c === "blog" ? "미확인" : `${CHANNEL_INFO[c].label} 계정 연결 화면에서 확인`}</dd>
+            <FactDd fact={cards.get(c)?.lastChecked ?? { tone: "none", text: "확인 기록 없음" }} />
           </dl>
           <ModeTable channel={c} />
           <CapabilityTable channel={c} />

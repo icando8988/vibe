@@ -5,22 +5,24 @@
  */
 import "server-only";
 import { requireDistributionActor } from "../../actor";
+import { serverEffectiveEnv } from "../../api-keys/service";
 import { getServiceRpcClient } from "../../blog/service";
 import { INSTAGRAM_OAUTH_ENV, loadInstagramOAuthConfig } from "./config";
 import type { InstagramOAuthDeps } from "./flow";
 
+/** 화면에서 등록한 앱 ID·시크릿(운영자 API 키 저장소)을 서버 환경값 위에 덮어 판정한다. */
 export function getInstagramOAuthDeps(): InstagramOAuthDeps {
   return {
     resolveActor: requireDistributionActor,
     getClient: getServiceRpcClient,
-    getConfig: () => loadInstagramOAuthConfig(process.env),
+    getConfig: async () => loadInstagramOAuthConfig(await serverEffectiveEnv()),
     http: { fetch: (url, init) => fetch(url, init), timeoutMs: 15_000 },
   };
 }
 
 /** 화면 표시용: 준비 여부와 빠진 설정 **이름**만(값 없음). service 키는 별도 판정. */
-export function instagramOAuthReadiness(): { ready: boolean; missing: string[]; serviceReady: boolean; redirectUri: string | null } {
-  const cfg = loadInstagramOAuthConfig(process.env);
+export async function instagramOAuthReadiness(): Promise<{ ready: boolean; missing: string[]; serviceReady: boolean; redirectUri: string | null }> {
+  const cfg = loadInstagramOAuthConfig(await serverEffectiveEnv());
   const serviceReady = getServiceRpcClient() !== null;
   return {
     ready: cfg.status === "ok" && serviceReady,

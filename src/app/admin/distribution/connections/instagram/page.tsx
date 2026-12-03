@@ -80,11 +80,11 @@ export default async function InstagramConnectionsPage({ searchParams }: { searc
   if (denied) return denied;
   const sp = await searchParams;
   const result = parseInstagramOAuthResult(sp.result);
-  const ready = instagramOAuthReadiness();
+  const ready = await instagramOAuthReadiness();
   const listed = await listConnections({ resolveActor: requireDistributionActor, getClient: getServiceRpcClient });
   const rows = listed.status === "ok" ? listed.connections.filter((c) => c.channel === "instagram") : [];
   const missing = [...ready.missing, ...(ready.serviceReady || ready.missing.includes("SUPABASE_SECRET_KEY") ? [] : ["SUPABASE_SECRET_KEY"])];
-  const crumbs = [{ href: "/admin/distribution/connections", label: "연결·준비도" }, { label: "Instagram 계정 연결" }];
+  const crumbs = [{ href: "/admin/distribution/connections", label: "API 등록·플랫폼 연동" }, { label: "Instagram 계정 연결" }];
 
   return (
     <ConsoleShell
@@ -236,7 +236,7 @@ export default async function InstagramConnectionsPage({ searchParams }: { searc
       </section>
       <p>
         <Link className="ds-text-link" href="/admin/distribution/connections">
-          연결·준비도로 돌아가기
+          API 등록·플랫폼 연동으로 돌아가기
         </Link>
       </p>
     </ConsoleShell>

@@ -1,16 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AdminMenuLinks, AdminMobileMenu } from "@/components/admin/admin-menu-links";
 import { showAdminEntry } from "@/components/distribution-console/access";
 import { EmailText } from "@/components/email-text";
 import { getViewer } from "@/lib/auth/viewer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-/** 승인 관리자에게만 보이는 위쪽 메뉴. 구현된 관리 화면만 넣는다(주인님 12-03 지시). */
-const ADMIN_MENU = [
-  { href: "/admin/distribution", label: "콘텐츠 배포" },
-  { href: "/admin/dev-docs", label: "개발 문서 관리" },
-  { href: "/admin/profile", label: "내 정보" },
-] as const;
 
 /** POST /auth/signout(같은 출처 폼만 허용)으로 세션을 끝낸다. 로그인한 사람이면 승인 여부와 관계없이 보인다. */
 function SignOutButton() {
@@ -54,13 +48,22 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <div className="ds-container ds-header-inner">
           <Link className="ds-brand" href={canManage ? "/admin/distribution" : "/"}>작심천일 관리</Link>
           {canManage ? (
-            <nav aria-label="관리자 메뉴" className="ds-nav">
-              {ADMIN_MENU.map((item) => (
-                <Link key={item.href} href={item.href}>{item.label}</Link>
-              ))}
-              <AccountLabel email={email} />
-              <SignOutButton />
-            </nav>
+            <>
+              {/* 승인 관리자 위쪽 메뉴(ADMIN_MENU는 admin-menu-links). 1240px 이하에서는 아래 '관리 메뉴'로 접는다(화면이 바뀌면 닫힘)(Design 12-03 권고). */}
+              <nav aria-label="관리자 메뉴" className="ds-nav">
+                <AdminMenuLinks />
+                <AccountLabel email={email} />
+                <SignOutButton />
+              </nav>
+              <AdminMobileMenu>
+                <summary>관리 메뉴</summary>
+                <nav aria-label="관리자 메뉴(모바일)">
+                  <AdminMenuLinks />
+                  <AccountLabel email={email} />
+                  <SignOutButton />
+                </nav>
+              </AdminMobileMenu>
+            </>
           ) : signedIn ? (
             <div className="ds-nav">
               <AccountLabel email={email} />

@@ -22,6 +22,8 @@ const RESULT_PREFIX = "/admin/distribution/connections/threads?result=";
 const h = vi.hoisted(() => ({
   actor: { ok: true, actorId: "11111111-2222-4333-8444-555555555555" } as { ok: true; actorId: string } | { ok: false; reason: string },
   actorCalls: 0,
+  /** 운영자 API 키 저장소 읽기(설정 판정 시점). state 등록 호출 수와 따로 센다. */
+  keyReads: 0,
   client: null as null | { rpc: (fn: string, p: Record<string, unknown>) => unknown },
   clientThrows: false,
 }));
@@ -51,6 +53,10 @@ function rpcClient(handler: (fn: string, p: Record<string, unknown>) => unknown 
   const calls: RpcCall[] = [];
   h.client = {
     rpc: async (fn, p) => {
+      if (fn === "distribution_read_operator_api_keys") {
+        h.keyReads++;
+        return { data: [], error: null };
+      }
       calls.push([fn, p]);
       return handler(fn, p);
     },
@@ -97,6 +103,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", SITE);
   h.actor = { ok: true, actorId: OWNER };
   h.actorCalls = 0;
+  h.keyReads = 0;
   h.client = null;
   h.clientThrows = false;
 });
@@ -172,6 +179,7 @@ describe("Threads start 라우트 — CSRF(Origin) 거절", () => {
       expectNoSecrets(res);
       expect(calls).toHaveLength(0);
       expect(h.actorCalls).toBe(0);
+      expect(h.keyReads).toBe(0); // 다른 출처면 등록 키도 읽지 않는다
     });
   }
 });

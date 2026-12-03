@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PageMain } from "@/app/_components/page-main";
 import { StatusNotice } from "../status-notice";
 import type { DistributionDenyReason } from "./access";
+import { DotText } from "./dot-text";
 import { CONSOLE_NAV, type ConsoleSection } from "./nav";
 
 export type { ConsoleSection };
@@ -40,7 +41,7 @@ function NavGroups({ section, isRoot }: { section: ConsoleSection; isRoot: boole
                   <span className="dc-nav-mark" aria-hidden="true">
                     {item.mark}
                   </span>
-                  {item.label}
+                  <DotText text={item.label} />
                 </Link>
               </li>
             ))}
@@ -90,13 +91,12 @@ export function ConsoleShell({
       <div className="dc-frame">
         <div className="dc-topline">
           <nav aria-label="현재 위치" className="dc-bread">
-            <Link href="/admin">관리</Link>
-            <span aria-hidden="true">/</span>
+            {/* 경로 줄은 "콘텐츠 배포"부터(관리 홈 제거, Design 사양 2절) */}
             <Link href="/admin/distribution">콘텐츠 배포</Link>
             {crumbs.map((c) => (
               <span key={c.label} className="dc-bread-item">
                 <span aria-hidden="true">/</span>
-                {c.href ? <Link href={c.href}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+                {c.href ? <Link href={c.href}><DotText text={c.label} /></Link> : <span aria-current="page"><DotText text={c.label} /></span>}
               </span>
             ))}
           </nav>
@@ -106,7 +106,7 @@ export function ConsoleShell({
           </span>
         </div>
         <details className="dc-mobile-nav">
-          <summary>콘텐츠 배포 메뉴 · 현재: {title}</summary>
+          <summary>메뉴 · 현재: {title}</summary>
           <nav aria-label="콘텐츠 배포 메뉴(모바일)">
             <NavGroups section={section} isRoot={isRoot} />
           </nav>
@@ -126,7 +126,7 @@ export function ConsoleShell({
             <header className="dc-pagehead">
               <div>
                 {eyebrow ? <p className="dc-eyebrow">{eyebrow}</p> : null}
-                <h1>{title}</h1>
+                <h1><DotText text={title} /></h1>
                 {description ? <p className="dc-lead">{description}</p> : null}
               </div>
               {actions ? <div className="dc-pagehead-actions">{actions}</div> : null}
