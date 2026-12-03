@@ -36,6 +36,9 @@ export default async function MyPage() {
             </p>
           </StatusNotice>
           <div className="ds-actions">
+            <Link className="ds-button ds-button--secondary" href="/me/profile">
+              내 정보
+            </Link>
             <SignOut />
           </div>
         </PageMain>
@@ -67,6 +70,9 @@ export default async function MyPage() {
             관리
           </Link>
         ) : null}
+        <Link className="ds-button ds-button--secondary" href="/me/profile">
+          내 정보
+        </Link>
         <SignOut />
       </div>
     </PageMain>

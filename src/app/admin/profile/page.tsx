@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmailText } from "@/components/email-text";
+import { AccountPasswordForm, AccountProfile } from "@/components/account/account-profile";
 import { StatusNotice } from "@/components/status-notice";
 import { decideDistributionAccess } from "@/components/distribution-console/access";
 import { getViewer } from "@/lib/auth/viewer";
@@ -57,45 +57,30 @@ export default async function AdminProfilePage({ searchParams }: {
   const message = key ? notices[key] : null;
 
   return (
-    // 좁은 폭 낱말 가운데 끊김 방지('관리|자', '입|력', '표|시'): 관리 홈·승인 화면과 같은 낱말 단위 줄바꿈
+    // 좁은 폭 낱말 가운데 끊김 방지('관리|자', '입|력', '표|시'): 낱말 단위 줄바꿈
     <PageMain title="관리자 정보" keepAll>
-      <p><Link className="ds-text-link" href="/admin">관리로 돌아가기</Link></p>
-      <h2>기본 정보</h2>
-      <dl className="dc-facts ds-admin-profile-facts">
-        <dt>로그인 이메일</dt>
-        <dd>{email ? <EmailText email={email} /> : "확인할 수 없습니다."}</dd>
-        <dt>관리자 상태</dt>
-        <dd>승인됨</dd>
-      </dl>
-      {message ? <StatusNotice tone={key && SUCCESS.includes(key) ? "info" : "error"} title={message} announce>{null}</StatusNotice> : null}
-      {profile?.data && !profile.error ? (
-        <form className="ds-editor-fields" action={saveAdminDisplayName}>
-          <label htmlFor="admin-display-name">표시 이름</label>
-          <input id="admin-display-name" name="displayName" defaultValue={profile.data.display_name ?? ""} autoComplete="nickname" maxLength={80} aria-describedby="admin-display-name-help" />
-          <p id="admin-display-name-help" className="ds-muted">40자 이내로 입력하세요. 비워 두면 표시 이름이 지워집니다.</p>
-          <div className="ds-actions">
-            <button className="ds-button ds-button--primary" type="submit">저장</button>
-          </div>
-        </form>
-      ) : (
-        <StatusNotice tone="error" title="관리자 정보를 불러오지 못했습니다">
-          <p>페이지를 새로고침해 다시 시도하세요.</p>
-        </StatusNotice>
-      )}
-      <h2 className="ds-admin-profile-password">비밀번호 변경</h2>
-      <form className="ds-editor-fields" action={changeAdminPassword}>
-        <input type="text" name="username" autoComplete="username" defaultValue={email ?? ""} hidden readOnly />
-        <label htmlFor="admin-current-password">현재 비밀번호</label>
-        <input id="admin-current-password" name="currentPassword" type="password" autoComplete="current-password" required />
-        <label htmlFor="admin-new-password">새 비밀번호</label>
-        <input id="admin-new-password" name="newPassword" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required aria-describedby="admin-new-password-help" />
-        <p id="admin-new-password-help" className="ds-muted">{PASSWORD_MIN}자 이상, 현재와 다른 비밀번호로 정하세요.</p>
-        <label htmlFor="admin-new-password-confirm">새 비밀번호 확인</label>
-        <input id="admin-new-password-confirm" name="newPasswordConfirm" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} required />
-        <div className="ds-actions">
-          <button className="ds-button ds-button--primary" type="submit">비밀번호 바꾸기</button>
-        </div>
-      </form>
+      <p><Link className="ds-text-link" href="/admin/distribution">콘텐츠 배포로 돌아가기</Link></p>
+      {/* 회원 공용 부품(/me/profile과 같은 순서). 관리자만 표시 이름 저장·비밀번호 재인증 변경 동작을 넘긴다(Backend). */}
+      <AccountProfile
+        email={email ?? null}
+        adminApproved
+        notice={message ? <StatusNotice tone={key && SUCCESS.includes(key) ? "info" : "error"} title={message} announce>{null}</StatusNotice> : null}
+        basic={profile?.data && !profile.error ? (
+          <form className="ds-editor-fields" action={saveAdminDisplayName}>
+            <label htmlFor="admin-display-name">표시 이름</label>
+            <input id="admin-display-name" name="displayName" defaultValue={profile.data.display_name ?? ""} autoComplete="nickname" maxLength={80} aria-describedby="admin-display-name-help" />
+            <p id="admin-display-name-help" className="ds-muted">40자 이내로 입력하세요. 비워 두면 표시 이름이 지워집니다.</p>
+            <div className="ds-actions">
+              <button className="ds-button ds-button--primary" type="submit">저장</button>
+            </div>
+          </form>
+        ) : (
+          <StatusNotice tone="error" title="관리자 정보를 불러오지 못했습니다">
+            <p>페이지를 새로고침해 다시 시도하세요.</p>
+          </StatusNotice>
+        )}
+        password={<AccountPasswordForm action={changeAdminPassword} username={email ?? null} min={PASSWORD_MIN} idPrefix="admin" />}
+      />
     </PageMain>
   );
 }

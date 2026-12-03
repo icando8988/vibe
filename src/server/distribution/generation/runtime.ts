@@ -11,9 +11,10 @@
  */
 import "server-only";
 import { requireDistributionActor } from "../actor";
+import { serverEffectiveEnv } from "../api-keys/service";
 import { getServiceRpcClient } from "../blog/service";
 import { getSessionReadSource } from "../read-session";
-import { loadGenerationConfig } from "./config";
+import { GENERATION_ENV, loadGenerationConfig } from "./config";
 import type { GenerationHttpDeps } from "./openai-chat";
 import { buildQuota } from "./quota";
 import type { GenerateDraftDeps } from "./service";
@@ -24,11 +25,12 @@ const serverHttp: GenerationHttpDeps = {
   timeoutMs: 60_000,
 };
 
+/** 화면에서 등록한 OpenAI 키(운영자 API 키 저장소)를 서버 환경값 위에 덮어 판정한다. 유료 호출 스위치는 서버 환경값만. */
 export function createGenerationRuntimeDeps(opts: { acquireQuota?: AcquireGenerationQuota | null } = {}): GenerateDraftDeps {
   return {
     resolveActor: requireDistributionActor,
     getReadSource: getSessionReadSource,
-    getConfig: () => loadGenerationConfig(process.env),
+    getConfig: async () => loadGenerationConfig({ ...(await serverEffectiveEnv()), [GENERATION_ENV.enabled]: process.env[GENERATION_ENV.enabled] }),
     http: serverHttp,
     acquireQuota: opts.acquireQuota !== undefined ? opts.acquireQuota : buildQuota(process.env, getServiceRpcClient),
   };

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DotText } from "./dot-text";
 import { StatusNotice } from "../status-notice";
 import { parseWriteNotice, type WriteNotice } from "@/server/distribution/write-notice";
 
@@ -58,7 +59,7 @@ export function ReadStateNotice({ status, what }: { status: "not_configured" | "
   if (status === "not_configured") {
     return (
       <StatusNotice tone="warning" title="조회 준비 전">
-        <p>로그인·저장소 연결이 설정되지 않아 {what}을(를) 불러올 수 없습니다.</p>
+        <p><DotText text="로그인·저장소 연결" />이 설정되지 않아 {what}을(를) 불러올 수 없습니다.</p>
       </StatusNotice>
     );
   }

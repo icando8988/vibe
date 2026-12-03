@@ -12,10 +12,17 @@ const ID = "11111111-2222-4333-8444-555555555555";
 const member = (approval: "approved" | "pending" | "suspended", roles: Array<"admin" | "member">): Viewer => ({ kind: "member", userId: ID, approval, roles });
 
 describe("A안 메뉴 모델", () => {
-  it("작업 공간 / 연결과 운영 두 묶음, 원문(콘텐츠 보관함)이 작업 공간에 있음", () => {
-    expect(CONSOLE_NAV.map((g) => g.label)).toEqual(["작업 공간", "연결과 운영"]);
-    expect(CONSOLE_NAV[0]?.items.map((i) => i.key)).toEqual(["overview", "contents", "jobs", "media"]);
-    expect(CONSOLE_NAV[1]?.items.map((i) => i.key)).toEqual(["connections", "extension"]);
+  it("DIST-DASHBOARD 3묶음 5칸: 현황 / 콘텐츠 / 연결과 설정", () => {
+    expect(CONSOLE_NAV.map((g) => g.label)).toEqual(["현황", "콘텐츠", "연결과 설정"]);
+    expect(CONSOLE_NAV.map((g) => g.items.map((i) => i.label))).toEqual([
+      ["대시보드"],
+      ["콘텐츠 보관함", "예약·작업", "미디어·권리"],
+      ["API 등록·플랫폼 연동"],
+    ]);
+    expect(ALL_NAV_ITEMS).toHaveLength(5);
+  });
+  it("자동화 칸은 왼쪽 메뉴에 두지 않는다(입구는 관리자 상단 메뉴, Claude-master msg_89e85dd78fc5)", () => {
+    expect(ALL_NAV_ITEMS.some((i) => i.label.includes("자동화"))).toBe(false);
   });
   it("모든 메뉴는 콘솔 안 경로, 키·경로 중복 없음", () => {
     for (const i of ALL_NAV_ITEMS) expect(i.href.startsWith("/admin/distribution")).toBe(true);

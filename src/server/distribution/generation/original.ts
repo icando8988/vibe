@@ -44,7 +44,7 @@ export async function generateOriginal(deps: OriginalDeps, form: { get(name: str
   if (form.get("confirmGenerate") !== "on") errors.push({ field: "confirmGenerate", rule: "required" });
   if (errors.length) return { status: "invalid", errors };
 
-  const config = deps.getConfig();
+  const config = await deps.getConfig();
   const missing = config.status === "ok" ? [] : [...config.missing];
   if (!deps.http) missing.push("http");
   if (!deps.acquireQuota) missing.push("rate_limit");

@@ -28,7 +28,7 @@ svg {
  * 공통 `.ds-main h1/h2/h3/p`(특정성 0,1,1)보다 의도적으로 우선한다(DQ-01). !important는 쓰지 않는다.
  * 폭: 960px 이하 왼쪽 메뉴 → 접이식 메뉴, 700px 이하 한 열(DQ-03 채널 링크 포함).
  */
-.dc-console { background: var(--ds-surface); }
+.dc-console { background: var(--ds-surface); word-break: keep-all; } /* Design R1-CHECK F1: 콘솔 글은 낱말 단위로 줄바꿈(넘침은 각 칸의 overflow-wrap이 막음) */
 .dc-console .dc-frame { width: min(1440px, calc(100% - 2rem)); margin-inline: auto; padding-block: 1.4rem 3rem; }
 .dc-console .dc-topline { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin-bottom: 1rem; font-size: .85rem; color: var(--ds-muted); }
 .dc-console .dc-bread { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

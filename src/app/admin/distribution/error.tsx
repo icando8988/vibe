@@ -24,8 +24,9 @@ export default function DistributionError({ error, reset }: { error: Error & { d
           <button type="button" className="ds-button ds-button--primary" onClick={() => reset()}>
             다시 불러오기
           </button>
-          <Link className="ds-button ds-button--secondary" href="/admin">
-            관리로 돌아가기
+          {/* /admin은 콘텐츠 배포로 넘어가 같은 오류 화면으로 돌아오므로 콘솔 밖 사이트 첫 화면으로 보낸다(Tester 관리 홈 제거 검수 참고 2). */}
+          <Link className="ds-button ds-button--secondary" href="/">
+            사이트 처음으로
           </Link>
         </div>
       </div>

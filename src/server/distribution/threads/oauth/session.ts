@@ -5,22 +5,24 @@
  */
 import "server-only";
 import { requireDistributionActor } from "../../actor";
+import { serverEffectiveEnv } from "../../api-keys/service";
 import { getServiceRpcClient } from "../../blog/service";
 import { loadThreadsOAuthConfig, OAUTH_ENV } from "./config";
 import type { OAuthDeps } from "./flow";
 
+/** 화면에서 등록한 앱 ID·시크릿(운영자 API 키 저장소)을 서버 환경값 위에 덮어 판정한다. */
 export function getThreadsOAuthDeps(): OAuthDeps {
   return {
     resolveActor: requireDistributionActor,
     getClient: getServiceRpcClient,
-    getConfig: () => loadThreadsOAuthConfig(process.env),
+    getConfig: async () => loadThreadsOAuthConfig(await serverEffectiveEnv()),
     http: { fetch: (url, init) => fetch(url, init), timeoutMs: 15_000 },
   };
 }
 
 /** 화면 표시용: 준비 여부와 빠진 설정 **이름**만(값 없음). service 키는 별도 판정. */
-export function threadsOAuthReadiness(): { ready: boolean; missing: string[]; serviceReady: boolean; redirectUri: string | null } {
-  const cfg = loadThreadsOAuthConfig(process.env);
+export async function threadsOAuthReadiness(): Promise<{ ready: boolean; missing: string[]; serviceReady: boolean; redirectUri: string | null }> {
+  const cfg = loadThreadsOAuthConfig(await serverEffectiveEnv());
   const serviceReady = getServiceRpcClient() !== null;
   return {
     ready: cfg.status === "ok" && serviceReady,

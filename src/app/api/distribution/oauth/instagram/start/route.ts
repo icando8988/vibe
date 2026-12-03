@@ -5,6 +5,7 @@
  */
 import { startInstagramConnect } from "@/server/distribution/instagram/oauth/flow";
 import { authorizeResponse, resultResponse, sameSiteOrigin } from "@/server/distribution/instagram/oauth/http";
+import { parseSiteOrigin } from "@/server/distribution/instagram/oauth/config";
 import { getInstagramOAuthDeps } from "@/server/distribution/instagram/oauth/session";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +13,10 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request): Promise<Response> {
   try {
     const deps = getInstagramOAuthDeps();
-    const cfg = deps.getConfig();
-    if (cfg.status === "ok" && !sameSiteOrigin(request.headers.get("origin"), cfg.config.siteOrigin)) return resultResponse("invalid_request");
+    // 출처 검사는 사이트 주소(서버 환경값)만으로 먼저 한다. 등록 키 읽기(DB)는 관리자 확인 뒤 흐름 안에서만 일어난다.
+    // 사이트 주소가 없거나 틀리면 흐름의 설정 판정이 not_ready로 끝낸다.
+    const siteOrigin = parseSiteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+    if (siteOrigin && !sameSiteOrigin(request.headers.get("origin"), siteOrigin)) return resultResponse("invalid_request");
     let form: FormData;
     try {
       form = await request.formData();

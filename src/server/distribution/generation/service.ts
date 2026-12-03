@@ -23,7 +23,8 @@ export type GenerateDraftDeps = {
   resolveActor: () => Promise<ActorResult>;
   /** 세션(RLS) 읽기. 설정 확인을 통과한 뒤에만 부른다 */
   getReadSource: () => ReadSource | null | Promise<ReadSource | null>;
-  getConfig: () => GenerationConfigResult;
+  /** 등록 키를 덮는 경우 비동기(관리자 확인·입력 검사 뒤에만 불린다). */
+  getConfig: () => GenerationConfigResult | Promise<GenerationConfigResult>;
   /** 실제 fetch 등록은 이 작업 범위 밖 — null이면 not_configured("http") */
   http: GenerationHttpDeps | null;
   /** 사용량 한도. null이면 not_configured("rate_limit") — 한도 없이 유료 호출을 켜지 않는다 */
@@ -59,7 +60,7 @@ export async function generateChannelDraft(deps: GenerateDraftDeps, form: Form):
   const ch = channel as GenerationChannel;
 
   // 3) 설정
-  const cfg = deps.getConfig();
+  const cfg = await deps.getConfig();
   const missing = cfg.status === "ok" ? [] : [...cfg.missing];
   if (!deps.http) missing.push("http");
   if (!deps.acquireQuota) missing.push("rate_limit");

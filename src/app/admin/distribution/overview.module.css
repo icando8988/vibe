@@ -35,3 +35,8 @@
 .rows li { display: grid; gap: .15rem; padding: .65rem 0; overflow-wrap: anywhere; }
 .rows li + li { border-top: 1px solid var(--ds-line); }
 .rows li span, .rows li time { font-size: .85rem; }
+
+/* DIST-DASHBOARD: 상태 모양(●○!–)과 글 수치 카드("연결 전"·"조회 실패")는 숫자보다 작게, 빈칸에서만 나뉜다 */
+.mark { display: inline-block; min-width: 1em; }
+.metric .metricWord { font-size: 1.15rem; word-break: keep-all; }
+.metric[data-tone="error"] strong, [data-tone="error"] > .mark { color: var(--ds-error); }

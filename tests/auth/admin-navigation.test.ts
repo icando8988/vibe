@@ -67,13 +67,32 @@ describe("administrator entry", () => {
     expect(mocks.getViewer).not.toHaveBeenCalled();
   });
 
+  it("좁은 화면용 '관리 메뉴' 접기에 같은 링크·계정·로그아웃을 두고, 지금 화면에 aria-current를 단다(Design 12-03)", async () => {
+    mocks.usePathname.mockReturnValue("/admin/automation/threads");
+    const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    const mobile = html.slice(html.indexOf('<details class="ds-admin-menu-mobile">'));
+    expect(mobile).toContain("<summary>관리 메뉴</summary>");
+    expect(mobile).toContain('aria-label="관리자 메뉴(모바일)"');
+    expect([...mobile.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 6)).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/dev-docs", "/admin/profile"]);
+    expect(mobile).toContain('action="/auth/signout"');
+    expect((html.match(/aria-current="page"/g) ?? []).length).toBe(2); // 데스크톱·모바일 각 1
+    expect(html).toContain('<a aria-current="page" href="/admin/automation/threads">');
+    mocks.usePathname.mockReturnValue("/admin/distribution/jobs/x");
+    const sub = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(sub).toContain('<a aria-current="page" href="/admin/distribution">');
+    mocks.usePathname.mockReturnValue(null);
+  });
+
   it("shows administrator navigation in the approved administrator layout", async () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).toContain('aria-label="관리자 메뉴"');
-    // 구현된 관리 화면 세 개를 위쪽 메뉴에 둔다(주인님 12-03: 콘텐츠 배포, 내 정보 추가, 관리 홈과 관리자 권한 승인은 없앰).
-    for (const href of ["/admin/distribution", "/admin/dev-docs", "/admin/profile"]) {
-      expect(html).toContain(`href="${href}"`);
-    }
+    // 위쪽 메뉴 여섯 칸(주인님 12-03: 콘텐츠 배포, 자동화 세 칸, 개발 문서, 내 정보. 관리 홈과 관리자 권한 승인은 없앰).
+    const desktop = html.slice(html.indexOf('aria-label="관리자 메뉴"'), html.indexOf("ds-admin-menu-mobile"));
+    const order = [...desktop.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/dev-docs", "/admin/profile"]);
+    for (const label of ["쓰레드 자동화", "인스타 자동화", "블로그 자동화", "개발 문서"]) expect(desktop).toContain(`>${label}</a>`);
+    expect(html).not.toContain("개발 문서 관리</a>"); // 주인님 12-03: 메뉴 칸은 "개발 문서"로 줄임
+    expect(html.split(">개발 문서</a>").length - 1).toBe(2); // 펼친 메뉴와 접힌 메뉴
     expect(html).not.toContain('href="/admin/roles"');
     expect(html).not.toContain('href="/admin"');
     expect(html).not.toContain("관리 홈");

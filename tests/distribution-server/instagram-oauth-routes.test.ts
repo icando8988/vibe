@@ -44,6 +44,8 @@ vi.mock("@/server/distribution/instagram/oauth/flow", () => ({
 }));
 
 beforeEach(() => {
+  // 출처 검사는 사이트 주소(서버 환경값)로 먼저 한다(운영자 API 키 저장소 연결 뒤)
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", SITE);
   h.cfg = { status: "ok", config: { siteOrigin: SITE } };
   h.depsThrows = false;
   h.startCalls = [];
@@ -114,7 +116,15 @@ describe("start 라우트 — Origin 검사(설정 ok)", () => {
 });
 
 describe("start 라우트 — 설정 미준비", () => {
-  it("설정 not_ready면 Origin 검사 없이 flow에 위임(flow가 not_ready로 state·공급자 0을 책임), 응답에 쿠키 없음", async () => {
+  it("사이트 주소가 있으면 설정이 미준비여도 다른 출처를 먼저 거절한다(flow 0회)", async () => {
+    h.cfg = { status: "not_ready", missing: ["INSTAGRAM_APP_SECRET"] };
+    const res = await (await startRoute()).POST(startReq({ origin: "https://evil.example" }));
+    expectResultLocation(res, "invalid_request");
+    expect(h.startCalls).toHaveLength(0);
+  });
+
+  it("사이트 주소가 없으면 Origin 검사 없이 flow에 위임(flow가 not_ready로 state·공급자 0을 책임), 응답에 쿠키 없음", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     h.cfg = { status: "not_ready", missing: ["INSTAGRAM_APP_SECRET"] };
     h.startImpl = async () => ({ kind: "result", result: "not_ready" });
     const res = await (await startRoute()).POST(startReq({ origin: "https://evil.example" }));

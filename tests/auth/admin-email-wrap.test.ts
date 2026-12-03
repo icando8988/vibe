@@ -23,15 +23,18 @@ describe("ADMIN-EMAIL-WRAP 메일 주소 줄바꿈 자리", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
     expect(css).not.toContain(".ds-main--keep-all .dc-facts");
     expect(css).not.toContain(".ds-main--keep-all form.ds-editor-fields + h2");
-    expect(css).toContain("form.ds-editor-fields + h2.ds-admin-profile-password { margin-top: 2.4rem; }");
-    const profile = readFileSync(join(process.cwd(), "src/app/admin/profile/page.tsx"), "utf8");
-    expect(profile).toContain('<dl className="dc-facts ds-admin-profile-facts">');
-    expect(profile).toContain('<h2 className="ds-admin-profile-password">비밀번호 변경</h2>');
+    expect(css).toContain("form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logout) { margin-top: 2.4rem; }"); // Design R1-CHECK F2: 로그아웃 소제목도 같은 간격
+    // DIST-PROFILE: 내 정보 본문은 공용 부품(/me/profile·/admin/profile)으로 옮겼다. 두 화면만 그 부품을 쓴다.
+    const account = readFileSync(join(process.cwd(), "src/components/account/account-profile.tsx"), "utf8");
+    expect(account).toContain('<dl className="dc-facts ds-admin-profile-facts">');
+    expect(account).toContain('<h2 className="ds-admin-profile-password">비밀번호 변경</h2>');
+    expect(account).toContain('<h2 className="ds-admin-profile-logout">로그아웃</h2>');
+    for (const file of ["src/app/admin/profile/page.tsx", "src/app/me/profile/page.tsx"]) expect(readFileSync(join(process.cwd(), file), "utf8")).toContain("<AccountProfile");
     for (const file of ["src/app/admin/page.tsx"]) expect([file, readFileSync(join(process.cwd(), file), "utf8").includes("ds-admin-profile")]).toEqual([file, false]);
   });
 
   it("머리·내 정보가 같은 부품을 쓴다(권한 승인 화면은 12-03 주인님 결정으로 없앰)", () => {
-    for (const file of ["src/app/admin/layout.tsx", "src/app/admin/profile/page.tsx"]) {
+    for (const file of ["src/app/admin/layout.tsx", "src/components/account/account-profile.tsx"]) {
       expect(readFileSync(join(process.cwd(), file), "utf8")).toContain("<EmailText");
     }
   });

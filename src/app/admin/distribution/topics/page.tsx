@@ -34,7 +34,7 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
       eyebrow="콘텐츠 시작"
       title="글감 수집"
       description="메모나 출처 링크로 글감 후보를 모으고, 고른 후보를 공통 원고로 전환합니다. 전환은 원고 버전 1만 만들며 승인·게시는 하지 않습니다."
-      crumbs={[{ href: "/admin/distribution", label: "SNS 관리" }, { label: "글감 수집" }]}
+      crumbs={[{ href: "/admin/distribution", label: "대시보드" }, { label: "글감 수집" }]}
     >
       {/* 실제 렌더한 후보 id·필터를 공용 상태로 내려 준다(중복 안내 링크 판정, 전환 결과 유지 — QA R2·R3). */}
       <TopicWorkspace visibleIds={list.status === "ok" ? list.data.map((c) => c.id) : null} filter={filter}>
@@ -74,7 +74,7 @@ export default async function TopicsPage({ searchParams }: { searchParams: Promi
       <p className="dc-block">
         <Link className="ds-text-link" href="/admin/distribution/quick">주제로 바로 만들기</Link>
         {" · "}
-        <Link className="ds-text-link" href="/admin/distribution">SNS 관리로</Link>
+        <Link className="ds-text-link" href="/admin/distribution">대시보드로</Link>
       </p>
     </ConsoleShell>
   );
