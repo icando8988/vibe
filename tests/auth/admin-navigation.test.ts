@@ -6,6 +6,7 @@ import type { Viewer } from "@/lib/auth/viewer";
 const mocks = vi.hoisted(() => ({
   getViewer: vi.fn(),
   signInWithPassword: vi.fn(),
+  getUser: vi.fn(),
   usePathname: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
@@ -17,7 +18,7 @@ vi.mock("@/lib/auth/viewer", async (importOriginal) => ({
   getViewer: mocks.getViewer,
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createSupabaseServerClient: async () => ({ auth: { signInWithPassword: mocks.signInWithPassword } }),
+  createSupabaseServerClient: async () => ({ auth: { signInWithPassword: mocks.signInWithPassword, getUser: mocks.getUser } }),
 }));
 
 const { signInWithPassword } = await import("@/app/login/actions");
@@ -40,6 +41,10 @@ describe("administrator entry", () => {
     vi.clearAllMocks();
     mocks.signInWithPassword.mockResolvedValue({ error: null });
     mocks.getViewer.mockResolvedValue(admin);
+    mocks.getUser.mockImplementation(async () => {
+      const viewer = await mocks.getViewer.mock.results.at(-1)?.value;
+      return { data: { user: viewer?.userId ? { id: viewer.userId, email: viewer.userId + "@example.com" } : null } };
+    });
   });
 
   it("opens /admin after a default sign-in by an approved administrator", async () => {
@@ -100,6 +105,31 @@ describe("administrator entry", () => {
     expect(html).not.toContain('href="/admin/distribution"');
     expect(html).not.toContain('href="/admin/roles"');
     expect(html).not.toContain('href="/admin/profile"');
+  });
+
+  it("shows the signed-in account email at the top right (owner 12-03)", async () => {
+    let html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(html).toContain("admin@example.com");
+    // 낭독용 온전한 글 한 덩어리와, 화면용 @ 뒤와 점 뒤에서만 끊는 자리(주소 줄바꿈 기준 12-01)
+    expect(html).toContain('<span class="ds-visually-hidden">로그인 계정 admin@example.com</span>');
+    expect(html).toContain('<span aria-hidden="true">admin@<wbr/>example.<wbr/>com</span>');
+    mocks.getViewer.mockResolvedValue(pendingAdmin);
+    html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(html).toContain("admin@example.com");
+    expect(html).toContain('action="/auth/signout"');
+  });
+
+  it("does not show an email that belongs to a different session user", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "someone-else", email: "other@example.com" } } });
+    const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(html).not.toContain("other@example.com");
+    expect(html).toContain('aria-label="관리자 메뉴"');
+  });
+
+  it("does not look up an email for a signed-out visitor", async () => {
+    mocks.getViewer.mockResolvedValue({ kind: "anonymous", reason: "not_signed_in" });
+    renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(mocks.getUser).not.toHaveBeenCalled();
   });
 
   it("keeps the public header on public pages only", () => {

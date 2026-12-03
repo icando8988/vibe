@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { showAdminEntry } from "@/components/distribution-console/access";
+import { EmailText } from "@/components/email-text";
 import { getViewer } from "@/lib/auth/viewer";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** 승인 관리자에게만 보이는 위쪽 메뉴. 구현된 관리 화면만 넣는다(주인님 12-03 지시). */
 const ADMIN_MENU = [
@@ -23,10 +25,29 @@ function SignOutButton() {
   );
 }
 
+/** 로그인한 계정의 이메일. 세션 사용자 id가 viewer와 같을 때만 쓴다. 못 읽으면 null(머리에 표시하지 않음). */
+async function signedInEmail(userId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
+  return data.user?.id === userId ? data.user.email ?? null : null;
+}
+
+/** 우상단 계정 표시(주인님 12-03 "어떤 계정으로 로그인한지 알 수가 없잖아"). */
+function AccountLabel({ email }: { email: string | null }) {
+  if (!email) return null;
+  // 화면은 @ 뒤와 점 뒤에서만 줄을 나누고, 낭독은 "로그인 계정 <주소>" 한 덩어리(공용 EmailText, ADMIN-EMAIL-WRAP).
+  return (
+    <span className="ds-brand-caption">
+      <EmailText email={email} srPrefix="로그인 계정 " />
+    </span>
+  );
+}
+
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
   const canManage = showAdminEntry(viewer);
   const signedIn = viewer.kind === "member";
+  const email = viewer.kind === "member" ? await signedInEmail(viewer.userId) : null;
 
   return (
     <>
@@ -39,10 +60,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               {ADMIN_MENU.map((item) => (
                 <Link key={item.href} href={item.href}>{item.label}</Link>
               ))}
+              <AccountLabel email={email} />
               <SignOutButton />
             </nav>
           ) : signedIn ? (
-            <SignOutButton />
+            <div className="ds-nav">
+              <AccountLabel email={email} />
+              <SignOutButton />
+            </div>
           ) : (
             <Link className="ds-account-link" href="/login?returnTo=%2Fadmin">관리자 로그인</Link>
           )}
