@@ -70,10 +70,13 @@ describe("administrator entry", () => {
   it("shows administrator navigation in the approved administrator layout", async () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).toContain('aria-label="관리자 메뉴"');
-    // 구현된 관리 화면 다섯 개를 위쪽 메뉴에 둔다(주인님 12-03 지시로 콘텐츠 배포, 관리자 권한 승인, 내 정보 추가).
-    for (const href of ["/admin", "/admin/distribution", "/admin/roles", "/admin/dev-docs", "/admin/profile"]) {
+    // 구현된 관리 화면 세 개를 위쪽 메뉴에 둔다(주인님 12-03: 콘텐츠 배포, 내 정보 추가, 관리 홈과 관리자 권한 승인은 없앰).
+    for (const href of ["/admin/distribution", "/admin/dev-docs", "/admin/profile"]) {
       expect(html).toContain(`href="${href}"`);
     }
+    expect(html).not.toContain('href="/admin/roles"');
+    expect(html).not.toContain('href="/admin"');
+    expect(html).not.toContain("관리 홈");
     expect(html).not.toContain("공개 사이트");
     expect(html).toContain('action="/auth/signout"');
     expect(html).toContain('method="post"');

@@ -125,7 +125,8 @@ describe("동선: 진입·내부 링크", () => {
     expect(admin).not.toContain('href="/admin/distribution"');
     expect(admin).not.toContain("저장·예약·게시는 할 수 없습니다");
     expect(admin).not.toContain("자동 게시·예약은 열려 있지 않습니다");
-    expect(admin).toContain('href="/admin/roles"');
+    // 관리자 권한 승인 화면은 주인님 12-03 결정으로 없앴다
+    expect(admin).not.toContain('href="/admin/roles"');
   });
 
   it("Instagram: 연결 화면·초안 화면이 실제 미디어·권리 화면으로 안내하고, 연결은 전용 화면(044)으로 안내", () => {

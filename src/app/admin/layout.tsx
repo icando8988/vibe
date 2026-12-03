@@ -7,9 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** 승인 관리자에게만 보이는 위쪽 메뉴. 구현된 관리 화면만 넣는다(주인님 12-03 지시). */
 const ADMIN_MENU = [
-  { href: "/admin", label: "관리 홈" },
   { href: "/admin/distribution", label: "콘텐츠 배포" },
-  { href: "/admin/roles", label: "관리자 권한 승인" },
   { href: "/admin/dev-docs", label: "개발 문서 관리" },
   { href: "/admin/profile", label: "내 정보" },
 ] as const;
@@ -54,7 +52,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <a className="ds-skip-link" href="#main-content">본문 바로가기</a>
       <header className="ds-header">
         <div className="ds-container ds-header-inner">
-          <Link className="ds-brand" href={canManage ? "/admin" : "/"}>작심천일 관리</Link>
+          <Link className="ds-brand" href={canManage ? "/admin/distribution" : "/"}>작심천일 관리</Link>
           {canManage ? (
             <nav aria-label="관리자 메뉴" className="ds-nav">
               {ADMIN_MENU.map((item) => (
