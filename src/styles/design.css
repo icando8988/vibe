@@ -48,6 +48,15 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-header .ds-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .3rem .9rem; border: 2px solid var(--ds-blue-dark); border-radius: 10px; background: white; color: var(--ds-blue-dark); font: inherit; font-weight: 650; line-height: 1.3; cursor: pointer; }
 .ds-header .ds-button:hover { background: var(--ds-blue-soft); }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] a { word-break: keep-all; } /* 160~180px에서 "관|리", "승|인"처럼 낱말 가운데가 끊기지 않게 */
+/* ADMIN-ACCOUNT-LAYOUT(Design, Front가 Master msg_13a3202b3c9d에 따라 내 정보 화면 전용 클래스로 좁힘): keepAll 관리 화면의 정보 목록. .dc-facts 모양은 .dc-console 안에만 걸려 내 정보 목록이 브라우저 기본(값 40px 들여쓰기)이 된다. 콘솔 밖 .dc-facts는 지금 내 정보뿐이고, 권한 승인 카드(콘솔 안)는 :not으로 건드리지 않는다. 700px 이하는 이름 아래 값 */
+.ds-admin-profile-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem 1.2rem; margin: 0 0 1.2rem; }
+.ds-admin-profile-facts dt { font-weight: 700; }
+.ds-admin-profile-facts dd { margin: 0; min-width: 0; }
+form.ds-editor-fields + h2.ds-admin-profile-password { margin-top: 2.4rem; } /* 내 정보: 저장 단추 바로 밑 "비밀번호 변경" 소제목이 붙지 않게 */
+@media (max-width: 700px) {
+  .ds-admin-profile-facts { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .ds-admin-profile-facts dd + dt { margin-top: .6rem; }
+}
 .ds-hero { background: linear-gradient(120deg, #eff6ff, #fff 78%); padding-block: 4.5rem; border-bottom: 1px solid var(--ds-line); }
 .ds-hero-grid { display: grid; grid-template-columns: 1.5fr 1fr; align-items: center; gap: 3rem; }
 .ds-eyebrow { font-size: .9rem; font-weight: 750; color: var(--ds-blue-dark); letter-spacing: .04em; }
@@ -213,6 +222,7 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-latest .ds-latest-updated { margin: .9rem 0 0; font-size: .85rem; }
 .ds-latest .ds-latest-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: .6rem 0 0; }
 @media (max-width: 300px) { .ds-latest .ds-post-card { padding: .8rem .6rem; } }
+@media (max-width: 300px) { .ds-main--keep-all .dc-console .dc-panel { padding: .7rem .5rem; } } /* ADMIN-ROLES-CARD-NARROW(Design): 권한 승인 계정 카드. 160~206px에서 처리 단추 글 칸이 좁아 "관리|자 승인"이 끊기고 3줄이 되던 것을 막는다. keepAll 관리 화면의 콘솔 카드만(지금은 권한 승인뿐) */
 @media (max-width: 300px) { /* HOME-06-VISUAL-POLISH O2: 링크 글이 두 줄로 접히면 화살표를 마지막 낱말 바로 뒤에 둔다. 높이 44px·초점 테두리는 기본 .ds-text-link 규칙 그대로 */ .ds-latest .ds-latest-links .ds-text-link { display: block; text-wrap: balance; } }
 @media (max-width: 300px) { /* HOME-CHANNEL-HEADING-ZOOM200: 채널 영역 제목의 "Instagram에서"가 1.6rem에서는 한 줄(144px)보다 길다. Front의 가운뎃점 뒤 <wbr>와 짝. HOME-WORDBREAK-REST: 1.2→1.05rem, 180px에서 여유 2px→8px */ #channels .ds-section-heading h2 { font-size: 1.05rem; } }
 /* DESIGN-HOME-HERO-GLOBE-097: 홈 히어로 B안 "지구 한 바퀴". 추가 전용 — 기존 .ds-hero 규칙은 그대로 두고 수정자 클래스로만 덮는다.

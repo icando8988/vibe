@@ -31,5 +31,8 @@ describe("/admin/roles 승인 대기 건수", () => {
     expect(html).not.toContain("승인 전 계정");
     // 낱말 단위 줄바꿈(Design DESIGN-ADMIN-ROLES-KEEPALL-20261203)
     expect(html).toContain('class="ds-main ds-main--keep-all"');
+    // 계정 카드는 .dc-console 안에 있어야 .dc-panel·.dc-facts 꾸밈이 걸린다
+    expect(html).toMatch(/<div class="dc-console"><section class="dc-panel dc-block"[^>]*><dl class="dc-facts">/);
+    expect(html.match(/class="dc-panel dc-block"/g)?.length).toBe(5);
   });
 });

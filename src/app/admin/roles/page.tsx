@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusNotice } from "../../../components/status-notice";
+import { EmailText } from "@/components/email-text";
 import { decideDistributionAccess } from "@/components/distribution-console/access";
 import { getViewer } from "@/lib/auth/viewer";
 import {
@@ -96,11 +97,13 @@ export default async function AdminRolesPage({ searchParams }: { searchParams: P
           {list.rows.length === 0 ? (
             <p>관리자 권한을 요청한 계정이 없습니다.</p>
           ) : (
-            list.rows.map((row) => (
+            // .dc-panel·.dc-facts 규칙은 .dc-console 안에서만 걸린다(globals.css). 목록만 감싸 계정 카드에 콘솔 꾸밈을 준다(Design 지적, Master msg_6c8de4889555).
+            <div className="dc-console">
+            {list.rows.map((row) => (
               <section key={row.userId} className="dc-panel dc-block" aria-label={`${row.email ?? "메일 없음"} 계정`}>
                 <dl className="dc-facts">
                   <dt>메일</dt>
-                  <dd>{row.email ?? "없음"}</dd>
+                  <dd>{row.email ? <EmailText email={row.email} /> : "없음"}</dd>
                   <dt>상태</dt>
                   <dd>{STATUS_LABEL[row.status]}</dd>
                   <dt>권한 요청</dt>
@@ -112,7 +115,8 @@ export default async function AdminRolesPage({ searchParams }: { searchParams: P
                 </dl>
                 <DecisionForm row={row} selfId={viewer.userId.toLowerCase()} />
               </section>
-            ))
+            ))}
+            </div>
           )}
         </>
       )}
