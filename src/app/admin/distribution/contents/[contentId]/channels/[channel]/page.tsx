@@ -9,12 +9,19 @@ import { selectorModel, type CandidateSource } from "@/components/distribution-c
 import { RevisionMediaSelector } from "@/components/distribution-console/revision-media-selector";
 import { IdLine, InvalidParam, ModeTable } from "@/components/distribution-console/states";
 import { ReadStateNotice, WriteNoticeView } from "@/components/distribution-console/write-notice-view";
+import { ThreadsPublishPanel } from "@/components/distribution-console/threads-publish-panel";
+import { jobHref, publishNotice } from "@/components/distribution-console/threads-publish-model";
+import { StatusNotice } from "@/components/status-notice";
+import { publishThreadsNowAction } from "@/app/admin/automation/threads/publish-actions";
+import { getThreadsPublishState } from "@/server/distribution/automation/threads/publish-service";
 import { isWriteConfigured, loadContentDetail } from "@/server/distribution/content-page";
 import { APPROVAL_LABEL } from "@/server/distribution/dto";
 import { loadMediaList } from "../../../../media/load";
 import { appendDraftRevisionAction, createChannelDraftAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
+// 쓰레드 지금 발행: 서버 동작이 게시 결과를 기다린다(Backend T2, 배포 묶음 때 Master 확인).
+export const maxDuration = 120;
 export const metadata = { title: "채널 초안" };
 
 const TEXT_STYLE = { whiteSpace: "pre-wrap" as const };
@@ -52,6 +59,10 @@ export default async function ChannelDraftPage({
   const detail = loaded.status === "ok" ? loaded.data : null;
   const draft = detail?.drafts[channel] ?? null;
   const current = detail?.current ?? null;
+  // 쓰레드 지금 발행(T2): 쓰레드 초안이 있을 때만 게시 상태를 읽는다(같은 원고의 최근 실게시 작업 포함).
+  const publishState = channel === "threads" && draft?.revision ? await getThreadsPublishState(contentId) : null;
+  const publishResult = channel === "threads" ? publishNotice(sp.notice) : null;
+  const publishJob = publishResult ? jobHref(sp.job) : null;
   const canWrite = isWriteConfigured() && detail !== null && !detail.archived && !(draft?.archived ?? false);
   // Instagram 초안 편집 폼이 있을 때만 이미지 후보를 읽는다(최근 100건, 서명 URL 없음).
   let mediaModel: ReturnType<typeof selectorModel> | null = null;
@@ -74,6 +85,16 @@ export default async function ChannelDraftPage({
       ]}
     >
       <WriteNoticeView notice={sp.notice} />
+      {publishResult ? (
+        <StatusNotice tone={publishResult.tone} title="Threads 발행 결과" announce>
+          <p>{publishResult.text}</p>
+          {publishJob ? (
+            <p>
+              <Link className="ds-text-link" href={publishJob}>작업 화면 열기</Link>
+            </p>
+          ) : null}
+        </StatusNotice>
+      ) : null}
       <IdLine label="콘텐츠 ID" value={contentId} />
       <nav aria-label="채널 초안 이동" className="dc-channel-links">
         <ul>
@@ -94,6 +115,7 @@ export default async function ChannelDraftPage({
       ) : !current ? (
         <p className="ds-muted">원문을 먼저 저장해야 초안을 만들 수 있습니다.</p>
       ) : (
+        <>
         <div className="dc-split">
           <section aria-labelledby="ch-source" className="dc-panel">
             <h2 id="ch-source">기준 원문 v{current.versionNo}</h2>
@@ -186,6 +208,17 @@ export default async function ChannelDraftPage({
             ) : null}
           </section>
         </div>
+          {publishState && draft?.revision ? (
+            <ThreadsPublishPanel
+              state={publishState}
+              approved={draft.approval.state === "approved" && !draft.archived && draft.basedOnLatest !== false}
+              draftRevisionId={draft.revision.id}
+              contentId={contentId}
+              reviewHref={`${contentHref}/channels/threads/review`}
+              action={canWrite ? publishThreadsNowAction : undefined}
+            />
+          ) : null}
+        </>
       )}
 
       <section aria-labelledby="draft-modes" className="dc-block">

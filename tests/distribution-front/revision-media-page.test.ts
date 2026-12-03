@@ -23,6 +23,9 @@ vi.mock("@/app/admin/distribution/media/load", () => ({
   },
 }));
 vi.mock("@/app/admin/distribution/contents/actions", () => ({ appendDraftRevisionAction: async () => ({}), createChannelDraftAction: async () => ({}) }));
+// 쓰레드 지금 발행(T2): 환경 값과 상관없이 실제 게시 상태·서버 동작을 부르지 않는다.
+vi.mock("@/server/distribution/automation/threads/publish-service", () => ({ getThreadsPublishState: async () => ({ status: "error" }) }));
+vi.mock("@/app/admin/automation/threads/publish-actions", () => ({ publishThreadsNowAction: async () => undefined }));
 
 const Page = (await import("@/app/admin/distribution/contents/[contentId]/channels/[channel]/page")).default;
 const { parsePreserved } = await import("@/server/distribution/content-service");

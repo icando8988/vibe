@@ -74,6 +74,8 @@ export default async function DistributionOverviewPage() {
       isRoot
       title="대시보드"
       description="콘텐츠와 세 채널의 현재 상태를 한눈에 봅니다."
+      // A안 사진 띠: 상단 메뉴 첫 화면(Claude-master msg_51d4cf872872). 띠가 h1·설명을 맡는다.
+      band={{ kicker: "콘텐츠 배포", photo: "hero", lead: "콘텐츠와 세 채널의 현재 상태를 한눈에 봅니다." }}
       actions={canWrite ? <Link className="ds-button ds-button--primary" href={routes.newContent}>새 원고 작성</Link> : undefined}
       gateNotice={<p className={styles.state}>예약 자동 게시는 준비 중입니다. 네이버 블로그는 확장 입력 후 직접 발행할 수 있습니다.</p>}
     >

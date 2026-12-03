@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { DotText } from "@/components/distribution-console/dot-text";
 import { PageMain } from "@/app/_components/page-main";
 import { formatKst } from "@/app/admin/distribution/connections/blog-extension/format";
-import { DotText } from "@/components/distribution-console/dot-text";
 import { StatusNotice } from "@/components/status-notice";
 import type { TopicCandidateDto } from "@/server/distribution/topics/types";
 import { COLLECT_LIMITS, SOURCE_TYPES, TOPIC_STATUS_TEXT, httpsHref, readinessLines, type CollectNotice, type ThreadsReadiness } from "./threads-automation-model";
@@ -29,7 +29,8 @@ export function ThreadsAutomationView({ result, notice, collectAction }: { resul
   }
   const lines = readinessLines(result.readiness);
   return (
-    <PageMain title="쓰레드 자동화" keepAll>
+    // A안 사진 띠(Design 사양 3절): 머리말은 메뉴 이름, h1은 이 화면이 하는 일. 아직 없는 초안 만들기는 적지 않는다.
+    <PageMain title="글감 모으기" keepAll band={{ kicker: "쓰레드 자동화", photo: "prep", position: "50% 60%", lead: "공개 주소나 RSS에서 글감을 모읍니다." }}>
       {notice ? (
         <StatusNotice tone={notice.tone} title={notice.title} announce>
           <p>{notice.text}</p>
@@ -60,14 +61,21 @@ export function ThreadsAutomationView({ result, notice, collectAction }: { resul
             <legend>가져올 곳</legend>
             {SOURCE_TYPES.map((t, i) => (
               <label key={t.value}>
-                <input type="radio" name="sourceType" value={t.value} defaultChecked={i === 0} required /> {t.label}
-                <span className="ds-muted"> ({t.help})</span>
+                {/* Design T1-2: 단추 뒤 글을 span 하나로(flex 칸이 둘로 나뉘면 좁은 폭에서 낱말 중간이 끊김) */}
+                <input type="radio" name="sourceType" value={t.value} defaultChecked={i === 0} required />
+                <span>
+                  {/* 빈칸은 이름 글자 끝에 붙여 한 덩어리로(빈칸만 있는 조각은 Chrome 접근 이름에서 빠질 수 있음) */}
+                  {`${t.label} `}
+                  <span className="ds-muted">
+                    <DotText text={`(${t.help})`} />
+                  </span>
+                </span>
               </label>
             ))}
           </fieldset>
           <label htmlFor="ta-url">주소</label>
           <input id="ta-url" name="sourceUrl" type="url" inputMode="url" autoComplete="off" spellCheck={false} required maxLength={COLLECT_LIMITS.urlMax} pattern="https://.+" aria-describedby="ta-url-help" />
-          <p id="ta-url-help" className="ds-muted">https로 시작하는 공개 주소만 됩니다. 내부·사설 주소와 로그인이 필요한 주소는 막습니다.</p>
+          <p id="ta-url-help" className="ds-muted"><DotText text="https로 시작하는 공개 주소만 됩니다. 내부·사설 주소와 로그인이 필요한 주소는 막습니다." /></p>
           <label htmlFor="ta-count">가져올 개수</label>
           <input id="ta-count" name="count" type="number" inputMode="numeric" min={COLLECT_LIMITS.countMin} max={COLLECT_LIMITS.countMax} defaultValue={COLLECT_LIMITS.countDefault} required aria-describedby="ta-count-help" />
           <p id="ta-count-help" className="ds-muted">1~10건. 이미 모은 출처 주소는 건너뜁니다.</p>
@@ -81,7 +89,8 @@ export function ThreadsAutomationView({ result, notice, collectAction }: { resul
         <p className="ds-muted">글감 수집은 준비 중입니다.</p>
       )}
 
-      <details>
+      {/* Design T1-3: 펼침 단추 44px(기존 ds-state-examples 규칙) */}
+      <details className="ds-state-examples">
         <summary>사용법</summary>
         <ol>
           <li>가져올 곳(웹 페이지 또는 RSS)을 고르고 주소를 넣습니다.</li>
@@ -115,9 +124,11 @@ export function ThreadsAutomationView({ result, notice, collectAction }: { resul
       ) : (
         <p className="ds-muted">아직 모은 글감이 없습니다. 위에서 주소를 넣어 모아 보세요.</p>
       )}
+      {/* Design T1-1: 좁은 폭(160~176px)에서 괄호 설명까지 한 링크면 칸 밖으로 넘쳐, 설명은 링크 밖 작은 글로 */}
       <p>
-        <Link className="ds-text-link" href="/admin/distribution/topics"><DotText text="글감 후보 전체 보기(고르기·원고로 바꾸기)" /></Link>
+        <Link className="ds-text-link" href="/admin/distribution/topics">글감 후보 전체 보기</Link>
       </p>
+      <p className="ds-muted">모은 글감을 고르고 원고로 바꾸는 화면입니다.</p>
     </PageMain>
   );
 }

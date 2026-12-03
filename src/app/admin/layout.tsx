@@ -44,7 +44,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <>
       <a className="ds-skip-link" href="#main-content">본문 바로가기</a>
-      <header className="ds-header">
+      {/* A안(주인님 12-04 선택): 관리자 머리만 남색. 공개 머리(.ds-header)는 그대로. */}
+      <header className="ds-header ds-header--admin">
         <div className="ds-container ds-header-inner">
           <Link className="ds-brand" href={canManage ? "/admin/distribution" : "/"}>작심천일 관리</Link>
           {canManage ? (

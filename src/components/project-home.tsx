@@ -5,26 +5,7 @@ import { HomeDepartureFact } from './home-departure-fact';
 import { LatestStories } from './latest-stories';
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
-
-/**
- * DESIGN-HOME-PHOTO-REVISION-102: 홈 실사 사진(분위기 연출용). Wikimedia Commons 출처·라이선스를 화면에 함께 표기한다.
- * CC BY-SA 2.0 사진은 저작자·라이선스·변경(크기 조정·압축) 표기가 필요하다. 이 프로젝트의 실제 여정·인물 사진이 아니다.
- */
-const PHOTO_CREDITS = {
-  hero: { author: 'Dennis Kleine', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', source: 'https://commons.wikimedia.org/wiki/File:Cycling_tourist_with_racks_and_panniers_riding_on_a_gravel_road.jpg' },
-  band: { author: 'likeablerodent', license: 'CC BY-SA 2.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0/', source: 'https://commons.wikimedia.org/wiki/File:Kazakhstan_in_autumn_(9720298344)_(cropped).jpg' },
-  prep: { author: 'JaredMcKenzie', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', source: 'https://commons.wikimedia.org/wiki/File:Giant_Roam_2_hybrid_bicycle_beside_a_lightweight_tent_during_cycle_touring_in_the_Australian_bush.jpg' },
-} as const;
-
-function PhotoCredit({ credit, changed = true }: { credit: (typeof PHOTO_CREDITS)[keyof typeof PHOTO_CREDITS]; changed?: boolean }) {
-  return (
-    <>
-      사진 <a href={credit.source} target="_blank" rel="noopener noreferrer">{credit.author}<span className="ds-visually-hidden"> (Wikimedia Commons, 새 창에서 열림)</span></a>
-      {' · '}<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}<span className="ds-visually-hidden"> 라이선스 (새 창에서 열림)</span></a>
-      {changed ? ' · 크기 조정' : null}
-    </>
-  );
-}
+import { PHOTO_CREDITS, PhotoCredit } from './photo-credit';
 
 const preparationSteps = [
   { number: '01', title: '도전을 시작하는 이유', description: '자전거 세계일주를 계획하는 목적과 이야기를 준비합니다. 실제 완료한 여정이나 인증 기록을 뜻하지 않습니다.' },

@@ -24,7 +24,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
   const { project, tasks, requests, local, flash } = r.data;
   const s = summarize(project, tasks, requests, new Date());
   return (
-    <DevDocsShell tab="overview" title="한눈에 보기" projectName={project.name} local={local} flash={flash} description="상태별 건수, 역할별 현재 작업, 오래 갱신되지 않은 항목, 미처리 관리자 요청을 같은 원본에서 계산합니다.">
+    <DevDocsShell tab="overview" title="한눈에 보기" projectName={project.name} local={local} flash={flash} band={{ kicker: "개발 문서", photo: "hero", lead: "상태별 건수, 역할별 현재 작업, 오래 갱신되지 않은 항목, 미처리 관리자 요청을 같은 원본에서 계산합니다." }}>
       <section className={styles.section} aria-labelledby="ov-status">
         <h2 id="ov-status">상태별 작업 {s.total}건</h2>
         <ul className={styles.cards}>

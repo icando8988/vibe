@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageMain } from "@/app/_components/page-main";
+import { AdminPhotoBand, type AdminBandSpec } from "@/components/admin/admin-photo-band";
 import { StatusNotice } from "../status-notice";
 import type { DistributionDenyReason } from "./access";
 import { DotText } from "./dot-text";
@@ -67,6 +68,7 @@ export function ConsoleShell({
   actions,
   crumbs = [],
   gateNotice,
+  band,
   children,
 }: {
   section: ConsoleSection;
@@ -84,10 +86,13 @@ export function ConsoleShell({
    * 실제로 동작하는 관리 기능(예: 토큰 관리)이 있는 화면이 그 결과를 샘플로 부정하지 않도록 한다. live gate 안내는 유지해야 한다.
    */
   gateNotice?: ReactNode;
+  /** 상단 메뉴 첫 화면(대시보드)의 사진 띠(A안). 띠가 h1·설명을 맡고 페이지 머리에는 대표 행동만 남는다. */
+  band?: AdminBandSpec;
   children: ReactNode;
 }) {
   return (
     <main id="main-content" tabIndex={-1} className="ds-main dc-console">
+      {band ? <AdminPhotoBand {...band} title={title} /> : null}
       <div className="dc-frame">
         <div className="dc-topline">
           <nav aria-label="현재 위치" className="dc-bread">
@@ -123,14 +128,18 @@ export function ConsoleShell({
             <p className="dc-aside-note">공통 원문을 채널마다 따로 검토합니다. 토큰·비밀값과 실적·성공 데이터는 표시하지 않습니다.</p>
           </aside>
           <div className="dc-content">
-            <header className="dc-pagehead">
-              <div>
-                {eyebrow ? <p className="dc-eyebrow">{eyebrow}</p> : null}
-                <h1><DotText text={title} /></h1>
-                {description ? <p className="dc-lead">{description}</p> : null}
-              </div>
-              {actions ? <div className="dc-pagehead-actions">{actions}</div> : null}
-            </header>
+            {band ? (
+              actions ? <div className="dc-pagehead"><div className="dc-pagehead-actions">{actions}</div></div> : null
+            ) : (
+              <header className="dc-pagehead">
+                <div>
+                  {eyebrow ? <p className="dc-eyebrow">{eyebrow}</p> : null}
+                  <h1><DotText text={title} /></h1>
+                  {description ? <p className="dc-lead">{description}</p> : null}
+                </div>
+                {actions ? <div className="dc-pagehead-actions">{actions}</div> : null}
+              </header>
+            )}
             {gateNotice ?? (
               <StatusNotice tone="warning" title="실제 게시 gate 닫힘 · 저장은 서버 연결 기준">
                 <p>

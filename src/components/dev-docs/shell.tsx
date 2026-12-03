@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PageMain } from "@/app/_components/page-main";
 import { DENY_MESSAGE, type DenyReason } from "@/server/dev-docs/access-core";
 import type { DevTab } from "@/server/dev-docs/model";
+import { AdminPhotoBand, type AdminBandSpec } from "@/components/admin/admin-photo-band";
 import { StatusNotice } from "../status-notice";
 import styles from "./dev-docs.module.css";
 
@@ -65,6 +66,7 @@ export function DevDocsShell({
   local,
   crumbs = [],
   flash,
+  band,
   children,
 }: {
   tab: DevTab;
@@ -74,10 +76,13 @@ export function DevDocsShell({
   local?: boolean;
   crumbs?: ReadonlyArray<{ href?: string; label: string }>;
   flash?: { ok?: string; err?: string };
+  /** 개발 문서 첫 화면의 사진 띠(A안). 띠가 h1·설명을 맡는다. */
+  band?: AdminBandSpec;
   children: ReactNode;
 }) {
   return (
     <main id="main-content" tabIndex={-1} className="ds-main dc-console">
+      {band ? <AdminPhotoBand {...band} title={title} /> : null}
       <div className="dc-frame">
         <div className="dc-topline">
           <nav aria-label="현재 위치" className="dc-bread">
@@ -115,12 +120,14 @@ export function DevDocsShell({
             <p className="dc-aside-note">승인된 개발 작업은 담당 CLI 작업함에 표시됩니다. 실행 결과는 담당 세션이 기록합니다.</p>
           </aside>
           <div className={`dc-content ${styles.content}`}>
-            <header className="dc-pagehead">
-              <div>
-                <h1>{title}</h1>
-                {description ? <p className="dc-lead">{description}</p> : null}
-              </div>
-            </header>
+            {band ? null : (
+              <header className="dc-pagehead">
+                <div>
+                  <h1>{title}</h1>
+                  {description ? <p className="dc-lead">{description}</p> : null}
+                </div>
+              </header>
+            )}
             {flash?.ok ? (
               <StatusNotice tone="info" title="처리했습니다" announce>
                 <p>{flash.ok}</p>

@@ -25,8 +25,11 @@ describe("상단 자동화 메뉴 자리(준비 중)", () => {
     ["blog", "블로그 자동화", "블로그 확장 연결"],
   ] as const)("%s: 승인 관리자에게 준비 중과 필요한 연결, API 등록 링크를 보인다", async (key, title, need) => {
     const html = await render(pages[key]);
-    expect(html).toContain(`<h1>${title}</h1>`);
-    expect(html).toContain("준비 중입니다.");
+    // A안 사진 띠: 머리말은 메뉴 이름, h1은 "준비 중입니다" 하나
+    expect(html).toContain(`<p class="ds-admin-band-kicker">${title}</p>`);
+    expect(html).toContain("<h1 id=\"page-title\">준비 중입니다</h1>");
+    expect(html.split("<h1").length - 1).toBe(1);
+    expect(html).toContain("기능을 옮기는 대로 이 화면에서 쓸 수 있습니다.");
     expect(html).toContain(`<li>${need}</li>`);
     expect(html).toContain('href="/admin/distribution/connections"');
   });
