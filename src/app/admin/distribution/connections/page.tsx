@@ -77,7 +77,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
             </p>
           ) : c === "threads" ? (
             <p>
-              공식 Threads 로그인으로 계정을 연결합니다(연결됨 ≠ 게시 가능, live gate 닫힘):{" "}
+              공식 Threads 로그인으로 계정을 연결합니다(연결만으로는 게시되지 않음, 실제 게시는 원고 화면 ‘지금 발행’):{" "}
               <Link className="ds-text-link" href="/admin/distribution/connections/threads">
                 Threads 계정 연결
               </Link>
@@ -85,7 +85,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           ) : (
             <>
               <p>
-                Instagram 로그인(비즈니스·크리에이터 전문 계정)으로 계정을 연결합니다(연결됨 ≠ 게시 가능, 게시 실행기 없음·live gate 닫힘):{" "}
+                Instagram 로그인(비즈니스·크리에이터 전문 계정)으로 계정을 연결합니다(연결해도 실제 게시 기능은 아직 없음):{" "}
                 <Link className="ds-text-link" href="/admin/distribution/connections/instagram">
                   Instagram 계정 연결
                 </Link>
@@ -100,6 +100,13 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           )}
         </section>
       ))}
+      <section aria-labelledby="cn-controls" className="dc-block">
+        <h2 id="cn-controls">게시 스위치</h2>
+        <p>채널별 실제 게시를 막거나 여는 스위치는 따로 모았습니다.</p>
+        <p>
+          <Link className="ds-text-link" href="/admin/distribution/controls">게시 스위치 화면으로</Link>
+        </p>
+      </section>
       <Dependencies
         items={[
           "M3 연결·자격정보 저장(서버 전용, 브라우저에 비밀 노출 없음)",

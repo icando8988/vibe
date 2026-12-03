@@ -186,9 +186,9 @@ export function MediaGateNotice({ listState }: { listState: "ok" | "not_ready" |
           ? "권한이 없어 자산 조회·권리 결정·보관을 할 수 없습니다."
           : "자산 목록을 불러오지 못해 지금은 권리 결정·보관을 할 수 없습니다.";
   return (
-    <StatusNotice tone={listState === "ok" ? "info" : "warning"} title="미디어 기능 상태 · 업로드 비활성 · 실제 게시 gate 닫힘">
+    <StatusNotice tone={listState === "ok" ? "info" : "warning"} title="미디어 기능 상태 · 업로드 비활성 · 실제 게시 없음">
       <p>{metadata}</p>
-      <p>이미지 업로드는 최종 계약 인수와 저장소 연결 검증 전이라 비활성입니다. 권리를 승인해도 실제 게시는 별도 gate로 닫혀 있습니다.</p>
+      <p>이미지 업로드는 최종 계약 인수와 저장소 연결 검증 전이라 비활성입니다. 권리를 승인해도 Instagram 실제 게시 기능은 아직 없습니다.</p>
     </StatusNotice>
   );
 }

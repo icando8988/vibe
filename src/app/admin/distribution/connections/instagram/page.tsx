@@ -41,7 +41,7 @@ const SAVED_NOTICE: WriteNoticeOverrides = {
 
 /** 결과 안내(계약 §2 허용 목록 23개). 저장 여부는 서버가 돌려준 코드 그대로만 말한다. */
 const INSTAGRAM_RESULT_TEXT: Record<InstagramOAuthResult, { tone: "info" | "warning" | "error"; title: string; body: string }> = {
-  connected: { tone: "info", title: "Instagram 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다. 연결됨은 게시 가능이 아닙니다(게시 실행기 없음·live gate 닫힘)." },
+  connected: { tone: "info", title: "Instagram 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다. 연결됨은 게시 가능이 아닙니다. Instagram 실제 게시 기능은 아직 없습니다." },
   reconnected: { tone: "info", title: "같은 계정으로 다시 연결했습니다", body: "연결(대상)은 그대로이고 토큰만 바뀌었습니다." },
   cancelled: { tone: "info", title: "연결이 취소됐습니다", body: "Instagram에서 취소(허용 안 함) 또는 이 브라우저의 연결 요청과 맞춰 볼 수 없는 오류 응답이 돌아와 아무것도 저장하지 않았습니다. 다시 연결하려면 이 화면에서 새로 시작하세요." },
   provider_error: { tone: "warning", title: "Instagram이 연결 요청을 거절했습니다", body: "저장하지 않았습니다. 앱 설정(redirect URI·권한)을 확인한 뒤 다시 시작하세요." },
@@ -95,7 +95,7 @@ export default async function InstagramConnectionsPage({ searchParams }: { searc
       crumbs={crumbs}
       gateNotice={
         <StatusNotice tone="warning" title="연결만 가능 · 실제 게시는 닫힘">
-          <p>연결 토큰은 서버에서 암호화해 보관합니다. Instagram 게시 실행기가 없고 live gate가 닫혀 있어 이 연결로 게시되지 않습니다. 초안 이미지 선택과 권리 확인은 별도 화면에서 합니다.</p>
+          <p>연결 토큰은 서버에서 암호화해 보관합니다. Instagram 실제 게시 기능이 아직 없어 이 연결로 게시되지 않습니다. 초안 이미지 선택과 권리 확인은 별도 화면에서 합니다.</p>
           <p>토큰 자동 갱신은 아직 없습니다. 만료(보통 약 60일) 뒤에는 같은 계정 재연결이 필요합니다.</p>
         </StatusNotice>
       }

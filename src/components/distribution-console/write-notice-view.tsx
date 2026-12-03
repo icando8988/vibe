@@ -34,7 +34,7 @@ const TEXT: Record<WriteNotice, { tone: "info" | "warning" | "error"; title: str
   evidence_conflict: { tone: "error", title: "다른 작업에 이미 같은 게시물이 증거로 기록돼 있습니다", body: "증거를 저장하지 않았습니다. 게시 주소를 다시 확인하세요." },
   not_approved: { tone: "warning", title: "승인이 유효하지 않습니다", body: "원문 버전과 채널 리비전이 모두 최신 상태로 승인돼야 작업을 만들 수 있습니다." },
   republish_confirmation: { tone: "warning", title: "이전 버전이 이미 게시됐습니다", body: "새 버전 재게시는 이 화면에서 지원하지 않습니다. 운영 검토가 필요합니다." },
-  live_gate_closed: { tone: "warning", title: "실제 게시 gate가 닫혀 있습니다", body: "자동 게시는 준비되지 않았습니다." },
+  live_gate_closed: { tone: "warning", title: "실제 게시가 꺼져 있습니다", body: "게시 스위치나 서버 설정이 꺼져 있어 지금은 실제 게시 작업을 만들 수 없습니다. 게시 스위치 화면에서 상태를 확인해 주세요." },
 };
 
 /** 화면별 안내 덮어쓰기(선택, FE-MEDIA-FIX-029). 주지 않은 코드는 공용 TEXT 그대로. `extra`는 본문 뒤 추가 동선(링크 등). */

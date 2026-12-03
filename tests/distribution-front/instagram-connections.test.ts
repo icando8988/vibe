@@ -92,7 +92,8 @@ describe("준비 상태", () => {
     expect(out).toContain("https://example.test/api/distribution/oauth/instagram/callback");
     expect(out).toContain("instagram_business_basic, instagram_business_content_publish");
     expect(out).toContain("연결됨은 게시 가능이 아닙니다");
-    expect(out).toContain("live gate가 닫혀");
+    expect(out).toContain("Instagram 실제 게시 기능이 아직 없어 이 연결로 게시되지 않습니다.");
+    expect(out).not.toMatch(/gate/i);
     expect(out).toContain("재연결이 필요");
     expect(out).toContain("전문 계정");
     // FE-ACCOUNT-ACCESS-DISCLOSURE-052: 계정 유형·접근 수준은 앱이 검증하지 않음(계약 v2), 연결 안내 바로 옆에 표시

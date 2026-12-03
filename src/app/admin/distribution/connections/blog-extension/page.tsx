@@ -62,7 +62,7 @@ export default async function BlogExtensionPage({ searchParams }: { searchParams
       title="Blog 확장 연결"
       crumbs={[{ href: "/admin/distribution/connections", label: "API 등록·플랫폼 연동" }, { label: "Blog 확장 연결" }]}
       gateNotice={
-        <StatusNotice tone="warning" title="실제 게시 gate 닫힘 · 토큰 관리는 서버 준비 시 실제 동작">
+        <StatusNotice tone="warning" title="이 화면은 게시하지 않음, 토큰 관리는 서버 준비 시 실제 동작">
           <p>
             이 화면의 토큰 발급·목록·철회는 서버 키와 DB가 준비되면 실제 결과입니다(샘플 아님). 게시·예약·외부 계정 연결은 이 화면에서 실행하지
             않으며, 확장 인계도 배포 확장이 연결 준비 전 설정이라 아직 동작하지 않습니다.
