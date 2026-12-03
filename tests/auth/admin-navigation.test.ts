@@ -65,9 +65,31 @@ describe("administrator entry", () => {
   it("shows administrator navigation in the approved administrator layout", async () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).toContain('aria-label="관리자 메뉴"');
-    expect(html).toContain('href="/admin/dev-docs"');
-    expect(html).not.toContain('href="/admin/distribution"');
+    // 구현된 관리 화면 다섯 개를 위쪽 메뉴에 둔다(주인님 12-03 지시로 콘텐츠 배포, 관리자 권한 승인, 내 정보 추가).
+    for (const href of ["/admin", "/admin/distribution", "/admin/roles", "/admin/dev-docs", "/admin/profile"]) {
+      expect(html).toContain(`href="${href}"`);
+    }
     expect(html).not.toContain("공개 사이트");
+    expect(html).toContain('action="/auth/signout"');
+    expect(html).toContain('method="post"');
+    expect(html).toContain("로그아웃");
+  });
+
+  it("logs out a signed-in but unapproved administrator without showing the menu", async () => {
+    mocks.getViewer.mockResolvedValue(pendingAdmin);
+    const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(html).toContain('action="/auth/signout"');
+    expect(html).not.toContain("관리자 로그인");
+    expect(html).not.toContain('href="/admin/roles"');
+    expect(html).not.toContain('href="/admin/profile"');
+  });
+
+  it("shows only the administrator login link to a signed-out visitor", async () => {
+    mocks.getViewer.mockResolvedValue({ kind: "anonymous", reason: "not_signed_in" });
+    const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
+    expect(html).toContain("관리자 로그인");
+    expect(html).not.toContain("/auth/signout");
+    expect(html).not.toContain('aria-label="관리자 메뉴"');
   });
 
   it("keeps protected navigation links out of the unapproved layout", async () => {
@@ -75,6 +97,9 @@ describe("administrator entry", () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).not.toContain('aria-label="관리자 메뉴"');
     expect(html).not.toContain('href="/admin/dev-docs"');
+    expect(html).not.toContain('href="/admin/distribution"');
+    expect(html).not.toContain('href="/admin/roles"');
+    expect(html).not.toContain('href="/admin/profile"');
   });
 
   it("keeps the public header on public pages only", () => {

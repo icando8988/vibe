@@ -20,12 +20,19 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role nologin noinherit bypassrls;
   end if;
+  -- Supabase Auth(GoTrue)가 auth 훅 함수를 부를 때 쓰는 역할.
+  if not exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then
+    create role supabase_auth_admin nologin noinherit;
+  end if;
 end;
 $$;
 
 create schema if not exists auth;
 create table if not exists auth.users (
   id uuid primary key,
+  email text,
+  email_confirmed_at timestamptz,
+  raw_user_meta_data jsonb,
   created_at timestamptz not null default now()
 );
 
