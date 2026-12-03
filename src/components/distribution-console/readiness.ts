@@ -50,11 +50,11 @@ export const CHANNEL_INFO: { readonly [C in Channel]: ChannelInfo } = {
   },
   threads: {
     label: "Threads",
-    methodTag: "계정 연결 · 모의 실행 · 실제 게시 닫힘",
+    methodTag: "계정 연결 · 모의 실행 · 지금 발행",
     focus: "텍스트 초안부터 준비합니다.",
     summary: "공식 Threads 로그인으로 계정을 연결하고, 승인된 초안으로 모의 실행 작업을 만들 수 있습니다. 연결됨은 게시 가능을 뜻하지 않습니다.",
     blocked:
-      "게시 실행기(워커)가 없고 live gate가 닫혀 있어 실제 게시·자동 예약은 할 수 없습니다. 모의 실행은 자동으로 돌지 않으며, 관리자가 작업 상세에서 직접 실행할 수 있습니다(외부 게시 없음).",
+      "예약 자동 게시는 없습니다. 실제 게시는 승인된 초안을 원고 화면의 ‘지금 발행’으로 보낼 때만 일어나며, 게시 스위치·서버 설정·계정 연결 정보가 모두 준비돼야 합니다. 모의 실행은 자동으로 돌지 않으며, 관리자가 작업 상세에서 직접 실행할 수 있습니다(외부 게시 없음).",
   },
   instagram: {
     label: "Instagram",
@@ -63,7 +63,7 @@ export const CHANNEL_INFO: { readonly [C in Channel]: ChannelInfo } = {
     summary:
       "캡션 초안·검토, 초안의 이미지 1장 선택, 미디어 권리 관리를 쓸 수 있습니다. 계정 연결 화면도 있습니다. 이미지 없이 캡션만으로는 게시 준비가 되지 않습니다.",
     blocked:
-      "계정 연결(OAuth)은 서버 설정이 준비돼야 시작할 수 있어 연결 화면의 준비 상태로 확인합니다. 이미지 업로드와 게시 실행기가 없고 live gate가 닫혀 있어 게시할 수 없습니다.",
+      "계정 연결(OAuth)은 서버 설정이 준비돼야 시작할 수 있어 연결 화면의 준비 상태로 확인합니다. 이미지 업로드와 Instagram 실제 게시 기능이 아직 없어 게시되지 않습니다.",
   },
 };
 
@@ -81,7 +81,7 @@ export function modeAvailability(channel: Channel): ModeAvailability[] {
     const allowed = CHANNEL_MODES[channel].includes(mode);
     let state: string;
     if (!allowed) state = "이 채널에서 제공하지 않음";
-    else if (mode === "live") state = LIVE_GATE_OPEN ? "게이트 열림" : "live gate 닫힘 · 어댑터 미연결";
+    else if (mode === "live") state = channel === "threads" ? "원고 화면의 ‘지금 발행’으로만 실행(게시 스위치와 서버 설정 필요)" : "실제 게시 기능 없음";
     else if (mode === "dry_run") state = "도메인 정의만 있음 · 운영 실행 미연결";
     else state = "도메인 정의만 있음 · 저장·증거 기록 미연결";
     return { mode, label: MODE_LABEL[mode], allowed, state };

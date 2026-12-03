@@ -59,6 +59,8 @@ function NavGroups({ section, isRoot }: { section: ConsoleSection; isRoot: boole
  * 구조: 경로·상태 줄 → (모바일) 접이식 메뉴 → [왼쪽 메뉴 | 페이지 머리(eyebrow·h1·설명·대표 행동) → gate 안내 → 본문]
  * 모든 콘솔 스타일은 `.dc-console` 아래에 두어 공통 design.css(.ds-main h1 등)보다 의도적으로 우선한다(DQ-01).
  */
+const LIVE_STATUS_TEXT = { open: "실제 게시 열림", closed: "실제 게시 닫힘", unknown: "실제 게시 확인 불가" } as const;
+
 export function ConsoleShell({
   section,
   isRoot = false,
@@ -68,6 +70,7 @@ export function ConsoleShell({
   actions,
   crumbs = [],
   gateNotice,
+  liveStatus,
   band,
   children,
 }: {
@@ -86,6 +89,11 @@ export function ConsoleShell({
    * 실제로 동작하는 관리 기능(예: 토큰 관리)이 있는 화면이 그 결과를 샘플로 부정하지 않도록 한다. live gate 안내는 유지해야 한다.
    */
   gateNotice?: ReactNode;
+  /**
+   * 위 줄 '실제 게시' 상태(게시 스위치 상태 함수의 Threads 실제 열림 값). 주지 않은 화면은 상태를 짐작하지 않고 표시하지 않는다
+   * (예전 고정 글 '실제 게시 gate 닫힘'은 스위치를 켜면 사실과 달라져 뺐다, Tester msg_97a31ca286d1·Claude-master msg_a0c3120bca89).
+   */
+  liveStatus?: "open" | "closed" | "unknown";
   /** 상단 메뉴 첫 화면(대시보드)의 사진 띠(A안). 띠가 h1·설명을 맡고 페이지 머리에는 대표 행동만 남는다. */
   band?: AdminBandSpec;
   children: ReactNode;
@@ -105,10 +113,12 @@ export function ConsoleShell({
               </span>
             ))}
           </nav>
-          <span className="dc-status-chip">
-            <span className="dc-status-dot" aria-hidden="true" />
-            실제 게시 gate 닫힘
-          </span>
+          {liveStatus ? (
+            <span className="dc-status-chip">
+              <span className="dc-status-dot" aria-hidden="true" />
+              {LIVE_STATUS_TEXT[liveStatus]}
+            </span>
+          ) : null}
         </div>
         <details className="dc-mobile-nav">
           <summary>메뉴 · 현재: {title}</summary>
@@ -141,12 +151,23 @@ export function ConsoleShell({
               </header>
             )}
             {gateNotice ?? (
-              <StatusNotice tone="warning" title="실제 게시 gate 닫힘 · 저장은 서버 연결 기준">
+              /* 기본 안내: 쓰레드 '지금 발행'(T2)·게시 스위치 화면이 생긴 뒤의 실제 동작 기준. 화면 글에 'gate' 낱말 없음(Design msg_ca28b7ce5d20). */
+              <StatusNotice tone="info" title="지금 쓸 수 있는 게시 방법">
+                <p>예약 자동 게시는 아직 없습니다.</p>
+                <ul>
+                  <li>Blog: 사람이 외부에서 게시하고, 게시한 주소(증거)를 기록합니다.</li>
+                  <li>
+                    <DotText text="Threads: 승인된 초안을 원고 화면의 ‘지금 발행’ 단추로 실제 게시에 보냅니다. 게시 스위치·서버 설정·계정 연결 정보가 모두 준비돼야 실제로 올라갑니다." />
+                  </li>
+                  <li>
+                    <DotText text="Instagram: 초안·검토·이미지 1장 선택·미디어 권리·계정 연결까지 쓸 수 있고, 실제 게시는 아직 없습니다." />
+                  </li>
+                </ul>
                 <p>
-                  원문·채널 초안·검토·작업은 연결된 서버에 저장하고 다시 불러옵니다. 서버 준비 전이거나 조회에 실패하면 화면마다 따로 알려 드립니다.
+                  <DotText text="원문·채널 초안·검토·작업은 연결된 서버에 저장하고 다시 불러옵니다. 서버 준비 전이거나 조회에 실패하면 화면마다 따로 알려 드립니다." />
                 </p>
                 <p>
-                  자동 게시는 열려 있지 않습니다. Blog는 사람이 외부에서 게시하고 증거를 기록하며, Threads는 계정 연결·모의 실행 작업까지, Instagram은 초안·검토·이미지 1장 선택·미디어 권리와 계정 연결 화면(서버 설정 준비 시)까지 쓸 수 있습니다.
+                  <Link className="ds-text-link" href="/admin/distribution/controls">게시 스위치에서 지금 상태 보기</Link>
                 </p>
               </StatusNotice>
             )}

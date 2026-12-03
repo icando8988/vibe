@@ -12,14 +12,14 @@ const ID = "11111111-2222-4333-8444-555555555555";
 const member = (approval: "approved" | "pending" | "suspended", roles: Array<"admin" | "member">): Viewer => ({ kind: "member", userId: ID, approval, roles });
 
 describe("A안 메뉴 모델", () => {
-  it("DIST-DASHBOARD 3묶음 5칸: 현황 / 콘텐츠 / 연결과 설정", () => {
+  it("DIST-DASHBOARD 3묶음 6칸: 현황 / 콘텐츠 / 연결과 설정(게시 스위치 둘째 칸, Design msg_6e16986510f8)", () => {
     expect(CONSOLE_NAV.map((g) => g.label)).toEqual(["현황", "콘텐츠", "연결과 설정"]);
     expect(CONSOLE_NAV.map((g) => g.items.map((i) => i.label))).toEqual([
       ["대시보드"],
       ["콘텐츠 보관함", "예약·작업", "미디어·권리"],
-      ["API 등록·플랫폼 연동"],
+      ["API 등록·플랫폼 연동", "게시 스위치"],
     ]);
-    expect(ALL_NAV_ITEMS).toHaveLength(5);
+    expect(ALL_NAV_ITEMS).toHaveLength(6);
   });
   it("자동화 칸은 왼쪽 메뉴에 두지 않는다(입구는 관리자 상단 메뉴, Claude-master msg_89e85dd78fc5)", () => {
     expect(ALL_NAV_ITEMS.some((i) => i.label.includes("자동화"))).toBe(false);

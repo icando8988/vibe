@@ -25,13 +25,15 @@ function walk(dir: string): string[] {
 }
 
 describe("채널 안내가 현재 구현과 일치", () => {
-  it("Blog=수동+증거, Threads=연결·모의 실행·게시 닫힘, Instagram=초안·미디어 권리·연결/게시 미구현", () => {
+  it("Blog=수동+증거, Threads=연결·모의 실행·지금 발행(예약 없음), Instagram=초안·미디어 권리·연결/게시 미구현, 화면 글에 'gate' 없음", () => {
     expect(CHANNEL_INFO.blog.summary).toContain("수동 게시 작업");
     expect(CHANNEL_INFO.blog.summary).toContain("게시 증거");
     expect(CHANNEL_INFO.blog.blocked).not.toContain("연결되지 않았습니다");
     expect(CHANNEL_INFO.threads.summary).toContain("계정을 연결");
     expect(CHANNEL_INFO.threads.summary).toContain("모의 실행 작업");
-    expect(CHANNEL_INFO.threads.blocked).toContain("live gate가 닫혀");
+    expect(CHANNEL_INFO.threads.blocked).toContain("예약 자동 게시는 없습니다.");
+    expect(CHANNEL_INFO.threads.blocked).toContain("원고 화면의 ‘지금 발행’으로 보낼 때만 일어나며, 게시 스위치·서버 설정·계정 연결 정보가 모두 준비돼야 합니다.");
+    expect(CHANNEL_INFO.threads.methodTag).toBe("계정 연결 · 모의 실행 · 지금 발행");
     // 034 정정: 모의 실행은 작업 상세에서 관리자가 수동 실행 가능(runDryRunAction → runThreadsDryRun 연결과 일치)
     expect(CHANNEL_INFO.threads.blocked).toContain("관리자가 작업 상세에서 직접 실행");
     expect(CHANNEL_INFO.threads.blocked).not.toMatch(/모의 실행 작업도 아직 실행되지 않습니다|실행되지 않습니다/);
@@ -43,12 +45,13 @@ describe("채널 안내가 현재 구현과 일치", () => {
     const prep = readFileSync(join(root, "src", "app", "admin", "distribution", "contents", "[contentId]", "prepare", "page.tsx"), "utf8");
     expect(prep).toContain("작업 상세의 '모의 실행' 버튼으로 관리자가 직접 실행");
     expect(prep).toContain("자동 실행기(스케줄러)는 없");
-    expect(prep).toContain("live gate가 닫혀");
+    expect(prep).toContain("실제 게시는 이 화면이 아니라 원고 화면의 ‘지금 발행’으로 하며");
+    expect(prep).not.toMatch(/live gate|게시 실행기가 없고/);
     expect(prep).not.toMatch(/실행기\(워커·스케줄러\)가 아직 없어 실행되지 않으며|계정 연결\(OAuth\)·토큰 저장·live gate가 준비되지 않아/);
     expect(prep).toContain('href={`/admin/distribution/jobs/${openThreadsDry.id}`}');
     expect(CHANNEL_INFO.instagram.summary).toContain("미디어 권리");
     expect(CHANNEL_INFO.instagram.blocked).toContain("OAuth");
-    expect(CHANNEL_INFO.instagram.blocked).toContain("live gate가 닫혀");
+    expect(CHANNEL_INFO.instagram.blocked).toContain("Instagram 실제 게시 기능이 아직 없어 게시되지 않습니다.");
     // 044: Instagram 연결 화면·초안 이미지 선택이 생겼으므로 "없다"고 단정하지 않고, OAuth는 서버 준비 상태로 구분
     expect(CHANNEL_INFO.instagram.blocked).not.toMatch(/초안 이미지 첨부 화면|계정 연결(OAuth)·/);
     expect(CHANNEL_INFO.instagram.blocked).toContain("준비 상태로 확인");
@@ -57,7 +60,24 @@ describe("채널 안내가 현재 구현과 일치", () => {
     for (const c of CHANNELS) {
       const all = `${CHANNEL_INFO[c].summary} ${CHANNEL_INFO[c].blocked} ${CHANNEL_INFO[c].methodTag}`;
       expect(all).not.toMatch(/게시할 수 있습니다|자동 게시됩니다|연결 완료/);
+      expect(all).not.toMatch(/gate|게이트/i);
     }
+  });
+
+  it("연결 화면 두 곳(완료 안내 포함): 'gate' 글자·옛 '실행기' 설명 없음(Tester 네 번째 묶음 회귀)", () => {
+    for (const ch of ["threads", "instagram"]) {
+      const src = readFileSync(join(root, "src", "app", "admin", "distribution", "connections", ch, "page.tsx"), "utf8");
+      const strings = src
+        .split("\n")
+        .filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l))
+        .join("\n");
+      expect(strings).not.toMatch(/live gate|실행기/);
+    }
+  });
+
+  it("Design G1: 블로그 확장 안내 제목은 가운뎃점 없이 쉼표(184~284px 점 줄머리 방지, 공용 StatusNotice 제목은 글자만 받음)", () => {
+    const src = readFileSync(join(root, "src", "app", "admin", "distribution", "connections", "blog-extension", "page.tsx"), "utf8");
+    expect(src).toContain('title="이 화면은 게시하지 않음, 토큰 관리는 서버 준비 시 실제 동작"');
   });
 
   it("채널 카드 렌더: 세 채널·막힌 이유 표시", () => {
@@ -66,15 +86,23 @@ describe("채널 안내가 현재 구현과 일치", () => {
     expect(out).toContain("현재 막힌 이유");
   });
 
-  it("콘솔 기본 안내: 구 '입력·버튼 동작 안 함' 문구 없음, 게시 gate 닫힘·채널별 범위 명시, 화면별 gateNotice는 그대로 우선", () => {
+  it("콘솔 기본 안내: 구 '입력·버튼 동작 안 함' 문구 없음, 지금 발행 뒤 실제 동작 기준 채널별 범위, 'gate' 낱말 없음, 화면별 gateNotice는 그대로 우선", () => {
     const out = html(createElement(ConsoleShell, { section: "overview", title: "t" } as unknown as ShellProps, createElement("p", null, "body")));
     expect(out).not.toContain("동작하지 않으며");
-    expect(out).toContain("실제 게시 gate 닫힘");
-    expect(out).toContain("자동 게시는 열려 있지 않습니다");
-    expect(out).toContain("Threads는 계정 연결·모의 실행 작업까지");
+    expect(out).not.toMatch(/gate/i);
+    expect(out).not.toContain("자동 게시는 열려 있지 않습니다");
+    // Design msg_a752b72419b3: 제목은 안내 내용 그대로, 첫 줄 아래 채널별 세 줄, 증거는 '게시한 주소(증거)'
+    expect(out).toContain('<strong class="ds-notice-title">지금 쓸 수 있는 게시 방법</strong>');
+    expect(out).toContain("<p>예약 자동 게시는 아직 없습니다.</p><ul><li>Blog: 사람이 외부에서 게시하고, 게시한 주소(증거)를 기록합니다.</li><li>Threads: 승인된 초안을 원고 화면의 ‘지금 발행’ 단추로 실제 게시에 보냅니다.");
+    expect(out).toContain("모두 준비돼야 실제로 올라갑니다.</li><li>Instagram: ");
+    expect(out).toContain("실제 게시는 아직 없습니다.</li></ul>");
+    expect((out.slice(out.indexOf("ds-notice--info")).split("</ul>")[0] ?? "").match(/<li>/g)).toHaveLength(3);
+    expect(out).toContain('href="/admin/distribution/controls">게시 스위치에서 지금 상태 보기</a>');
+    // 상태를 넘기지 않은 화면은 위 줄 '실제 게시' 상태를 짐작해 적지 않는다
+    expect(out).not.toContain("dc-status-chip");
     const custom = html(createElement(ConsoleShell, { section: "media", title: "t", gateNotice: createElement("p", null, "CUSTOM-GATE") } as unknown as ShellProps, null));
     expect(custom).toContain("CUSTOM-GATE");
-    expect(custom).not.toContain("저장은 서버 연결 기준");
+    expect(custom).not.toContain("지금 쓸 수 있는 게시 방법");
   });
 
   it("기능 준비도 표는 정적 connected 값을 계정 연결 상태로 표시하지 않는다(기능 검증 ≠ 계정 조회)", () => {

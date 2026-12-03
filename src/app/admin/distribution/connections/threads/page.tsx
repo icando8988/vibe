@@ -41,7 +41,7 @@ const SAVED_NOTICE: WriteNoticeOverrides = {
 };
 
 const RESULT_TEXT: Record<OAuthResult, { tone: "info" | "warning" | "error"; title: string; body: string }> = {
-  connected: { tone: "info", title: "Threads 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다. 연결됨은 게시 가능이 아닙니다(권한 확인·실행기·live gate 미완료)." },
+  connected: { tone: "info", title: "Threads 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다. 연결만으로는 게시되지 않습니다. 실제 게시는 승인된 초안을 원고 화면의 ‘지금 발행’으로 보낼 때만 일어나고, 게시 스위치와 서버 설정이 함께 켜져 있어야 합니다." },
   reconnected: { tone: "info", title: "같은 계정으로 다시 연결했습니다", body: "연결(대상)은 그대로이고 토큰만 바뀌었습니다." },
   cancelled: { tone: "info", title: "연결이 취소됐습니다", body: "Threads에서 취소(허용 안 함) 또는 이 브라우저의 연결 요청과 맞춰 볼 수 없는 오류 응답이 돌아와 아무것도 저장하지 않았습니다. 다시 연결하려면 이 화면에서 새로 시작하세요." },
   provider_error: { tone: "warning", title: "Threads가 연결 요청을 거절했습니다", body: "저장하지 않았습니다. 앱 설정을 확인한 뒤 다시 시작하세요." },
@@ -89,8 +89,8 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
       description="공식 Threads 로그인으로 계정을 연결합니다. 연결됨은 게시 가능이 아닙니다."
       crumbs={crumbs}
       gateNotice={
-        <StatusNotice tone="warning" title="연결만 가능 · 실제 게시는 닫힘">
-          <p>연결 토큰은 서버에서 암호화해 보관합니다. 부여 권한 확인·기능 검증·게시 실행기가 아직 없고 live gate가 닫혀 있어 이 연결로 게시되지 않습니다.</p>
+        <StatusNotice tone="warning" title="연결만으로는 게시되지 않음">
+          <p>연결 토큰은 서버에서 암호화해 보관합니다. 실제 게시는 승인된 초안을 원고 화면의 ‘지금 발행’으로 보낼 때만 일어나고, 게시 스위치와 서버 설정이 함께 켜져 있어야 합니다.</p>
         </StatusNotice>
       }
     >

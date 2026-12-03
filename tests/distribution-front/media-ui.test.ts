@@ -279,7 +279,8 @@ describe("FE-MEDIA-FIX-029 Design D028 반영", () => {
       const out = html(createElement(MediaGateNotice, { listState: s }));
       expect(out).not.toContain("서버에 저장됩니다");
       expect(out).toContain("업로드는");
-      expect(out).toContain("게시는 별도 gate로 닫혀");
+      expect(out).toContain("권리를 승인해도 Instagram 실제 게시 기능은 아직 없습니다.");
+      expect(out).not.toMatch(/gate/i);
     }
     expect(ok).not.toContain("동작하지 않으며");
     // 두 미디어 페이지가 gateNotice를 넘긴다(공용 기본 안내 사용 안 함)
