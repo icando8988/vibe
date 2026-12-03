@@ -53,6 +53,8 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-admin-profile-facts dt { font-weight: 700; }
 .ds-admin-profile-facts dd { margin: 0; min-width: 0; }
 form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logout) { margin-top: 2.4rem; } /* 내 정보: 저장 단추 바로 밑 "비밀번호 변경" 소제목이 붙지 않게 */
+.ds-main .ds-account-email-change[open] > summary { margin-bottom: 1rem; } /* 내 정보 이메일 바꾸기(Design E1): 펼친 단추와 새 이메일 칸 사이 */
+.ds-main .ds-account-email-change + h2 { margin-top: 2.4rem; } /* 펼침 바로 아래 기본 정보 소제목이 붙지 않게(기존 양식 뒤와 같은 간격) */
 @media (max-width: 700px) {
   .ds-admin-profile-facts { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
   .ds-admin-profile-facts dd + dt { margin-top: .6rem; }

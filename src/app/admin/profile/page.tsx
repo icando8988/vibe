@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AccountPasswordForm, AccountProfile } from "@/components/account/account-profile";
+import { AccountEmailChangeForm, AccountPasswordForm, AccountProfile } from "@/components/account/account-profile";
+import { EMAIL_CHANGE_NOTICES, EMAIL_CHANGE_SUCCESS } from "@/components/account/email-change-notice";
 import { StatusNotice } from "@/components/status-notice";
 import { decideDistributionAccess } from "@/components/distribution-console/access";
 import { getViewer } from "@/lib/auth/viewer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PageMain } from "../../_components/page-main";
 import { PASSWORD_MIN } from "@/lib/auth/email-login";
+import { readMyEmailState } from "@/server/member-profile/service";
+// 이메일 변경은 회원 공용 동작을 같이 쓴다(Backend BE-EMAIL-CHANGE-CONTRACT 2절, returnTo=/admin/profile).
+import { requestEmailChangeAction } from "../../me/profile/actions";
 import { changeAdminPassword, saveAdminDisplayName } from "./actions";
 
 export const metadata: Metadata = { title: "관리자 정보", robots: { index: false, follow: false } };
@@ -23,9 +27,10 @@ const notices = {
   password_mismatch: "새 비밀번호를 두 번 똑같이 입력해 주세요.",
   rate_limited: "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
   password_failed: "비밀번호를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  ...EMAIL_CHANGE_NOTICES,
 } as const;
 type NoticeKey = keyof typeof notices;
-const SUCCESS: readonly NoticeKey[] = ["saved", "password_saved"];
+const SUCCESS: readonly NoticeKey[] = ["saved", "password_saved", ...EMAIL_CHANGE_SUCCESS];
 
 export default async function AdminProfilePage({ searchParams }: {
   searchParams: Promise<{ notice?: string | string[] }>;
@@ -46,10 +51,11 @@ export default async function AdminProfilePage({ searchParams }: {
   }
 
   const supabase = await createSupabaseServerClient();
-  const [profile, auth, params] = await Promise.all([
+  const [profile, auth, params, emailState] = await Promise.all([
     supabase?.from("profiles").select("display_name").eq("id", viewer.userId).maybeSingle(),
     supabase?.auth.getUser(),
     searchParams,
+    readMyEmailState(),
   ]);
   const email = auth?.data.user?.id === viewer.userId ? auth.data.user.email : null;
   const notice = params.notice;
@@ -80,6 +86,8 @@ export default async function AdminProfilePage({ searchParams }: {
           </StatusNotice>
         )}
         password={<AccountPasswordForm action={changeAdminPassword} username={email ?? null} min={PASSWORD_MIN} idPrefix="admin" />}
+        emailChange={emailState.status === "ok" ? <AccountEmailChangeForm action={requestEmailChangeAction} returnTo="/admin/profile" idPrefix="admin" /> : undefined}
+        pendingEmail={emailState.status === "ok" ? emailState.pendingEmail : null}
       />
     </PageMain>
   );
