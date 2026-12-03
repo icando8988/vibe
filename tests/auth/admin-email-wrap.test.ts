@@ -27,11 +27,11 @@ describe("ADMIN-EMAIL-WRAP 메일 주소 줄바꿈 자리", () => {
     const profile = readFileSync(join(process.cwd(), "src/app/admin/profile/page.tsx"), "utf8");
     expect(profile).toContain('<dl className="dc-facts ds-admin-profile-facts">');
     expect(profile).toContain('<h2 className="ds-admin-profile-password">비밀번호 변경</h2>');
-    for (const file of ["src/app/admin/page.tsx", "src/app/admin/roles/page.tsx"]) expect([file, readFileSync(join(process.cwd(), file), "utf8").includes("ds-admin-profile")]).toEqual([file, false]);
+    for (const file of ["src/app/admin/page.tsx"]) expect([file, readFileSync(join(process.cwd(), file), "utf8").includes("ds-admin-profile")]).toEqual([file, false]);
   });
 
-  it("머리·내 정보·권한 승인이 같은 부품을 쓴다", () => {
-    for (const file of ["src/app/admin/layout.tsx", "src/app/admin/profile/page.tsx", "src/app/admin/roles/page.tsx"]) {
+  it("머리·내 정보가 같은 부품을 쓴다(권한 승인 화면은 12-03 주인님 결정으로 없앰)", () => {
+    for (const file of ["src/app/admin/layout.tsx", "src/app/admin/profile/page.tsx"]) {
       expect(readFileSync(join(process.cwd(), file), "utf8")).toContain("<EmailText");
     }
   });
