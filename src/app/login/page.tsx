@@ -10,6 +10,8 @@ import { safeReturnTo } from "@/lib/domain/input";
 import { PageMain } from "../_components/page-main";
 import { requestPasswordReset, signInWithPassword, signUpWithPassword } from "./actions";
 import { PasswordField } from "./password-field";
+// 사진 출처는 홈·관리자 사진 띠와 같은 공용 값(Claude-master msg_3b15d41b2e36). 화면 글자는 예전과 같다.
+import { PHOTO_CREDITS, PHOTO_FILES } from "@/components/photo-credit";
 
 export const metadata: Metadata = { title: "로그인", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -99,8 +101,8 @@ function AuthShell({ title, lead, children }: { title: string; lead: string; chi
           </div>
           <div className="ds-auth-photo">
             <picture>
-              <source srcSet="/images/home/home-hero-gravel-road.webp" type="image/webp" />
-              <img src="/images/home/home-hero-gravel-road.jpg" alt="" width={1080} height={1080} decoding="async" />
+              <source srcSet={PHOTO_FILES.hero.webp} type="image/webp" />
+              <img src={PHOTO_FILES.hero.jpg} alt="" width={1080} height={1080} decoding="async" />
             </picture>
             <p className="ds-auth-quote">
               길 위의 기록을 <span>함께 지켜봐 주세요.</span>
@@ -108,12 +110,12 @@ function AuthShell({ title, lead, children }: { title: string; lead: string; chi
             <p className="ds-auth-photo-sub">가입 후 운영자 승인을 받으면 프로젝트에 참여할 수 있습니다.</p>
             <p className="ds-auth-credit">
               분위기 연출용 사진이며 실제 여정·인물이 아닙니다 · 사진{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Cycling_tourist_with_racks_and_panniers_riding_on_a_gravel_road.jpg" target="_blank" rel="noopener noreferrer">
-                Dennis Kleine<span className="ds-visually-hidden"> (Wikimedia Commons, 새 창에서 열림)</span>
+              <a href={PHOTO_CREDITS.hero.source} target="_blank" rel="noopener noreferrer">
+                {PHOTO_CREDITS.hero.author}<span className="ds-visually-hidden"> (Wikimedia Commons, 새 창에서 열림)</span>
               </a>
               {" · "}
-              <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">
-                CC BY-SA 2.0<span className="ds-visually-hidden"> 라이선스 (새 창에서 열림)</span>
+              <a href={PHOTO_CREDITS.hero.licenseUrl} target="_blank" rel="noopener noreferrer">
+                {PHOTO_CREDITS.hero.license}<span className="ds-visually-hidden"> 라이선스 (새 창에서 열림)</span>
               </a>
               {" · 크기 조정"}
             </p>

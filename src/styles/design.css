@@ -117,6 +117,9 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-editor-fields textarea { resize: vertical; }
 .ds-channel-options { margin: 0; padding: .8rem; border: 1px solid var(--ds-line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .ds-channel-options label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+/* FRONT-T2-1(Design msg_c9a93811fb02, Claude-master msg_9cd4cc28d5ec): 되돌릴 수 없는 일 앞 필수 확인 칸 — 누르는 높이 44px, 상자 1.2rem */
+.ds-confirm-check { display: flex; align-items: flex-start; gap: .6rem; min-height: 44px; padding-block: .6rem; box-sizing: border-box; cursor: pointer; }
+.ds-confirm-check input[type=checkbox] { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; accent-color: var(--ds-blue); }
 .ds-channel-options input { width: 22px; height: 22px; accent-color: var(--ds-blue); }
 .ds-channel-preview { min-width: 0; }
 .ds-draft-paper { background: var(--ds-surface); padding: 1.5rem; border: 1px solid var(--ds-line); border-radius: 12px; margin-block: 1.3rem; }
@@ -388,4 +391,38 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-admin-menu-mobile nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; word-break: keep-all; }
   .ds-admin-menu-mobile nav a[aria-current="page"] { text-decoration: underline; }
   .ds-admin-menu-mobile nav .ds-button { word-break: keep-all; padding-inline: .6rem; }
+}
+
+/* DESIGN-ADMIN-THEME-A(주인님 12-04 선택 A안 '여정 사진 띠'): 관리자 머리 남색 + 상단 메뉴 각 칸 첫 화면의 사진 띠. 공개 화면 머리는 바뀌지 않는다. */
+.ds-header--admin { --admin-navy: #07111f; --admin-ink: #f4f7fb; --admin-sub: #d3dceb; --admin-gold: #ffcf5a; background: var(--admin-navy); border-bottom-color: #1d2b44; }
+.ds-header--admin .ds-brand, .ds-header--admin a { color: var(--admin-ink); }
+.ds-header--admin .ds-nav a[aria-current="page"], .ds-header--admin .ds-admin-menu-mobile nav a[aria-current="page"] { color: var(--admin-gold); text-decoration: underline; text-decoration-color: var(--admin-gold); text-decoration-thickness: 3px; text-underline-offset: .45em; }
+.ds-header--admin .ds-brand-caption { color: var(--admin-sub); }
+.ds-header--admin .ds-button, .ds-header--admin .ds-account-link { background: transparent; color: var(--admin-ink); border-color: rgba(255, 255, 255, .6); }
+.ds-header--admin .ds-button:hover, .ds-header--admin .ds-account-link:hover { background: rgba(255, 255, 255, .12); }
+.ds-header--admin .ds-admin-menu-mobile > summary { color: var(--admin-ink); border-color: rgba(255, 255, 255, .6); }
+.ds-header--admin :is(a, button, summary):focus-visible { outline-color: var(--admin-gold); box-shadow: 0 0 0 2px var(--admin-navy); }
+/* 사진 띠: <section class="ds-admin-band"> <img class="ds-admin-band-media" alt=""> <div class="ds-container ds-admin-band-inner"> 머리말·h1·안내·출처 </div> </section>. 출처는 안내 아래 글 흐름에 두고 넓은 화면은 오른쪽, 900px 이하는 왼쪽 정렬(겹침 0). */
+.ds-admin-band { position: relative; isolation: isolate; overflow: hidden; background: #07111f; color: #f4f7fb; }
+.ds-admin-band-media { position: absolute; inset: 0; z-index: -2; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 70% 55%; }
+.ds-admin-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7, 17, 31, .93) 0%, rgba(7, 17, 31, .8) 45%, rgba(7, 17, 31, .3) 80%, rgba(7, 17, 31, .12) 100%); }
+.ds-admin-band-inner { padding-block: 2.2rem .8rem; }
+.ds-main .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
+.ds-admin-band-kicker::before { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 0 4px #ffcf5a33; }
+.ds-main .ds-admin-band h1 { margin: .5rem 0 0; color: #f4f7fb; font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.2; letter-spacing: -.02em; }
+.ds-main .ds-admin-band-lead { margin: .5rem 0 0; max-width: 36rem; color: #d3dceb; }
+.ds-main .ds-admin-band-credit { margin: 1.4rem 0 0; font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); } /* 출처는 모든 폭에서 글 흐름(겹쳐 놓으면 긴 출처가 두 줄일 때 안내와 겹침) */
+.ds-main .ds-admin-band a { color: inherit; }
+.ds-main .ds-admin-band a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
+@media (max-width: 700px) {
+  .ds-admin-band-inner { padding-block: 1.6rem .9rem; }
+  .ds-admin-band-media { object-position: 62% 50%; }
+  .ds-admin-band::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .82) 55%, rgba(7, 17, 31, .45) 100%); }
+}
+@media (max-width: 900px) { .ds-main .ds-admin-band-credit { position: static; margin-top: .8rem; text-align: left; } }
+@media (max-width: 300px) { .ds-main .ds-admin-band h1 { font-size: 1.4rem; } }
+@media (forced-colors: active) {
+  .ds-admin-band-media, .ds-admin-band::before { display: none; }
+  .ds-admin-band { background: Canvas; color: CanvasText; }
+  .ds-main .ds-admin-band-kicker, .ds-main .ds-admin-band h1, .ds-main .ds-admin-band-lead, .ds-main .ds-admin-band-credit { color: CanvasText; }
 }

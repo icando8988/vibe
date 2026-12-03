@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 /**
  * 쓰레드 자동화 T1(글감 수집) 화면 — 판정·마크업 시험. 계약 BE-THREADS-AUTOMATION-CONTRACT 3절, Design 대응표 1·2절.
  */
@@ -66,6 +68,14 @@ describe("화면", () => {
     for (const a of ['type="number"', 'min="1"', 'max="10"', 'value="5"']) expect(count).toContain(a);
     expect(input(html, 'name="category"')).toContain('maxLength="50"');
     expect(html).toContain("<legend>가져올 곳</legend>");
+    // Design T1-2: 단추 뒤 글은 span 하나(그 안에 이름과 회색 설명)
+    expect(html).toMatch(/<input type="radio"[^>]* name="sourceType"[^>]*\/><span>[^<]+ <span class="ds-muted">(?:[^<]|<span class="ds-nowrap">[^<]+<\/span>)+\)<\/span><\/span><\/label>/);
+    expect(html.match(/<span>[^<]+ <span class="ds-muted">/g)).toHaveLength(2);
+    // Design 참고(선택): 가운뎃점 앞 조각을 점과 묶어 점이 줄 맨 앞에 오지 않게
+    expect(html).toContain('<span class="ds-nowrap">(기사·</span>');
+    expect(html).toContain('<span class="ds-nowrap">내부·</span>');
+    // Design T1-3: 사용법 펼침 단추 44px 규칙(ds-state-examples)
+    expect(html).toContain('<details class="ds-state-examples"><summary>사용법</summary>');
   });
   it("서버 동작이 없으면 양식 대신 준비 중 글", () => {
     const html = render(ok([]), false);
@@ -87,6 +97,12 @@ describe("화면", () => {
       expect(html).toContain("ds-notice--error");
       expect(html).not.toContain("<form");
     }
+  });
+  it("Design T1-1: 글감 후보 링크는 짧은 글만, 설명은 링크 밖 작은 글", () => {
+    const src = readFileSync(join(process.cwd(), "src/app/admin/automation/threads/threads-automation-view.tsx"), "utf8");
+    expect(src).toContain('<Link className="ds-text-link" href="/admin/distribution/topics">글감 후보 전체 보기</Link>');
+    expect(src).toContain('<p className="ds-muted">모은 글감을 고르고 원고로 바꾸는 화면입니다.</p>');
+    expect(src).not.toContain("(고르기·원고로 바꾸기)");
   });
   it("결과 안내는 announce(role=status)", () => {
     expect(render(ok([]), true, collectNotice("collect_done", "2"))).toMatch(/role="status"[^]*새 글감 2건/);
