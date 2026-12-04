@@ -1,5 +1,5 @@
 // harness.mjs 타입 선언. PGlite 타입에 의존하지 않도록 최소 인터페이스만 둔다.
-export type Role = "anon" | "authenticated" | "service_role";
+export type Role = "anon" | "authenticated" | "service_role" | "supabase_auth_admin";
 
 export interface Db {
   exec(sql: string): Promise<unknown>;

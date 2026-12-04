@@ -6,7 +6,7 @@
 import type { Project } from "./model";
 
 /** profiles.approval_status 값(src/lib/auth/viewer.ts ApprovalStatus와 같다). 외부 import 금지라 값으로 둔다. */
-export type AccessApproval = "pending" | "approved" | "rejected" | "suspended";
+export type AccessApproval = "pending" | "active" | "approved" | "rejected" | "suspended";
 
 export type AccessViewer =
   | { kind: "anonymous"; reason: "auth_not_configured" | "not_signed_in" }

@@ -14,6 +14,8 @@ import {
 } from "@/lib/auth/email-login";
 import { safeReturnTo } from "@/lib/domain/input";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasRequiredSignupConsents } from "./signup-consent-guard";
+import { issueSignupConsentToken, signupConsentMetadata } from "./signup-consent-token";
 
 // 비밀번호·이메일 원문은 URL·로그에 남기지 않는다. 결과는 허용 목록 notice 코드로만 전달한다.
 
@@ -66,15 +68,24 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
   if (!email) redirect(loginUrl("invalid_email", returnTo, "signup"));
   if (!password) redirect(loginUrl("invalid_password", returnTo, "signup"));
   if (formData.get("passwordConfirm") !== password) redirect(loginUrl("password_mismatch", returnTo, "signup"));
+  // 필수 동의 세 칸이 모두 체크된 값으로 왔을 때만 가입 요청을 보낸다. 빠짐·다른 값·중복은 signUp 없이 되돌린다.
+  if (!hasRequiredSignupConsents(formData)) redirect(loginUrl("consent_required", returnTo, "signup"));
 
   const supabase = await createSupabaseServerClient();
   const origin = await siteOrigin();
-  if (!supabase || !origin) redirect(loginUrl("unavailable", returnTo, "signup"));
+  // 서버 키 클라이언트(server-only)는 가입 때만 불러온다(로그인 화면 모듈 그래프에 올리지 않음).
+  const { createSupabaseServiceClient } = await import("@/lib/supabase/admin");
+  const service = createSupabaseServiceClient();
+  if (!supabase || !origin || !service) redirect(loginUrl("unavailable", returnTo, "signup"));
+  // 동의 검사를 통과한 이 이메일에만 쓰이는 일회용 근거를 서버 키로 발급한다(DB엔 해시만, 15분, 한 번만).
+  const consentToken = await issueSignupConsentToken(service, email);
+  if (!consentToken) redirect(loginUrl("unavailable", returnTo, "signup"));
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: buildEmailRedirect(origin, returnTo) },
+    // 양식 값이 아니라 서버가 발급한 동의 근거 하나만 싣는다(가입 직전 훅이 사용 처리, DB가 회원에 연결, 묶음 C R3).
+    options: { emailRedirectTo: buildEmailRedirect(origin, returnTo), data: signupConsentMetadata(consentToken) },
   });
   if (error) {
     if (error.code === "weak_password") redirect(loginUrl("invalid_password", returnTo, "signup"));
