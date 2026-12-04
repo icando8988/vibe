@@ -1,0 +1,12 @@
+:global(.kit-threads):has(.settings) {
+  background-color: #f0f4f9;
+}
+
+.settings {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:where(.settings) :where(h1, h2, h3, p, ol) {
+  margin: 0;
+}
