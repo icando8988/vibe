@@ -1,6 +1,9 @@
 // AI 분석에 쓰는 모델 레지스트리 (docs/AI_MODEL_INTEGRATION_STANDARD.md).
 // 모델 ID는 이미 운영 중인 naver-blog-agent 레지스트리(src/lib/ai/contentModels.ts)에서 쓰는 값만 옮겼다.
 // Preview 모델은 이름에 표시하고 기본값으로 쓰지 않는다. 새 모델은 공식 문서를 확인한 뒤에만 추가한다.
+// 2026-12-05 추가: gpt-6.2-astra·gpt-6.2-sol — OpenAI 공식 문서(developers.openai.com/api/docs/models, Flagship·모델별 페이지)에서
+// 모델 ID·"Latest"·Chat Completions 지원 확인(주인님 12-05 지시). 목록 맨 위에 최신순으로 두되 기본값은 그대로(DEFAULT_MODEL).
+// 공식 목록에 안 보이는 gpt-6-sol은 저장된 선택이 깨지지 않게 그대로 둔다.
 
 export type AiProvider = "gemini" | "openai" | "anthropic";
 
@@ -36,6 +39,8 @@ export const AI_ENGINES: AiEngine[] = [
     label: "OpenAI GPT",
     watchesVideo: false,
     models: [
+      { value: "gpt-6.2-astra", label: "GPT-6.2 Astra (최상위)", lifecycle: "stable" },
+      { value: "gpt-6.2-sol", label: "GPT-6.2 Sol (일상용)", lifecycle: "stable" },
       { value: "gpt-4.1", label: "GPT-4.1 (기본 추천)", lifecycle: "stable" },
       { value: "gpt-6-luna", label: "GPT-6 Luna (가성비)", lifecycle: "stable" },
       { value: "gpt-6-sol", label: "GPT-6 Sol (균형형)", lifecycle: "stable" },
@@ -62,7 +67,16 @@ export function isKnownModel(provider: string, model: string): boolean {
   return !!findEngine(provider)?.models.some((m) => m.value === model);
 }
 
+/** 공급자를 바꿀 때 고르는 모델("기본 추천"). 목록 순서(최신순)와 따로 둔다 — 새 모델을 맨 위에 넣어도 기본값은 바뀌지 않는다. */
+const DEFAULT_MODEL: Record<AiProvider, string> = {
+  gemini: "gemini-3.7-flash",
+  openai: "gpt-4.1",
+  anthropic: "claude-sonnet-5",
+};
+
 export function defaultModel(provider: AiProvider): string {
   const engine = findEngine(provider);
+  const preferred = DEFAULT_MODEL[provider];
+  if (engine?.models.some((m) => m.value === preferred && m.lifecycle === "stable")) return preferred;
   return (engine?.models.find((m) => m.lifecycle === "stable") ?? engine?.models[0])?.value ?? "";
 }

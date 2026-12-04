@@ -12,7 +12,7 @@ describe("AI 선택 읽기", () => {
   it("기본: OpenAI, 공급자별 맨 위 stable, 이미지 2K, 저장 칸 없음", () => {
     expect(defaultAiPreferences()).toEqual({
       provider: "openai",
-      models: { openai: "gpt-6.1-sol", anthropic: "claude-fable-5", gemini: "gemini-3.8-flash" },
+      models: { openai: "gpt-6.2-astra", anthropic: "claude-fable-5", gemini: "gemini-3.8-flash" },
       imageModel: "nanobanana-2-2k",
       saved: [],
     });
@@ -30,7 +30,7 @@ describe("AI 선택 읽기", () => {
       error: null,
     }));
     const r = await readAiPreferences(deps(rpc));
-    expect(r).toMatchObject({ status: "ok", storage: "ready", prefs: { provider: "gemini", models: { gemini: "gemini-3.8-flash", openai: "gpt-6.1-sol" }, imageModel: "nanobanana-pro" } });
+    expect(r).toMatchObject({ status: "ok", storage: "ready", prefs: { provider: "gemini", models: { gemini: "gemini-3.8-flash", openai: "gpt-6.2-astra" }, imageModel: "nanobanana-pro" } });
     expect(rpc).toHaveBeenCalledExactlyOnceWith(AI_PREF_RPC.list, { p_actor_id: ADMIN });
   });
 

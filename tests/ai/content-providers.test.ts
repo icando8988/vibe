@@ -33,7 +33,7 @@ const input = (provider: "openai" | "anthropic" | "gemini", model: string) => ({
 
 describe("모델 목록", () => {
   it("확인 날짜·공급자 셋·공급자 안 최신순(rank 오름차순)", () => {
-    expect(CONTENT_MODELS_VERIFIED_AT).toBe("2026-10-01");
+    expect(CONTENT_MODELS_VERIFIED_AT).toBe("2026-12-05");
     expect([...CONTENT_PROVIDERS]).toEqual(["openai", "anthropic", "gemini"]);
     for (const p of CONTENT_PROVIDERS) {
       const ranks = getContentModels(p).map((m) => m.rank);
@@ -44,7 +44,7 @@ describe("모델 목록", () => {
   });
 
   it("기본값은 맨 위 stable, Preview는 절대 기본값이 아님", () => {
-    expect(getDefaultContentModel("openai")).toBe("gpt-6.1-sol");
+    expect(getDefaultContentModel("openai")).toBe("gpt-6.2-astra");
     expect(getDefaultContentModel("anthropic")).toBe("claude-fable-5");
     expect(getDefaultContentModel("gemini")).toBe("gemini-3.8-flash");
     for (const p of CONTENT_PROVIDERS) expect(CONTENT_MODEL_OPTIONS.find((m) => m.value === getDefaultContentModel(p))?.lifecycle).toBe("stable");
@@ -53,7 +53,7 @@ describe("모델 목록", () => {
   it("옛 이름은 대체 모델로, 다른 공급자·모르는 이름은 그 공급자 기본으로", () => {
     expect(resolveContentModel("openai", "gpt-5")).toBe("gpt-5.6-sol");
     expect(resolveContentModel("gemini", "gemini-2.5-pro")).toBe("gemini-3.8-flash");
-    expect(resolveContentModel("openai", "claude-opus-5")).toBe("gpt-6.1-sol");
+    expect(resolveContentModel("openai", "claude-opus-5")).toBe("gpt-6.2-astra");
     expect(resolveContentModel("anthropic", "없는-모델")).toBe("claude-fable-5");
     expect(resolveContentModel("gemini", "gemini-3.1-pro-preview")).toBe("gemini-3.1-pro-preview");
   });
