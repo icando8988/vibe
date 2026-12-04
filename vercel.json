@@ -1,6 +1,7 @@
 {
   "framework": "nextjs",
   "crons": [
-    { "path": "/api/automation/blog/cron/cleanup-images", "schedule": "0 18 * * *" }
+    { "path": "/api/automation/blog/cron/cleanup-images", "schedule": "0 18 * * *" },
+    { "path": "/api/automation/threads/cleanup-images", "schedule": "30 18 * * *" }
   ]
 }

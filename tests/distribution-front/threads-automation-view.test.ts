@@ -25,7 +25,7 @@ describe("판정", () => {
   it("준비 상태: 없으면 연결 대기 글과 고칠 곳 링크, AI 꺼짐은 링크 없음", () => {
     const off = readinessLines({ openaiKey: false, generationEnabled: false, threadsConnected: false });
     expect(off.map((l) => [l.fact.tone, l.fixHref])).toEqual([
-      ["waiting", "/admin/distribution/connections#key-openai-api-key"],
+      ["waiting", "/admin/distribution/connections#cn-keys"],
       ["waiting", null],
       ["waiting", "/admin/distribution/connections/threads"],
     ]);
