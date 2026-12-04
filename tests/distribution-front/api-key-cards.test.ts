@@ -32,33 +32,40 @@ describe("키 카드 판정", () => {
   });
 });
 
-describe("키 카드 마크업", () => {
+describe("키 줄 마크업(한 열 섹션, IT12master msg_1ed4abf8cad2)", () => {
+  const row = src("src/app/admin/distribution/connections/key-row.tsx");
   const cards = src("src/app/admin/distribution/connections/api-key-cards.tsx");
   it("입력칸은 password·빈칸·자동완성 끔, 값 속성 없음", () => {
-    expect(cards).toMatch(/name="value" type="password" autoComplete="off" spellCheck=\{false\} autoCapitalize="off" required/);
-    expect(cards).not.toMatch(/name="value"[^>]*(defaultValue|value=)/);
+    expect(row).toMatch(/name="value" type="password" autoComplete="off" spellCheck=\{false\} autoCapitalize="off" required/);
+    expect(row).not.toMatch(/name="value"[^>]*(defaultValue|value=)/);
   });
-  it("저장·삭제는 서버 동작 양식, 삭제는 confirm=yes와 위험 단추, 브라우저 확인 창 없음", () => {
-    expect(cards).toContain("action={saveApiKeyAction}");
-    expect(cards).toContain("action={deleteApiKeyAction}");
-    expect(cards).toContain('name="confirm" value="yes"');
-    expect(cards).toContain("ds-button--danger");
-    expect(cards).not.toMatch(/window\.confirm|confirm\(/);
-    expect(cards).not.toContain('"use client"');
+  it("저장·삭제는 지금 서버 동작 양식, 삭제는 confirm=yes와 위험 단추, 브라우저 확인 창 없음", () => {
+    expect(row).toContain('import { deleteApiKeyAction, saveApiKeyAction } from "./api-key-actions";');
+    expect(row).toContain("action={saveApiKeyAction}");
+    expect(row).toContain("action={deleteApiKeyAction}");
+    expect(row).toContain('name="confirm" value="yes"');
+    expect(row).toContain("ds-button--danger");
+    expect(row).not.toMatch(/window\.confirm|confirm\(/);
   });
-  it("저장소 준비 전이면 양식을 그리지 않는다", () => {
+  it("저장소 준비 전이면 입력·수정·삭제를 그리지 않는다", () => {
     expect(cards).toMatch(/const writable = result\.storage === "ready"/);
-    expect(cards).toMatch(/\{writable \? \(\s*<div className="ds-actions">/);
+    expect(row).toContain("const showSave = writable && (item.missing || mode === \"edit\")");
+    expect(row).toContain("{writable && !item.missing && mode === null ? (");
+    expect(row).toContain('{writable && mode === "delete" ? (');
   });
-  it("Design K1: 교체·등록·저장·삭제 단추 넷에 숨김 키 이름(한 덩어리 문자열, 낭독 빈칸 빠짐 없음)", () => {
-    expect(cards).toContain("const keyName = ` — ${item.label}`;");
-    expect(cards.split('<span className="ds-visually-hidden">{keyName}</span>').length - 1).toBe(4);
-    for (const end of ["</summary>", "</button>"]) expect(cards.split(`{keyName}</span>${end}`).length - 1).toBe(2);
+  it("Design K1: 줄마다 반복되는 단추에 숨김 키 이름(한 덩어리 문자열)", () => {
+    expect(row).toContain("const keyName = ` — ${item.label}`;");
+    expect(row.split('<span className="ds-visually-hidden">{keyName}</span></button>').length - 1).toBe(6);
   });
-  it("연결 화면이 키 묶음과 결과 안내를 그린다", () => {
+  it("브라우저 부품에는 원문을 넘기지 않는다(가린 값 글자만)", () => {
+    expect(row).not.toMatch(/serverEffectiveEnv|readOperatorApiKey|decrypt/);
+    expect(cards).not.toMatch(/serverEffectiveEnv|readOperatorApiKey|decrypt/);
+  });
+  it("연결 화면이 키 묶음·가린 값·결과 안내를 그린다", () => {
     const page = src("src/app/admin/distribution/connections/page.tsx");
     expect(page).toContain("listApiKeyStatus()");
-    expect(page).toContain("<ApiKeyCards result={keys} prefs={aiPrefs} />");
+    expect(page).toContain("const previews = await keyPreviews(keys);");
+    expect(page).toContain("<ApiKeyCards result={keys} prefs={aiPrefs} previews={previews} />");
     expect(page).toContain("readAiPreferences()");
     expect(page).toContain("keyNotice(params.notice)");
   });

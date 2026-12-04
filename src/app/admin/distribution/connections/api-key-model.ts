@@ -69,3 +69,42 @@ export const KEY_ISSUE_URL: Readonly<Partial<Record<ApiKeyProvider, string>>> = 
 export function modelOptionText(m: ContentModelOption): string {
   return m.lifecycle === "preview" ? contentModelLabel(m) + " (미리보기)" : contentModelLabel(m);
 }
+
+/** 키 줄 묶음(쓰레드 설정 화면처럼 한 열 섹션, 섹션 안 키마다 한 줄). 모든 키가 정확히 한 섹션에 들어간다(시험). */
+export type KeySection = { id: string; title: string; note: string; providers: readonly ApiKeyProvider[] };
+export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
+  {
+    id: "cn-keys-platform",
+    title: "플랫폼 앱 키",
+    note: "계정 연결에 쓰는 Meta 앱 값입니다. 시크릿 코드는 저장한 뒤 전부 가립니다.",
+    providers: ["threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret", "facebook_app_id", "facebook_app_secret"],
+  },
+  {
+    id: "cn-keys-ai",
+    title: "AI 키",
+    note: "글 생성과 세 자동화 키트가 함께 쓰는 키입니다.",
+    providers: ["openai_api_key", "gemini_api_key", "perplexity_api_key", "anthropic_api_key"],
+  },
+  {
+    id: "cn-keys-collect",
+    title: "수집·사진 키",
+    note: "주제 수집과 글에 붙일 무료 사진에 쓰는 키입니다.",
+    providers: ["apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key"],
+  },
+  {
+    id: "cn-keys-schedule",
+    title: "예약",
+    note: "예약 게시를 정해진 시각에 부르는 cron-job.org 키입니다.",
+    providers: ["cronjob_org_api_key"],
+  },
+]);
+
+/** 시크릿류는 앞부분도 보이지 않게 늘 전부 가린다(복호화도 하지 않음). */
+export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "instagram_app_secret", "facebook_app_secret"]);
+
+export const FULL_MASK = "••••••••";
+
+/** 가린 값: 12자 이상이면 앞 4자만 보이고 나머지는 점(길이는 알리지 않음). 쓰레드 설정 화면과 같은 규칙. */
+export function maskKeyValue(value: string): string {
+  return `${value.length >= 12 ? value.slice(0, 4) : ""}${FULL_MASK}`;
+}
