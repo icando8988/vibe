@@ -7,10 +7,20 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 const css = readFileSync("src/styles/design.css", "utf8");
 
 describe("관리자 상단 메뉴 접기 경계", () => {
-  it("관리자 메뉴 접기는 1240px 이하에서 일어나고, 한 줄 간격과 메일 칸 폭이 줄어 있다(Design 재측정 권고)", () => {
+  it("1240px 이하에서 관리자 메뉴를 접는다", () => {
     const block = /@media \(max-width: (\d+)px\) \{\s*\.ds-header \.ds-nav\[aria-label="관리자 메뉴"\] \{ display: none; \}/.exec(css);
     expect(block?.[1]).toBe("1240");
     expect(css).toMatch(/\.ds-admin-menu-mobile \{ display: none; \}/);
+  });
+
+  it("데스크톱에서 링크와 로그아웃을 한 줄에 배치하고 긴 이메일을 줄여 표시한다", () => {
+    expect(css).toMatch(/\.ds-nav\[aria-label="관리자 메뉴"\] \{[^}]*flex-wrap: nowrap;/);
+    expect(css).toMatch(/\.ds-nav\[aria-label="관리자 메뉴"\] > :is\(a, form\) \{[^}]*white-space: nowrap;/);
+    expect(css).toMatch(/\.ds-brand-caption > \[aria-hidden="true"\] \{[^}]*text-overflow: ellipsis;/);
+  });
+
+  it("데스크톱 관리자 메뉴의 이메일 줄바꿈 위치를 숨긴다", () => {
+    expect(css).toContain('.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption > [aria-hidden="true"] wbr { display: none; }');
   });
 });
 
