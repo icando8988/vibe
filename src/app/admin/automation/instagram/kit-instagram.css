@@ -180,3 +180,11 @@
 .kit-instagram main p.leading-relaxed > code {
   overflow-wrap: anywhere;
 }
+
+/* 사이트 보완: 설정 화면 API 키 칸 오른쪽 바로가기 단추 묶음(키 발급·가입·발급 방법)이 줄어들지 않게
+ * 막혀 있어(shrink-0) 좁은 폭(390px)에서 칸 밖으로 67px 넘쳤다. 칸보다 길 때만 줄어들어 단추가 다음 줄로
+ * 내려가게 한다(단추·글·순서는 키트 그대로, 넓은 폭에서는 배치 변화 없음). */
+.kit-instagram main .flex.flex-wrap.items-center.gap-1\.5.shrink-0 {
+  flex-shrink: 1;
+  min-width: 0;
+}
