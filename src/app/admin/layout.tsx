@@ -27,9 +27,9 @@ async function signedInEmail(userId: string): Promise<string | null> {
 /** 우상단 계정 표시(주인님 12-03 "어떤 계정으로 로그인한지 알 수가 없잖아"). */
 function AccountLabel({ email }: { email: string | null }) {
   if (!email) return null;
-  // 화면은 @ 뒤와 점 뒤에서만 줄을 나누고, 낭독은 "로그인 계정 <주소>" 한 덩어리(공용 EmailText, ADMIN-EMAIL-WRAP).
+  // 긴 주소는 데스크톱 메뉴에서 줄임표로 표시되므로 제목에도 전체 주소를 둔다.
   return (
-    <span className="ds-brand-caption">
+    <span className="ds-brand-caption" title={email}>
       <EmailText email={email} srPrefix="로그인 계정 " />
     </span>
   );

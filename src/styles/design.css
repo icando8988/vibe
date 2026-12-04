@@ -411,10 +411,15 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-auth-tab[aria-current="page"], .ds-auth-submit, .ds-auth-box input { border: 1px solid ButtonText; }
 }
 
-/* 관리자 상단 메뉴 여섯 칸(주인님 12-03: 자동화 세 칸 추가). Design DESIGN-ADMIN-HEADER-SIX-MENU-FOLD-20261203 2절 권고, 접기 경계는 Design 재측정 뒤 1240px(DESIGN-ADMIN-TOP-MENU-FOLD900-0A6ABB5E-CHECK, Claude-master msg_b5c269dca18e). */
-.ds-header .ds-brand { flex-shrink: 0; word-break: keep-all; } /* 여섯 칸에서 이름 "관|리" 끊김 방지 */
-.ds-header .ds-nav[aria-label="관리자 메뉴"] { column-gap: .8rem; }
-.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { max-width: 9.5rem; line-height: 1.35; margin-top: 0; } /* 메일은 @ 뒤에서만 두 줄 */
+.ds-header .ds-brand { flex-shrink: 0; word-break: keep-all; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] { flex-wrap: nowrap; min-width: 0; column-gap: .7rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] > :is(a, form) { flex: none; white-space: nowrap; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { min-width: 0; max-width: 9.5rem; line-height: 1.35; margin-top: 0; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption > [aria-hidden="true"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption > [aria-hidden="true"] wbr { display: none; }
+@media (width > 1240px) {
+  .ds-header--admin .ds-header-inner { width: min(1440px, calc(100% - 3rem)); column-gap: 1.25rem; }
+}
 .ds-admin-menu-mobile { display: none; }
 @media (max-width: 1240px) {
   .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }

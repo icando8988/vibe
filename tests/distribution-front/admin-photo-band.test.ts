@@ -57,8 +57,13 @@ describe("PageMain 띠", () => {
 });
 
 describe("상단 메뉴 첫 화면에만 띠", () => {
-  it("여섯 첫 화면이 띠를 넘긴다(사진 배정: 콘텐츠 배포·개발 문서=자갈길, 쓰레드·내 정보=텐트, 인스타·블로그=카자흐스탄)", () => {
-    expect(src("src/app/admin/distribution/page.tsx")).toContain('band={{ kicker: "콘텐츠 배포", photo: "hero"');
+  it("콘텐츠 배포 대시보드는 사진 띠 없이 제목과 설명을 표시한다", () => {
+    const dashboard = src("src/app/admin/distribution/page.tsx");
+    expect(dashboard).not.toContain("band={{");
+    expect(dashboard).toContain('title="대시보드"');
+    expect(dashboard).toContain('description="콘텐츠와 세 채널의 현재 상태를 한눈에 봅니다."');
+  });
+  it("사진 띠를 사용하는 첫 화면은 지정된 사진을 넘긴다", () => {
     expect(src("src/app/admin/automation/threads/threads-automation-view.tsx")).toContain('band={{ kicker: "쓰레드 자동화", photo: "prep", position: "50% 60%"');
     expect(src("src/app/admin/automation/preparing.tsx")).toContain('band={{ kicker: title, photo: "band", position: "50% 40%"');
     expect(src("src/app/admin/dev-docs/page.tsx")).toContain('band={{ kicker: "개발 문서", photo: "hero"');
@@ -74,7 +79,6 @@ describe("상단 메뉴 첫 화면에만 띠", () => {
       "src/app/admin/automation/preparing.tsx",
       "src/app/admin/automation/threads/threads-automation-view.tsx",
       "src/app/admin/dev-docs/page.tsx",
-      "src/app/admin/distribution/page.tsx",
       "src/app/admin/profile/page.tsx",
     ]);
   });
