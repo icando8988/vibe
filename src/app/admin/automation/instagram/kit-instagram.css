@@ -173,3 +173,10 @@
   color: #ffffff;
   transform: translateY(-1px);
 }
+
+/* 사이트 보완: 안내 화면 두 곳(연동 매뉴얼·카드뉴스 매뉴얼)의 단계 카드 아래 메뉴 주소와
+ * FAQ 속 주소가 칸보다 길면 칸 안에서 줄을 바꾼다(글·구조는 키트 그대로, 넘침만 막음). */
+.kit-instagram main .mt-3.pt-2.border-t,
+.kit-instagram main p.leading-relaxed > code {
+  overflow-wrap: anywhere;
+}

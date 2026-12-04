@@ -4,12 +4,15 @@
  *
  * 근거(원본 주석 그대로): 2026-10-01 각 공급사 모델 목록 API(OpenAI /v1/models, Anthropic /v1/models, Gemini models.list)로
  * 아래 ID가 실제로 존재하는지 확인했다. 모델을 추가할 때도 같은 방식으로 먼저 확인할 것(모델 ID 추측 금지).
+ * 2026-12-05 추가: gpt-6.2-astra·gpt-6.2-sol — OpenAI 공식 문서 developers.openai.com/api/docs/models(Flagship)와 모델별 페이지에서
+ * 모델 ID·"Latest" 표시·Chat Completions와 Responses 지원을 확인했다(주인님 12-05 지시). 그때 공식 목록에 gpt-6.1-sol·gpt-6-astra는
+ * 보이지 않았지만(gpt-6.1-terra는 있음) 저장된 선택이 깨지지 않게 그대로 둔다.
  * Preview는 표시만 하고 기본값으로 쓰지 않는다. 설명에는 용도만 적고 가격·속도·성능을 단정하지 않는다.
  *
  * 공용화에서 더한 것: rank(공급자 안 출시 최신 = 1). 같은 계열 안 판 번호 기준이다. 목록은 rank 순으로 보이고,
  * 공급자 기본값은 rank가 가장 작은 stable 모델이다(주인님 12-04 "최신 모델순"). 목록을 고치면 확인 날짜도 고친다.
  */
-export const CONTENT_MODELS_VERIFIED_AT = "2026-10-01";
+export const CONTENT_MODELS_VERIFIED_AT = "2026-12-05";
 
 export const CONTENT_PROVIDERS = ["openai", "anthropic", "gemini"] as const;
 export type ContentProvider = (typeof CONTENT_PROVIDERS)[number];
@@ -46,15 +49,17 @@ export type ContentModelOption = {
 
 const OPTIONS: ContentModelOption[] = [
   // OpenAI — GPT-6 계열은 Chat Completions에서 거절되면 Responses API로 다시 보낸다(src/server/ai/content-json.ts).
-  { provider: "openai", value: "gpt-6.1-sol", name: "GPT-6.1 Sol", purpose: "추론형 · 복잡한 주제", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 1 },
-  { provider: "openai", value: "gpt-6-astra", name: "GPT-6 Astra", purpose: "추론형 · 최상위 품질이 필요한 글", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 2 },
-  { provider: "openai", value: "gpt-6-luna", name: "GPT-6 Luna", purpose: "추론형 · 가벼운 작업", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 3 },
-  { provider: "openai", value: "gpt-5.6-sol", name: "GPT-5.6 Sol", purpose: "추론형 · 복잡한 주제", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 4 },
-  { provider: "openai", value: "gpt-5.6-terra", name: "GPT-5.6 Terra", purpose: "추론형 · 일반 장문", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 5 },
-  { provider: "openai", value: "gpt-5.6-luna", name: "GPT-5.6 Luna", purpose: "추론형 · 가벼운 작업", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 6 },
-  { provider: "openai", value: "gpt-4.1", name: "GPT-4.1", purpose: "긴 지시사항을 따르는 블로그 원문", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 7 },
-  { provider: "openai", value: "gpt-4o", name: "GPT-4o", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 8 },
-  { provider: "openai", value: "gpt-4o-mini", name: "GPT-4o mini", purpose: "짧은 글·가벼운 작업", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 9 },
+  { provider: "openai", value: "gpt-6.2-astra", name: "GPT-6.2 Astra", purpose: "추론형 · 최상위 품질이 필요한 글", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 1 },
+  { provider: "openai", value: "gpt-6.2-sol", name: "GPT-6.2 Sol", purpose: "추론형 · 일반 작업", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 2 },
+  { provider: "openai", value: "gpt-6.1-sol", name: "GPT-6.1 Sol", purpose: "추론형 · 복잡한 주제", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 3 },
+  { provider: "openai", value: "gpt-6-astra", name: "GPT-6 Astra", purpose: "추론형 · 최상위 품질이 필요한 글", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 4 },
+  { provider: "openai", value: "gpt-6-luna", name: "GPT-6 Luna", purpose: "추론형 · 가벼운 작업", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 5 },
+  { provider: "openai", value: "gpt-5.6-sol", name: "GPT-5.6 Sol", purpose: "추론형 · 복잡한 주제", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 6 },
+  { provider: "openai", value: "gpt-5.6-terra", name: "GPT-5.6 Terra", purpose: "추론형 · 일반 장문", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 7 },
+  { provider: "openai", value: "gpt-5.6-luna", name: "GPT-5.6 Luna", purpose: "추론형 · 가벼운 작업", category: "reasoning", lifecycle: "stable", endpoint: "chat-completions", rank: 8 },
+  { provider: "openai", value: "gpt-4.1", name: "GPT-4.1", purpose: "긴 지시사항을 따르는 블로그 원문", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 9 },
+  { provider: "openai", value: "gpt-4o", name: "GPT-4o", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 10 },
+  { provider: "openai", value: "gpt-4o-mini", name: "GPT-4o mini", purpose: "짧은 글·가벼운 작업", category: "text", lifecycle: "stable", endpoint: "chat-completions", rank: 11 },
 
   // Anthropic Claude — Haiku 4.5는 모델 목록에 날짜가 붙은 정확한 ID로만 나와서 그 ID를 쓴다.
   { provider: "anthropic", value: "claude-fable-5", name: "Claude Fable 5", purpose: "최상위 품질이 필요한 장문", category: "reasoning", lifecycle: "stable", endpoint: "messages", rank: 1 },
