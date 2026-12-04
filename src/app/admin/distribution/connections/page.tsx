@@ -5,6 +5,7 @@ import { CHANNEL_INFO, CHANNELS, LIVE_GATE_OPEN } from "@/components/distributio
 import { CapabilityTable, Dependencies, ModeTable } from "@/components/distribution-console/states";
 import { StatusNotice } from "@/components/status-notice";
 import { requireDistributionActor } from "@/server/distribution/actor";
+import { readAiPreferences } from "@/server/ai/preferences";
 import { listApiKeyStatus } from "@/server/distribution/api-keys/service";
 import { getServiceRpcClient } from "@/server/distribution/blog/service";
 import { listExtensionTokens } from "@/server/distribution/blog/token-service";
@@ -37,7 +38,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   const denied = await denyUnlessDistributionAdmin();
   if (denied) return denied;
   const deps = { resolveActor: requireDistributionActor, getClient: getServiceRpcClient };
-  const [params, keys, connections, tokens] = await Promise.all([searchParams, listApiKeyStatus(), listConnections(deps), listExtensionTokens(deps)]);
+  const [params, keys, connections, tokens, aiPrefs] = await Promise.all([searchParams, listApiKeyStatus(), listConnections(deps), listExtensionTokens(deps), readAiPreferences()]);
   // 플랫폼 카드 상태는 대시보드와 같은 판정(Design 사양 4-2 끝줄·4-3: 다른 화면으로 넘기지 않고 여기서 바로 보인다)
   const cards = new Map(buildChannelCards(connections, tokens, LIVE_GATE_OPEN).map((card) => [card.channel, card]));
   const notice = keyNotice(params.notice);
@@ -52,8 +53,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       <p>연결 상태와 기능 준비도는 따로 봅니다. 계정이 연결돼도 기능이 검증되기 전에는 게시할 수 없습니다.</p>
       <section aria-labelledby="cn-keys" className="dc-block">
         <h2 id="cn-keys">API 키</h2>
-        <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록합니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
-        <ApiKeyCards result={keys} />
+        <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록하고, 글 생성에 쓸 AI와 모델을 고릅니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
+        <ApiKeyCards result={keys} prefs={aiPrefs} />
       </section>
       {CHANNELS.map((c) => (
         <section key={c} aria-labelledby={`cn-${c}`} className="dc-block dc-card">

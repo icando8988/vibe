@@ -58,7 +58,8 @@ describe("키 카드 마크업", () => {
   it("연결 화면이 키 묶음과 결과 안내를 그린다", () => {
     const page = src("src/app/admin/distribution/connections/page.tsx");
     expect(page).toContain("listApiKeyStatus()");
-    expect(page).toContain("<ApiKeyCards result={keys} />");
+    expect(page).toContain("<ApiKeyCards result={keys} prefs={aiPrefs} />");
+    expect(page).toContain("readAiPreferences()");
     expect(page).toContain("keyNotice(params.notice)");
   });
 });

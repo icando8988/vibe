@@ -13,8 +13,12 @@ const actor = vi.fn<() => Promise<ActorResult>>();
 const readSource = vi.fn<() => Promise<ReadSource | null>>();
 vi.mock("@/server/distribution/actor", () => ({ requireDistributionActor: () => actor() }));
 vi.mock("@/server/distribution/read-session", () => ({ getSessionReadSource: () => readSource() }));
-const serviceRpc = vi.fn<(fn: string, params: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>>();
-const serviceClient = vi.fn<() => { rpc: typeof serviceRpc } | null>();
+type RpcFn = (fn: string, params: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+// 할당량 예약 RPC와 AI 선택 읽기 RPC(2026-12-04 AI 3사)를 함수 이름으로 나눠 센다. 할당량 단언은 quotaRpc만 본다.
+const quotaRpc = vi.fn<RpcFn>();
+const prefRpc = vi.fn<RpcFn>();
+const serviceRpc: RpcFn = (fn, params) => (fn === "distribution_list_ai_preferences" ? prefRpc(fn, params) : quotaRpc(fn, params));
+const serviceClient = vi.fn<() => { rpc: RpcFn } | null>();
 vi.mock("@/server/distribution/blog/service", () => ({ getServiceRpcClient: () => serviceClient() }));
 
 const { generateChannelDraftAction } = await import("@/app/admin/distribution/generation-actions");
@@ -49,7 +53,8 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   actor.mockReset().mockResolvedValue({ ok: true, actorId: ADMIN });
   readSource.mockReset().mockImplementation(async () => approvedSource().src);
-  serviceRpc.mockReset().mockResolvedValue({ data: { reserved: true, reservation_id: "00000000-0000-4000-8000-0000000000f1" }, error: null });
+  quotaRpc.mockReset().mockResolvedValue({ data: { reserved: true, reservation_id: "00000000-0000-4000-8000-0000000000f1" }, error: null });
+  prefRpc.mockReset().mockResolvedValue({ data: [], error: null });
   serviceClient.mockReset().mockReturnValue({ rpc: serviceRpc });
   fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ body: "모의 초안" }) }, finish_reason: "stop" }] }), { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
@@ -104,7 +109,7 @@ describe("서버 액션 generateOriginalAction", () => {
     setLimits();
     actor.mockResolvedValueOnce({ ok: false, reason });
     expect(await generateOriginalAction(fd({ topic: "여행 원고", confirmGenerate: "on" }))).toEqual({ status: "denied", reason });
-    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(quotaRpc).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -119,7 +124,7 @@ describe("서버 액션 generateOriginalAction", () => {
       status: "ok",
       prefill: { title: "여행 원고", body: "여행 이야기" },
     });
-    expect(serviceRpc).toHaveBeenCalledExactlyOnceWith("distribution_reserve_generation_quota", expect.objectContaining({ p_actor_id: ADMIN, p_channel: "common" }));
+    expect(quotaRpc).toHaveBeenCalledExactlyOnceWith("distribution_reserve_generation_quota", expect.objectContaining({ p_actor_id: ADMIN, p_channel: "common" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(readSource).not.toHaveBeenCalled();
   });
@@ -131,15 +136,15 @@ describe("서버 액션 — 한도 env·service RPC 배선(모의)", () => {
     setLimits();
     const out = await generateChannelDraftAction(okFd());
     expect(out).toMatchObject({ status: "ok", draft: { requiresHumanReview: true } });
-    expect(serviceRpc).toHaveBeenCalledTimes(1);
-    expect(serviceRpc.mock.calls[0]).toEqual([
+    expect(quotaRpc).toHaveBeenCalledTimes(1);
+    expect(quotaRpc.mock.calls[0]).toEqual([
       "distribution_reserve_generation_quota",
       { p_actor_id: ADMIN, p_channel: "threads", p_model: "gpt-4o-mini", p_actor_per_minute: 2, p_actor_per_day: 20, p_global_per_minute: 5, p_global_per_day: 100 },
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     // 예약 인자에 원문·초안 본문·키 없음
-    expect(JSON.stringify(serviceRpc.mock.calls)).not.toMatch(/승인된 원문 본문|모의 초안/);
-    expect(JSON.stringify(serviceRpc.mock.calls)).not.toContain(KEY);
+    expect(JSON.stringify(quotaRpc.mock.calls)).not.toMatch(/승인된 원문 본문|모의 초안/);
+    expect(JSON.stringify(quotaRpc.mock.calls)).not.toContain(KEY);
   });
   it("한도 env 누락·형식 오류·범위·관계 위반·service 키 없음 → not_configured(rate_limit), 예약·공급자 0", async () => {
     setEnv();
@@ -157,7 +162,7 @@ describe("서버 액션 — 한도 env·service RPC 배선(모의)", () => {
     setLimits();
     serviceClient.mockReturnValue(null);
     expect(await generateChannelDraftAction(okFd())).toEqual({ status: "not_configured", missing: ["rate_limit"] });
-    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(quotaRpc).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("예약 거절 → quota_exceeded(retryAfter). 예약 RPC 오류·유실·형식 불명 → quota_exceeded(null). 공급자 0", async () => {
@@ -172,7 +177,7 @@ describe("서버 액션 — 한도 env·service RPC 배선(모의)", () => {
       [async () => ({ data: "true", error: null }), null],
     ];
     for (const [impl, retry] of cases) {
-      serviceRpc.mockImplementationOnce(impl);
+      quotaRpc.mockImplementationOnce(impl);
       expect(await generateChannelDraftAction(okFd())).toEqual({ status: "quota_exceeded", retryAfterSeconds: retry });
     }
     expect(fetchMock).not.toHaveBeenCalled();
@@ -181,7 +186,7 @@ describe("서버 액션 — 한도 env·service RPC 배선(모의)", () => {
     setEnv();
     setLimits();
     expect(await generateChannelDraftAction(fd({ contentId: CID, channel: "blog", expectedContentVersionId: "00000000-0000-4000-8000-0000000000d9", confirmGenerate: "on" }))).toEqual({ status: "source_not_ready", reason: "stale" });
-    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(quotaRpc).not.toHaveBeenCalled();
   });
   it("공급자 timeout이어도 예약은 이미 1건 기록됨(다시 누르면 다시 예약을 거친다)", async () => {
     setEnv();
@@ -190,7 +195,7 @@ describe("서버 액션 — 한도 env·service RPC 배선(모의)", () => {
     const hang = (_u: string, init: RequestInit) => new Promise<Response>((_r, rej) => init.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
     const out = await generateChannelDraft({ ...deps, http: { fetch: hang, timeoutMs: 20 } }, okFd());
     expect(out).toEqual({ status: "provider_error", code: "timeout", httpStatus: null });
-    expect(serviceRpc).toHaveBeenCalledTimes(1);
+    expect(quotaRpc).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -212,6 +217,40 @@ describe("런타임 배선(한도를 주입한 모의 활성 경로 — 실제 �
     const quota = vi.fn(async () => ({ ok: true as const }));
     const out = await generateChannelDraft(createGenerationRuntimeDeps({ acquireQuota: quota }), fd({ contentId: CID, channel: "blog", expectedContentVersionId: "00000000-0000-4000-8000-0000000000d9", confirmGenerate: "on" }));
     expect(out).toEqual({ status: "source_not_ready", reason: "stale" });
+    expect(quota).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("AI 3사: 저장된 선택(Anthropic·모델)이면 Anthropic 주소·x-api-key로 1회, 선택 읽기에는 관리자 번호만", async () => {
+    setEnv();
+    vi.stubEnv("DISTRIBUTION_ANTHROPIC_API_KEY", KEY);
+    prefRpc.mockResolvedValue({ data: [{ pref_key: "content_provider", pref_value: "anthropic" }, { pref_key: "model_anthropic", pref_value: "claude-sonnet-5" }], error: null });
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ body: "모의 초안" }) }], stop_reason: "end_turn" }), { status: 200 }));
+    const quota = vi.fn(async () => ({ ok: true as const }));
+    const out = await generateChannelDraft(createGenerationRuntimeDeps({ acquireQuota: quota }), okFd());
+    expect(out).toMatchObject({ status: "ok", draft: { provider: "anthropic", model: "claude-sonnet-5", body: "모의 초안" } });
+    expect(quota).toHaveBeenCalledExactlyOnceWith({ actorId: ADMIN, channel: "threads", model: "claude-sonnet-5" });
+    expect(prefRpc).toHaveBeenCalledExactlyOnceWith("distribution_list_ai_preferences", { p_actor_id: ADMIN });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.anthropic.com/v1/messages");
+    expect((init.headers as Record<string, string>)["x-api-key"]).toBe(KEY);
+    expect(JSON.stringify(out)).not.toContain(KEY);
+  });
+  it("AI 3사: 요청 선택(Gemini)이 저장된 선택보다 앞서고, Gemini 키가 없으면 not_configured(api_key)·공급자 0", async () => {
+    setEnv();
+    const quota = vi.fn(async () => ({ ok: true as const }));
+    const form = fd({ contentId: CID, channel: "threads", expectedContentVersionId: VID, confirmGenerate: "on", provider: "gemini" });
+    expect(await generateChannelDraft(createGenerationRuntimeDeps({ acquireQuota: quota }), form)).toEqual({ status: "not_configured", missing: ["api_key"] });
+    expect(quota).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("AI 3사: 목록에 없는 공급자·다른 공급자 모델은 not_configured(model)·공급자 0", async () => {
+    setEnv();
+    const quota = vi.fn(async () => ({ ok: true as const }));
+    const base = { contentId: CID, channel: "threads", expectedContentVersionId: VID, confirmGenerate: "on" };
+    const extras: Array<Record<string, string>> = [{ provider: "mistral" }, { provider: "openai", model: "claude-sonnet-5" }, { model: "gpt-4o; drop" }];
+    for (const extra of extras) {
+      expect(await generateChannelDraft(createGenerationRuntimeDeps({ acquireQuota: quota }), fd({ ...base, ...extra }))).toEqual({ status: "not_configured", missing: ["model"] });
+    }
     expect(quota).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });

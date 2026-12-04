@@ -8,6 +8,7 @@
  *   - 키트(BUYLIFE) 생성 코드·프롬프트는 가져오지 않았다(권리 결정 미결 — 클린룸 구현). 공급자 종류만 키트와 같다.
  */
 import type { ActorResult } from "../actor-core";
+import { CONTENT_PROVIDERS } from "@/kits/shared/ai/content-models";
 
 type DistributionDenyReason = Extract<ActorResult, { ok: false }>["reason"];
 import type { FieldError } from "../validation";
@@ -16,7 +17,7 @@ export const GENERATION_CHANNELS = ["blog", "threads", "instagram"] as const;
 export type GenerationChannel = (typeof GENERATION_CHANNELS)[number];
 
 /** 생성 공급자. 키트들이 공통으로 지원하는 OpenAI chat completions 하나만 연결한다. */
-export const GENERATION_PROVIDERS = ["openai"] as const;
+export const GENERATION_PROVIDERS = CONTENT_PROVIDERS;
 export type GenerationProvider = (typeof GENERATION_PROVIDERS)[number];
 
 /** 프롬프트·출력 규칙 버전(결과에 기록 — 다른 규칙으로 만든 제안을 구분). */

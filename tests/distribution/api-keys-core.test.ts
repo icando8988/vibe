@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { parseKeyring } from "@/server/distribution/connections/crypto";
@@ -61,6 +62,16 @@ describe("상태 목록", () => {
       ["threads_app_secret", "missing"],
       ["instagram_app_id", "missing"],
       ["instagram_app_secret", "missing"],
+      ["gemini_api_key", "missing"],
+      ["perplexity_api_key", "missing"],
+      ["anthropic_api_key", "missing"],
+      ["apify_api_key", "missing"],
+      ["youtube_api_key", "missing"],
+      ["pixabay_api_key", "missing"],
+      ["pexels_api_key", "missing"],
+      ["cronjob_org_api_key", "missing"],
+      ["facebook_app_id", "missing"],
+      ["facebook_app_secret", "missing"],
     ]);
     const json = JSON.stringify(out);
     expect(json).not.toContain("섞여 온 값");
@@ -141,7 +152,16 @@ describe("서버 환경값 덮기", () => {
     expect(await effectiveEnv(deps({ env: base, rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "x" } }) }))).toBe(base);
   });
 
-  it("provider 목록은 계약서 5개", () => {
-    expect([...API_KEY_PROVIDERS]).toEqual(["openai_api_key", "threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret"]);
+  it("provider 목록은 계약서 5개 + 자동화 키트 10개(20261204120001과 같은 순서·같은 이름)", () => {
+    expect([...API_KEY_PROVIDERS]).toEqual([
+      "openai_api_key", "threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret",
+      "gemini_api_key", "perplexity_api_key", "anthropic_api_key", "apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key", "cronjob_org_api_key", "facebook_app_id", "facebook_app_secret",
+    ]);
+  });
+
+  it("DB 제약의 provider 목록과 코드 목록이 같다", () => {
+    const sql = readFileSync("supabase/migrations/20261204120001_kit_operator_api_key_providers.sql", "utf8");
+    const inList = [...sql.slice(sql.indexOf("check (provider in")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect(inList).toEqual([...API_KEY_PROVIDERS]);
   });
 });

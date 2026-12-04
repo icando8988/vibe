@@ -1,0 +1,16 @@
+/*
+ * 자동화 키트 세 개(쓰레드·인스타·블로그) 화면 전용 Tailwind v4 — 공용 통합(Claude-master 결정 msg_7e2a2d51ada0 A).
+ * - 기본 초기화(preflight)는 넣지 않는다: 사이트 공통 글자·여백 규칙을 바꾸지 않기 위해.
+ * - 레이어 없이 불러온다: 사이트 CSS(design.css)가 레이어 밖이라, 레이어 안 유틸리티는 사이트의 태그 규칙에 밀려 키트 화면이 원본과 달라진다.
+ * - 클래스를 찾는 범위는 키트 폴더와 자동화 화면으로만 한정한다(source(none) + @source). 사이트의 다른 파일은 보지 않는다.
+ * 키트별 색·글꼴(globals.css의 :root·body 규칙)은 이 파일에 넣지 않는다 — 각 갈래가 자기 감싸개 클래스 안으로 범위를 좁혀 둔다.
+ */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+
+@source "./";
+@source "../../../kits";
+@source "../../../components/kit-threads";
+@source "../../../components/kit-instagram";
+@source "../../../components/kit-blog";
+@source "../../../server/kit-instagram";

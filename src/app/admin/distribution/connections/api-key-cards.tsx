@@ -2,7 +2,9 @@ import { StatusNotice } from "@/components/status-notice";
 import type { ApiKeyListResult, ApiKeyStatusDto } from "@/server/distribution/api-keys/core";
 import styles from "../overview.module.css";
 import { deleteApiKeyAction, saveApiKeyAction } from "./api-key-actions";
-import { deleteWarning, keyAnchor, keyStateFact } from "./api-key-model";
+import { AiModelForms, AiProviderChoice } from "./ai-model-forms";
+import { KEY_ISSUE_URL, contentProviderOfKey, deleteWarning, keyAnchor, keyStateFact } from "./api-key-model";
+import type { AiPrefReadResult } from "@/server/ai/preferences-core";
 import { formatKst } from "./blog-extension/format";
 
 const MARK = { value: "●", waiting: "○", error: "!", none: "–" } as const;
@@ -13,7 +15,7 @@ const MARK = { value: "●", waiting: "○", error: "!", none: "–" } as const;
  * - 등록·교체·삭제 양식은 카드 안 details로 펼친다(새 창·브라우저 확인 창 없음). 닫으면 취소.
  * - 저장소 준비 전(storage not_ready)이면 양식을 그리지 않고 안내만 둔다.
  */
-export function ApiKeyCards({ result }: { result: ApiKeyListResult }) {
+export function ApiKeyCards({ result, prefs }: { result: ApiKeyListResult; prefs: AiPrefReadResult }) {
   if (result.status !== "ok") {
     return (
       <StatusNotice tone="error" title="API 키 상태를 불러오지 못했습니다">
@@ -29,16 +31,19 @@ export function ApiKeyCards({ result }: { result: ApiKeyListResult }) {
           <p>서버의 암호화 설정이 준비되지 않아 지금은 키를 등록할 수 없습니다. 상태만 보여 드립니다.</p>
         </StatusNotice>
       )}
+      <AiProviderChoice prefs={prefs} keys={result.keys} />
       <div className={styles.cards}>
         {result.keys.map((key) => (
-          <KeyCard key={key.provider} item={key} writable={writable} />
+          <KeyCard key={key.provider} item={key} writable={writable} prefs={prefs} />
         ))}
       </div>
     </>
   );
 }
 
-function KeyCard({ item, writable }: { item: ApiKeyStatusDto; writable: boolean }) {
+function KeyCard({ item, writable, prefs }: { item: ApiKeyStatusDto; writable: boolean; prefs: AiPrefReadResult }) {
+  const aiProvider = contentProviderOfKey(item.provider);
+  const issueUrl = KEY_ISSUE_URL[item.provider];
   const id = keyAnchor(item.provider);
   const keyName = ` — ${item.label}`;
   const fact = keyStateFact(item.state);
@@ -62,7 +67,16 @@ function KeyCard({ item, writable }: { item: ApiKeyStatusDto; writable: boolean 
             <dd>{formatKst(item.updatedAt) ?? "기록 없음"}</dd>
           </>
         ) : null}
+        {issueUrl ? (
+          <>
+            <dt>키 발급</dt>
+            <dd>
+              <a href={issueUrl} rel="noopener noreferrer">공식 발급 화면<span className="ds-visually-hidden">{` — ${item.label}`}</span></a>
+            </dd>
+          </>
+        ) : null}
       </dl>
+      {aiProvider ? <AiModelForms provider={aiProvider} prefs={prefs} label={item.label} /> : null}
       {/* Design K1(DESIGN-DIST-DASHBOARD-R2-KEYS-CHECK): 단추가 카드마다 반복되므로 낭독에 키 이름을 붙인다(한 덩어리 문자열, 화면 글자는 그대로). */}
       {writable ? (
         <div className="ds-actions">
