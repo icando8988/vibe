@@ -503,3 +503,78 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 @media (max-width: 300px) { .ds-train-stale { padding: .5rem .5rem; border-left-width: 3px; } }
 @media (max-width: 195px) { .ds-train { padding: .8rem .6rem; } .ds-train-stale { padding: .5rem 0 .5rem .5rem; font-size: .78rem; } .ds-train-stale time { white-space: normal; } .ds-train-grid div { display: block; } .ds-train-grid dd { text-align: left; font-size: .8rem; } } /* 200% 확대: 이름 아래 값(한 줄에 둘 자리가 없음), 지연 안내 날짜는 띄어쓰기에서만 줄바꿈 */
 @media (forced-colors: active) { .ds-train-bar span { background: CanvasText; } } /* 고대비: 채운 막대가 바탕색으로 지워지지 않게 */
+/* 묶음 C 가입 열기(Design, Claude-master msg_223727e192db): 12-03 R 고정본에서 가입·처리방침·약관 화면에 쓰는 규칙만 옮김. 훈련 카드·HOME-03·05 규칙은 별도 묶음. */
+/* 가입·정책 공개 꼬리말 링크 줄(Design F-1): 이용약관은 보통 굵기, 개인정보 처리방침은 strong으로 굵게 보이게 한다. 다른 꼬리말 링크는 700 그대로. */
+.ds-footer .ds-policy-links a { font-weight: 400; }
+/* 처리방침·약관·가입 동의 칸 내부 시안(Front task_1cc7e7832306). Design 동의 칸 A안 기준(칸 20px, 칸과 글 사이 10px, 줄 44px 이상, 필수는 글 앞, 보기 링크는 오른쪽 한 줄)과 POLICY-PAGES-PROTO §4 */
+.ds-draft-banner { margin: 0 0 1.4rem; padding: 1rem 1.2rem; border: 3px solid var(--ds-orange-ink); border-radius: 12px; background: var(--ds-orange-soft); color: var(--ds-ink); }
+.ds-draft-banner-title { display: block; font-size: 1.15rem; font-weight: 800; color: var(--ds-orange-ink); }
+.ds-main .ds-draft-banner p { margin: .35rem 0 0; }
+.ds-temp-tag { font-size: .85em; font-weight: 700; color: var(--ds-orange-ink); white-space: nowrap; }
+.ds-policy-meta { font-size: .9rem; color: var(--ds-muted); }
+.ds-policy-toc { border: 1px solid var(--ds-line); border-radius: 12px; padding: .9rem 1.1rem; margin-block: 1.4rem; }
+.ds-policy-toc h2 { font-size: 1rem; margin: 0 0 .4rem; }
+.app-prose .ds-policy-toc ol { margin: 0; padding-left: 1.4rem; display: grid; gap: .1rem; }
+.app-prose .ds-policy-toc li { margin: 0; }
+.ds-policy-toc a { display: inline-flex; min-height: 44px; align-items: center; }
+.ds-policy h2 { font-size: clamp(1.15rem, 2.4vw, 1.4rem); margin: 2rem 0 .6rem; scroll-margin-top: 1rem; }
+.app-prose .ds-policy-items { display: grid; gap: .6rem; margin: .8rem 0; padding: 0; list-style: none; }
+.app-prose .ds-policy-items li { margin: 0; border: 1px solid var(--ds-line); border-radius: 10px; padding: .7rem .9rem; }
+.ds-policy-items dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem .8rem; margin: 0; }
+.ds-policy-items dt { font-weight: 700; color: var(--ds-muted); }
+.ds-policy-items dd { margin: 0; min-width: 0; }
+/* 정책 표(dl)는 480px 이하에서 한 칸으로 쌓는다. 두 칸이면 제목 칸 폭을 가장 긴 제목("옮기는 때와 방법")이 정해서,
+   361~480px에서 값 칸이 123~254px로 좁고 긴 칸이 최대 11줄이 된다(쌓으면 276~395px, 4~5줄). 처음에는 320px "데이터베이|스" 끊김 때문에 360px로 넣었다. */
+@media (max-width: 480px) { .ds-policy-items dl { grid-template-columns: minmax(0, 1fr); } }
+.ds-consent { border: 1px solid var(--ds-line); border-radius: 12px; padding: .9rem 1rem; margin: .2rem 0 1rem; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-consent legend { font-weight: 700; font-size: .92rem; padding: 0 .3rem; }
+/* 가입 동의 안내 줄: 경고 색 상자는 오류처럼 보여 보통 안내 글로(Design msg_1f98d30a7c2c, Master msg_264d881a2e7d) */
+.ds-consent-note { margin: 0 0 .4rem; font-size: .82rem; line-height: 1.5; color: var(--ds-muted); }
+.ds-consent-item { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ds-consent-item + .ds-consent-item { border-top: 1px solid var(--ds-line); }
+.ds-consent-item input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ds-blue); }
+.ds-consent-item label { flex: 1; min-width: 0; padding-block: .5rem; font-size: .9rem; line-height: 1.45; cursor: pointer; }
+.ds-consent-req { margin-right: .2rem; font-size: .8rem; font-weight: 700; color: var(--ds-blue-dark); white-space: nowrap; }
+.ds-consent-view { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; white-space: nowrap; }
+@media (max-width: 300px) {
+  .ds-draft-banner { padding: .8rem .5rem; border-width: 2px; } /* 160px에서 띠 글 칸이 '초안입니다.'보다 좁아 마침표가 떨어졌다(Design 묶음 C 권고 1, Master msg_34a61ed2cb86) */
+  .ds-policy-toc { padding: .7rem .6rem; }
+  .ds-policy-items dl { grid-template-columns: minmax(0, 1fr); }
+  /* 180 막대 있음(글 폭 165px): 요청 센터 주소 조각 "datarequest."이 값 칸보다 넓어 최대 11px 넘쳤다. 낱말 안은 끊지 않고 옆 여백을 줄인다. */
+  .app-prose .ds-policy-items li { padding-inline: .4rem; }
+  .ds-consent { padding: .6rem .5rem; }
+}
+@media (max-width: 400px) { /* 320 실측: 보기 링크가 같은 줄에 있으면 '동의합니|다'처럼 끊긴다. 운영 a5ac2eab 가입 화면은 344~352px에서도 끊겨 340→400px(360안은 362~364px에서 다시 끊김)(Design 묶음 C 실측) */
+  .ds-consent-item { flex-wrap: wrap; row-gap: 0; }
+  .ds-consent-item label { flex-basis: calc(100% - 30px); }
+  /* 좁은 확대 화면(D-R1): 보기 링크가 자기 줄에서 들여쓰기 30px + 줄바꿈 금지라 칸 밖으로 나갔다.
+     링크 폭을 칸 안으로 묶고, 빈칸("처리방침 보기")에서만 줄을 바꾼다. 낱말 단위라 "보"와 "기"는 갈라지지 않는다. */
+  .ds-consent-view { margin-left: 30px; max-width: calc(100% - 30px); white-space: normal; word-break: keep-all; overflow-wrap: normal; }
+}
+@media (max-width: 240px) {
+  /* 좁은 확대 화면(D-R2): 체크 상자 옆에 글을 두면 글 칸이 70px 안팎이라 "이상입니|다"처럼 낱말 안에서 끊긴다.
+     체크 상자를 위 줄에 두고 글과 보기 링크를 칸 전체 폭으로 아래에 쌓는다. 순서(체크 상자, 글, 보기 링크)와 label 연결은 그대로다. */
+  .ds-consent { padding: .5rem .3rem; }
+  .ds-consent-item { flex-wrap: wrap; align-items: flex-start; gap: 0; padding-top: .5rem; }
+  .ds-consent-item label { flex-basis: 100%; padding-block: .25rem .5rem; }
+  .ds-consent-view { margin-left: 0; max-width: 100%; }
+}
+@media (forced-colors: active) { .ds-draft-banner { border-color: CanvasText; } }
+/* DESIGN-AUTH-NARROW: 로그인·가입 화면. 낱말 단위 줄바꿈(공개 화면 keepAll과 같은 기준), 눈 버튼 없는 칸의 오른쪽 빈 여백 제거,
+   300px 이하(360·390 화면 200% 확대)에서 바깥 여백·장식 아이콘을 덜어 입력 글자 칸을 넓힌다. */
+.ds-main.ds-auth { word-break: keep-all; overflow-wrap: anywhere; }
+.ds-auth-box:not(:has(.ds-auth-eye)) input { padding-right: .9rem; }
+@media (max-width: 300px) {
+  .ds-auth-wrap { width: 100%; padding-block: 0; }
+  .ds-auth-split { border-radius: 0; box-shadow: none; }
+  .ds-auth-panel { padding: 1.2rem .8rem; }
+  .ds-auth-photo { min-height: 10rem; padding: 1rem .8rem; }
+  .ds-auth-quote { font-size: 1.1rem; }
+  .ds-main .ds-auth-head h1 { font-size: 1.45rem; }
+  .ds-auth-tabs { padding: .2rem; }
+  .ds-auth-tab { font-size: .9rem; }
+  .ds-auth-box > svg { display: none; }
+  .ds-auth-box input { padding-left: .8rem; }
+  .ds-auth-box:has(.ds-auth-eye) input { padding-right: 2.9rem; }
+  .ds-auth-panel .ds-notice { padding: 1rem .9rem; }
+}

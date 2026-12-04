@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth/email-login";
 import { safeReturnTo } from "@/lib/domain/input";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasRequiredSignupConsents, signupConsentMetadata } from "./signup-consent-guard";
 
 // 비밀번호·이메일 원문은 URL·로그에 남기지 않는다. 결과는 허용 목록 notice 코드로만 전달한다.
 
@@ -66,6 +67,8 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
   if (!email) redirect(loginUrl("invalid_email", returnTo, "signup"));
   if (!password) redirect(loginUrl("invalid_password", returnTo, "signup"));
   if (formData.get("passwordConfirm") !== password) redirect(loginUrl("password_mismatch", returnTo, "signup"));
+  // 필수 동의 세 칸이 모두 체크된 값으로 왔을 때만 가입 요청을 보낸다. 빠짐·다른 값·중복은 signUp 없이 되돌린다.
+  if (!hasRequiredSignupConsents(formData)) redirect(loginUrl("consent_required", returnTo, "signup"));
 
   const supabase = await createSupabaseServerClient();
   const origin = await siteOrigin();
@@ -74,7 +77,8 @@ export async function signUpWithPassword(formData: FormData): Promise<void> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: buildEmailRedirect(origin, returnTo) },
+    // 양식 값이 아니라 정해진 동의 표시와 문서 판만 싣는다(DB 생성 순간 기록과 가입 직전 훅 검사 대상, BE-SIGNUP-CONSENT-RECORD).
+    options: { emailRedirectTo: buildEmailRedirect(origin, returnTo), data: signupConsentMetadata() },
   });
   if (error) {
     if (error.code === "weak_password") redirect(loginUrl("invalid_password", returnTo, "signup"));

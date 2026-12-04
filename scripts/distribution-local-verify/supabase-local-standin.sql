@@ -7,7 +7,8 @@
 --   * service_role         : nologin noinherit bypassrls (서버 키 역할)
 --   * supa_owner           : migration 실행·객체 소유 역할. Supabase의 `postgres`처럼 **superuser가 아님**
 --                            (superuser는 권한 검사를 건너뛰어 ACL 결함을 가리므로 일부러 비superuser로 둔다).
---   * auth 스키마, auth.users(id, created_at만), auth.uid() = GUC request.jwt.claim.sub
+--   * auth 스키마, auth.users(id, email_confirmed_at, raw_user_meta_data, created_at), auth.uid() = GUC request.jwt.claim.sub
+--   * supabase_auth_admin  : nologin noinherit (가입 직전 훅 함수 실행 역할, 묶음 C 20261204160100)
 --   * public 스키마 기본 권한: supa_owner가 만든 테이블·시퀀스·함수에 anon/authenticated/service_role ALL
 --     (Supabase의 위험한 기본값을 재현 — migration의 REVOKE가 실제로 필요한지 확인하기 위함)
 --
@@ -22,6 +23,8 @@ create role anon nologin noinherit;
 create role authenticated nologin noinherit;
 create role service_role nologin noinherit bypassrls;
 create role supa_owner nologin noinherit;
+-- 가입 직전 훅 함수 권한(20261204160100)이 이 역할에 grant한다.
+create role supabase_auth_admin nologin noinherit;
 
 -- migration이 create schema private를 하므로 DB CREATE, public 객체 생성을 위해 스키마 소유.
 grant create on database postgres to supa_owner;
@@ -30,6 +33,9 @@ alter schema public owner to supa_owner;
 create schema auth;
 create table auth.users (
   id uuid primary key,
+  -- 메일 인증 시각·가입 메타데이터: 회원 자동 활성(20261204160000)·동의 기록(20261204160100) 트리거가 읽는다.
+  email_confirmed_at timestamptz,
+  raw_user_meta_data jsonb,
   created_at timestamptz not null default now()
 );
 
