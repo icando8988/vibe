@@ -13,7 +13,7 @@
 import type { ActorResult } from "../actor-core";
 import { getContentDetail, type ReadSource } from "../read";
 import { isUuid, type FieldError } from "../validation";
-import type { GenerationConfigResult } from "./config";
+import type { GenerationChoice, GenerationConfigResult } from "./config";
 import { requestChatJson, type GenerationHttpDeps } from "./openai-chat";
 import { parseGeneratedOutput } from "./output";
 import { buildMessages, CHANNEL_LIMITS } from "./prompts";
@@ -24,7 +24,7 @@ export type GenerateDraftDeps = {
   /** 세션(RLS) 읽기. 설정 확인을 통과한 뒤에만 부른다 */
   getReadSource: () => ReadSource | null | Promise<ReadSource | null>;
   /** 등록 키를 덮는 경우 비동기(관리자 확인·입력 검사 뒤에만 불린다). */
-  getConfig: () => GenerationConfigResult | Promise<GenerationConfigResult>;
+  getConfig: (actorId: string, choice: GenerationChoice) => GenerationConfigResult | Promise<GenerationConfigResult>;
   /** 실제 fetch 등록은 이 작업 범위 밖 — null이면 not_configured("http") */
   http: GenerationHttpDeps | null;
   /** 사용량 한도. null이면 not_configured("rate_limit") — 한도 없이 유료 호출을 켜지 않는다 */
@@ -33,6 +33,13 @@ export type GenerateDraftDeps = {
 };
 
 type Form = { get(name: string): unknown };
+
+/** 요청에 담긴 공급자·모델(선택). 빈 값이면 저장된 선택 → 기본. 값 검사는 loadGenerationConfig가 공용 목록으로 한다. */
+export function readChoice(form: Form): GenerationChoice {
+  const provider = form.get("provider");
+  const model = form.get("model");
+  return { provider: typeof provider === "string" && provider ? provider : undefined, model: typeof model === "string" && model ? model : undefined };
+}
 
 /** 원문 길이 상한(생성 입력). 리비전 body 상한보다 작게 — 과금·지연 상한. */
 export const GENERATION_SOURCE_MAX = 30_000;
@@ -60,7 +67,7 @@ export async function generateChannelDraft(deps: GenerateDraftDeps, form: Form):
   const ch = channel as GenerationChannel;
 
   // 3) 설정
-  const cfg = await deps.getConfig();
+  const cfg = await deps.getConfig(actor.actorId, readChoice(form));
   const missing = cfg.status === "ok" ? [] : [...cfg.missing];
   if (!deps.http) missing.push("http");
   if (!deps.acquireQuota) missing.push("rate_limit");
@@ -96,6 +103,7 @@ export async function generateChannelDraft(deps: GenerateDraftDeps, form: Form):
   }
   if (!quota.ok) return { status: "quota_exceeded", retryAfterSeconds: quota.retryAfterSeconds };
   const chat = await requestChatJson(http, {
+    provider: cfg.config.provider,
     apiKey: cfg.config.apiKey,
     model: cfg.config.model,
     messages: buildMessages(ch, { title: current.title, body: current.body }),

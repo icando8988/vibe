@@ -1,0 +1,831 @@
+{
+  "calls": {
+    "setEntry1": {
+      "data": {
+        "seq": 1,
+        "changed": true,
+        "pendingId": "fba3ce7b-dc93-493d-81e6-5addfd41b3f4"
+      },
+      "error": null
+    },
+    "setEntry2": {
+      "data": {
+        "seq": 2,
+        "changed": true,
+        "pendingId": "5f605963-3c56-4e6e-a774-541e5c85ec94"
+      },
+      "error": null
+    },
+    "setEntry3": {
+      "data": {
+        "seq": 3,
+        "changed": true,
+        "pendingId": "14269c54-6c8b-4947-97ab-e07558854389"
+      },
+      "error": null
+    },
+    "setEntrySame": {
+      "data": {
+        "seq": 3,
+        "changed": false
+      },
+      "error": null
+    },
+    "approve": {
+      "data": {
+        "changed": true,
+        "snapshotId": "14269c54-6c8b-4947-97ab-e07558854389"
+      },
+      "error": null
+    },
+    "startDate": {
+      "data": {
+        "changed": true,
+        "version": 2,
+        "pendingId": "a96deb6f-0a73-44fa-9997-fcf3d2e2be92"
+      },
+      "error": null
+    },
+    "clear": {
+      "data": {
+        "seq": 4,
+        "changed": true,
+        "pendingId": "485c0f67-ada6-49ea-b3e2-72f39eebe1f0"
+      },
+      "error": null
+    },
+    "reject": {
+      "data": {
+        "changed": true,
+        "snapshotId": "485c0f67-ada6-49ea-b3e2-72f39eebe1f0"
+      },
+      "error": null
+    },
+    "republish": {
+      "data": {
+        "changed": true,
+        "pendingId": "c1804613-b25a-4d82-900a-77a66f2aad1a"
+      },
+      "error": null
+    },
+    "withdraw": {
+      "data": {
+        "changed": true,
+        "snapshotId": "14269c54-6c8b-4947-97ab-e07558854389",
+        "voidedPendingId": "c1804613-b25a-4d82-900a-77a66f2aad1a"
+      },
+      "error": null
+    },
+    "republishAfterWithdraw": {
+      "data": {
+        "changed": true,
+        "pendingId": "5257121f-b555-44cd-be34-3d2fbd39aeb0"
+      },
+      "error": null
+    }
+  },
+  "errors": {
+    "NO_ENTRIES": {
+      "code": "55000",
+      "message": "NO_ENTRIES"
+    },
+    "ENTRY_CHANGED": {
+      "code": "40001",
+      "message": "ENTRY_CHANGED"
+    },
+    "FUTURE_DATE": {
+      "code": "22023",
+      "message": "FUTURE_DATE"
+    },
+    "DIGEST_MISMATCH": {
+      "code": "40001",
+      "message": "DIGEST_MISMATCH"
+    },
+    "NOT_PENDING": {
+      "code": "55000",
+      "message": "NOT_PENDING"
+    },
+    "REASON_REQUIRED": {
+      "code": "22023",
+      "message": "REASON_REQUIRED"
+    },
+    "VERSION_CONFLICT": {
+      "code": "40001",
+      "message": "VERSION_CONFLICT"
+    }
+  },
+  "publicEmpty": null,
+  "overviewBoth": {
+    "today": "2026-12-02",
+    "events": [
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "entry_clear",
+        "detail": {
+          "date": "2026-12-01",
+          "from": {
+            "kind": "rest",
+            "meters": null
+          }
+        },
+        "reason": "합성 지우기"
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "start_date",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "start_date_set",
+        "detail": {
+          "to": "2026-11-30",
+          "from": "TBD"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.668Z",
+        "byMe": true,
+        "type": "snapshot_approved",
+        "detail": {
+          "total_meters": 50845
+        },
+        "reason": "합성 승인"
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 12345
+          },
+          "date": "2026-12-02",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 2,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "rest",
+            "meters": null
+          },
+          "date": "2026-12-01",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 1,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 38500
+          },
+          "date": "2026-11-30",
+          "from": null
+        },
+        "reason": null
+      }
+    ],
+    "entries": [
+      {
+        "seq": 3,
+        "date": "2026-12-02",
+        "kind": "distance",
+        "action": "set",
+        "meters": 12345
+      },
+      {
+        "seq": 4,
+        "date": "2026-12-01",
+        "kind": null,
+        "action": "clear",
+        "meters": null
+      },
+      {
+        "seq": 1,
+        "date": "2026-11-30",
+        "kind": "distance",
+        "action": "set",
+        "meters": 38500
+      }
+    ],
+    "pending": {
+      "id": "485c0f67-ada6-49ea-b3e2-72f39eebe1f0",
+      "digest": "6f2a96db024aeba8fd455555c9216574b77cc881b367ff2d97d6def0ad33a197",
+      "content": {
+        "today": {
+          "date": "2026-12-02",
+          "kind": "distance",
+          "meters": 12345
+        },
+        "source": "admin_manual",
+        "updatedAt": "2026-12-02T14:44:47.673Z",
+        "totalMeters": 50845,
+        "trainingStartDate": "2026-11-30"
+      },
+      "createdFrom": "manual_entry",
+      "blockedReason": null
+    },
+    "approved": {
+      "id": "14269c54-6c8b-4947-97ab-e07558854389",
+      "content": {
+        "today": {
+          "date": "2026-12-02",
+          "kind": "distance",
+          "meters": 12345
+        },
+        "source": "admin_manual",
+        "updatedAt": "2026-12-02T14:44:47.663Z",
+        "totalMeters": 50845,
+        "trainingStartDate": "TBD"
+      },
+      "approvedAt": "2026-12-02T14:44:47.668Z"
+    },
+    "settings": {
+      "version": 2,
+      "activeSource": "admin_manual",
+      "trainingStartDate": "2026-11-30"
+    }
+  },
+  "publicApproved": {
+    "stale": false,
+    "today": {
+      "date": "2026-12-02",
+      "kind": "distance",
+      "meters": 12345
+    },
+    "source": "admin_manual",
+    "updatedOn": "2026-12-02",
+    "approvedAt": "2026-12-02",
+    "totalMeters": 50845,
+    "trainingStartDate": "TBD"
+  },
+  "overviewAfterWithdraw": {
+    "today": "2026-12-02",
+    "events": [
+      {
+        "at": "2026-12-02T14:44:47.684Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "by": "withdraw",
+          "from": "pending"
+        },
+        "reason": "합성 중단"
+      },
+      {
+        "at": "2026-12-02T14:44:47.684Z",
+        "byMe": true,
+        "type": "snapshot_withdrawn",
+        "detail": {},
+        "reason": "합성 중단"
+      },
+      {
+        "at": "2026-12-02T14:44:47.682Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "republish",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.680Z",
+        "byMe": true,
+        "type": "snapshot_rejected",
+        "detail": {},
+        "reason": "합성 반려"
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "entry_clear",
+        "detail": {
+          "date": "2026-12-01",
+          "from": {
+            "kind": "rest",
+            "meters": null
+          }
+        },
+        "reason": "합성 지우기"
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "start_date",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "start_date_set",
+        "detail": {
+          "to": "2026-11-30",
+          "from": "TBD"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.668Z",
+        "byMe": true,
+        "type": "snapshot_approved",
+        "detail": {
+          "total_meters": 50845
+        },
+        "reason": "합성 승인"
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 12345
+          },
+          "date": "2026-12-02",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 2,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "rest",
+            "meters": null
+          },
+          "date": "2026-12-01",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 1,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 38500
+          },
+          "date": "2026-11-30",
+          "from": null
+        },
+        "reason": null
+      }
+    ],
+    "entries": [
+      {
+        "seq": 3,
+        "date": "2026-12-02",
+        "kind": "distance",
+        "action": "set",
+        "meters": 12345
+      },
+      {
+        "seq": 4,
+        "date": "2026-12-01",
+        "kind": null,
+        "action": "clear",
+        "meters": null
+      },
+      {
+        "seq": 1,
+        "date": "2026-11-30",
+        "kind": "distance",
+        "action": "set",
+        "meters": 38500
+      }
+    ],
+    "pending": null,
+    "approved": null,
+    "settings": {
+      "version": 2,
+      "activeSource": "admin_manual",
+      "trainingStartDate": "2026-11-30"
+    }
+  },
+  "overviewAfterRepublish": {
+    "today": "2026-12-02",
+    "events": [
+      {
+        "at": "2026-12-02T14:44:47.688Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "republish",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.684Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "by": "withdraw",
+          "from": "pending"
+        },
+        "reason": "합성 중단"
+      },
+      {
+        "at": "2026-12-02T14:44:47.684Z",
+        "byMe": true,
+        "type": "snapshot_withdrawn",
+        "detail": {},
+        "reason": "합성 중단"
+      },
+      {
+        "at": "2026-12-02T14:44:47.682Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "republish",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.680Z",
+        "byMe": true,
+        "type": "snapshot_rejected",
+        "detail": {},
+        "reason": "합성 반려"
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 4,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.673Z",
+        "byMe": true,
+        "type": "entry_clear",
+        "detail": {
+          "date": "2026-12-01",
+          "from": {
+            "kind": "rest",
+            "meters": null
+          }
+        },
+        "reason": "합성 지우기"
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "start_date",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.670Z",
+        "byMe": true,
+        "type": "start_date_set",
+        "detail": {
+          "to": "2026-11-30",
+          "from": "TBD"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.668Z",
+        "byMe": true,
+        "type": "snapshot_approved",
+        "detail": {
+          "total_meters": 50845
+        },
+        "reason": "합성 승인"
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 3,
+          "created_from": "manual_entry",
+          "total_meters": 50845
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.663Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 12345
+          },
+          "date": "2026-12-02",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 2,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "snapshot_superseded",
+        "detail": {
+          "from": "pending"
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.659Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "rest",
+            "meters": null
+          },
+          "date": "2026-12-01",
+          "from": null
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "snapshot_created",
+        "detail": {
+          "entry_seq": 1,
+          "created_from": "manual_entry",
+          "total_meters": 38500
+        },
+        "reason": null
+      },
+      {
+        "at": "2026-12-02T14:44:47.651Z",
+        "byMe": true,
+        "type": "entry_set",
+        "detail": {
+          "to": {
+            "kind": "distance",
+            "meters": 38500
+          },
+          "date": "2026-11-30",
+          "from": null
+        },
+        "reason": null
+      }
+    ],
+    "entries": [
+      {
+        "seq": 3,
+        "date": "2026-12-02",
+        "kind": "distance",
+        "action": "set",
+        "meters": 12345
+      },
+      {
+        "seq": 4,
+        "date": "2026-12-01",
+        "kind": null,
+        "action": "clear",
+        "meters": null
+      },
+      {
+        "seq": 1,
+        "date": "2026-11-30",
+        "kind": "distance",
+        "action": "set",
+        "meters": 38500
+      }
+    ],
+    "pending": {
+      "id": "5257121f-b555-44cd-be34-3d2fbd39aeb0",
+      "digest": "6f2a96db024aeba8fd455555c9216574b77cc881b367ff2d97d6def0ad33a197",
+      "content": {
+        "today": {
+          "date": "2026-12-02",
+          "kind": "distance",
+          "meters": 12345
+        },
+        "source": "admin_manual",
+        "updatedAt": "2026-12-02T14:44:47.673Z",
+        "totalMeters": 50845,
+        "trainingStartDate": "2026-11-30"
+      },
+      "createdFrom": "republish",
+      "blockedReason": null
+    },
+    "approved": null,
+    "settings": {
+      "version": 2,
+      "activeSource": "admin_manual",
+      "trainingStartDate": "2026-11-30"
+    }
+  }
+}

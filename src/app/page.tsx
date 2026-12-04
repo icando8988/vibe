@@ -2,6 +2,9 @@ import { ProjectHome } from "../components/project-home";
 import { PUBLIC_CHANNEL_ORDER, type PublicChannelFeed, type PublicChannelUnavailable } from "../components/public-channel-feed";
 import { getPublicChannelFeeds } from "@/server/public-feed";
 import { getLatestStories, type LatestStoriesData } from "@/server/public-feed/latest-stories";
+import { getTrainingPublicSource } from "@/server/public-feed/training-source";
+import { trainingCardView } from "@/lib/content/training-card-view";
+import type { TrainingCardView } from "../components/training-card";
 
 /**
  * 홈(Server Component) — FE-HOME-PUBLIC-FEED-085.
@@ -42,8 +45,21 @@ async function loadLatestStories(): Promise<LatestStoriesData> {
   }
 }
 
+/**
+ * HOME-08 훈련 기록 카드 — getTrainingPublicSource()(server-only, B2)가 주는 승인 7개 필드(r2)만 받아 카드 화면 자료로 바꾼다.
+ * 승인본 없음·공개 중단·연결 없음·오류는 모두 null이고, 그러면 훈련 구역을 그리지 않는다(다른 구역은 그대로).
+ * 출처 꼬리표는 짧은 표기 "관리자 입력 기록"(Q6), 오늘 기록이 없으면 "확인 중"(Q4). 판정 시각은 요청 시각이다.
+ */
+async function loadTrainingCard(): Promise<TrainingCardView | null> {
+  try {
+    return trainingCardView(await getTrainingPublicSource(), new Date());
+  } catch {
+    return null;
+  }
+}
+
 // ProjectHome이 자체 main#main-content와 h1을 포함한다. 추가 main으로 감싸지 않는다.
 export default async function HomePage() {
-  const [channelFeeds, latestStories] = await Promise.all([loadChannelFeeds(), loadLatestStories()]);
-  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} />;
+  const [channelFeeds, latestStories, trainingCard] = await Promise.all([loadChannelFeeds(), loadLatestStories(), loadTrainingCard()]);
+  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} training={trainingCard ? { card: trainingCard } : null} />;
 }

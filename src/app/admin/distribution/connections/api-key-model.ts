@@ -4,6 +4,8 @@
  */
 import type { ApiKeyProvider, ApiKeyStatusDto, ApiKeyWriteNotice } from "@/server/distribution/api-keys/core";
 import type { Fact } from "../dashboard-model";
+import type { AiPrefNotice } from "@/server/ai/preferences-core";
+import { CONTENT_PROVIDER_KEY, contentModelLabel, type ContentModelOption, type ContentProvider } from "@/kits/shared/ai/content-models";
 
 /** 카드 상태 글(Design 사양 1-1): 등록됨 ●, 서버 설정값 ●, 미등록 ○ */
 export function keyStateFact(state: ApiKeyStatusDto["state"]): Fact {
@@ -35,6 +37,35 @@ export const KEY_NOTICE: Readonly<Record<ApiKeyWriteNotice, KeyNotice>> = Object
   key_failed: { tone: "error", title: "처리하지 못했습니다", text: "서버가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도하세요." },
 });
 
+/** 글 생성 AI 선택 저장 결과 안내(허용 목록 코드만). */
+export const PREF_NOTICE: Readonly<Record<AiPrefNotice, KeyNotice>> = Object.freeze({
+  pref_saved: { tone: "info", title: "AI 선택을 저장했습니다", text: "다음 글 생성부터 고른 공급자·모델을 씁니다." },
+  pref_invalid: { tone: "error", title: "고를 수 없는 값입니다", text: "저장하지 않았습니다. 목록에서 다시 골라 주세요." },
+  pref_storage_not_ready: { tone: "warning", title: "저장 준비 전", text: "서버 저장 연결이 준비되지 않아 저장하지 않았습니다." },
+  pref_denied: { tone: "error", title: "권한이 없습니다", text: "승인된 관리자만 바꿀 수 있습니다. 로그인 상태를 확인하세요." },
+  pref_failed: { tone: "error", title: "처리하지 못했습니다", text: "서버가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도하세요." },
+});
+
 export function keyNotice(raw: unknown): KeyNotice | null {
-  return typeof raw === "string" && Object.prototype.hasOwnProperty.call(KEY_NOTICE, raw) ? KEY_NOTICE[raw as ApiKeyWriteNotice] : null;
+  if (typeof raw !== "string") return null;
+  if (Object.prototype.hasOwnProperty.call(KEY_NOTICE, raw)) return KEY_NOTICE[raw as ApiKeyWriteNotice];
+  if (Object.prototype.hasOwnProperty.call(PREF_NOTICE, raw)) return PREF_NOTICE[raw as AiPrefNotice];
+  return null;
+}
+
+/** 글 생성 AI 키 카드 → 공급자(그 밖의 키는 null). */
+export function contentProviderOfKey(provider: ApiKeyProvider): ContentProvider | null {
+  return (Object.keys(CONTENT_PROVIDER_KEY) as ContentProvider[]).find((p) => CONTENT_PROVIDER_KEY[p] === provider) ?? null;
+}
+
+/** 공급사 공식 키 발급 주소(외부 안내 서버 대신). */
+export const KEY_ISSUE_URL: Readonly<Partial<Record<ApiKeyProvider, string>>> = Object.freeze({
+  openai_api_key: "https://platform.openai.com/api-keys",
+  anthropic_api_key: "https://console.anthropic.com/settings/keys",
+  gemini_api_key: "https://aistudio.google.com/apikey",
+});
+
+/** 모델 선택 목록 한 줄: "이름 · 용도", Preview는 끝에 (미리보기). 최신순(공용 목록 순서 그대로). */
+export function modelOptionText(m: ContentModelOption): string {
+  return m.lifecycle === "preview" ? contentModelLabel(m) + " (미리보기)" : contentModelLabel(m);
 }

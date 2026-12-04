@@ -13,7 +13,24 @@ import type { ActorResult } from "../actor-core";
 import type { Keyring, KeyringResult } from "../connections/crypto";
 import type { RpcClient } from "../write-runner";
 
-export const API_KEY_PROVIDERS = ["openai_api_key", "threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret"] as const;
+export const API_KEY_PROVIDERS = [
+  "openai_api_key",
+  "threads_app_id",
+  "threads_app_secret",
+  "instagram_app_id",
+  "instagram_app_secret",
+  // 자동화 키트 세 개(쓰레드 v1.04·인스타 v1.11·블로그 v1.07)가 쓰는 키 — 키트 user_api_keys(평문) 대신 이 암호화 저장소에 둔다(2026-12-04 공용 통합)
+  "gemini_api_key",
+  "perplexity_api_key",
+  "anthropic_api_key",
+  "apify_api_key",
+  "youtube_api_key",
+  "pixabay_api_key",
+  "pexels_api_key",
+  "cronjob_org_api_key",
+  "facebook_app_id",
+  "facebook_app_secret",
+] as const;
 export type ApiKeyProvider = (typeof API_KEY_PROVIDERS)[number];
 
 type ProviderSpec = { label: string; usedBy: string[]; envName: string; pattern: RegExp };
@@ -24,6 +41,16 @@ export const API_KEY_SPECS: Readonly<Record<ApiKeyProvider, ProviderSpec>> = Obj
   threads_app_secret: { label: "Threads 앱 시크릿 코드", usedBy: ["Threads 계정 연결"], envName: "THREADS_APP_SECRET", pattern: /^[A-Za-z0-9]{16,128}$/ },
   instagram_app_id: { label: "Instagram 앱 ID", usedBy: ["Instagram 계정 연결"], envName: "INSTAGRAM_APP_ID", pattern: /^[0-9]{5,32}$/ },
   instagram_app_secret: { label: "Instagram 앱 시크릿 코드", usedBy: ["Instagram 계정 연결"], envName: "INSTAGRAM_APP_SECRET", pattern: /^[A-Za-z0-9]{16,128}$/ },
+  gemini_api_key: { label: "Google Gemini API 키", usedBy: ["쓰레드 자동화", "인스타 자동화", "블로그 자동화"], envName: "DISTRIBUTION_GEMINI_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  perplexity_api_key: { label: "Perplexity API 키", usedBy: ["쓰레드 자동화", "인스타 자동화", "블로그 자동화"], envName: "DISTRIBUTION_PERPLEXITY_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  anthropic_api_key: { label: "Anthropic API 키", usedBy: ["인스타 자동화", "블로그 자동화"], envName: "DISTRIBUTION_ANTHROPIC_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  apify_api_key: { label: "Apify API 토큰", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_APIFY_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  youtube_api_key: { label: "YouTube Data API 키", usedBy: ["블로그 자동화"], envName: "DISTRIBUTION_YOUTUBE_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  pixabay_api_key: { label: "Pixabay API 키", usedBy: ["쓰레드 자동화", "인스타 자동화"], envName: "DISTRIBUTION_PIXABAY_API_KEY", pattern: /^[\x21-\x7e]{10,512}$/ },
+  pexels_api_key: { label: "Pexels API 키", usedBy: ["쓰레드 자동화"], envName: "DISTRIBUTION_PEXELS_API_KEY", pattern: /^[\x21-\x7e]{20,512}$/ },
+  cronjob_org_api_key: { label: "cron-job.org API 키", usedBy: ["쓰레드 자동화", "인스타 자동화"], envName: "DISTRIBUTION_CRONJOB_ORG_API_KEY", pattern: /^[\x21-\x7e]{16,512}$/ },
+  facebook_app_id: { label: "Facebook 앱 ID", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_ID", pattern: /^[0-9]{5,32}$/ },
+  facebook_app_secret: { label: "Facebook 앱 시크릿 코드", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_SECRET", pattern: /^[A-Za-z0-9]{16,128}$/ },
 });
 
 export const API_KEY_RPC = Object.freeze({

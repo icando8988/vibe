@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
+import { ChallengerProfile } from "../../components/challenger-profile";
 import { StatusNotice } from "../../components/status-notice";
+import { visibleProfile } from "../../lib/content/challenger-profile";
 import { DEPARTURE_DATE_TBD_LABEL } from "../../lib/domain/departure-countdown";
 import { PageMain } from "../_components/page-main";
 
 export const metadata: Metadata = { title: "도전 이야기" };
 
+/** HOME-05: 승인된 항목만 보인다(challenger-profile.ts 관문). 승인 0건이면 기존 준비 중 안내를 그대로 둔다. */
 export default function AboutPage() {
+  const profile = visibleProfile();
   return (
     <PageMain eyebrow="도전 계획" title="도전 이야기" keepAll>
-      <StatusNotice title="소개 자료를 준비 중입니다">
-        <p>도전자 소개·사진·이력은 공개 동의와 사실 확인을 마친 자료가 들어오면 표시합니다.</p>
-      </StatusNotice>
+      {profile.state === "none" ? (
+        <StatusNotice title="소개 자료를 준비 중입니다">
+          <p>도전자 소개·사진·이력은 공개 동의와 사실 확인을 마친 자료가 들어오면 표시합니다.</p>
+        </StatusNotice>
+      ) : (
+        <ChallengerProfile profile={profile} />
+      )}
       <h2>출발 계획</h2>
       <p>
         출발 예정일은{" "}

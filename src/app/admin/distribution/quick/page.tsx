@@ -15,7 +15,9 @@ export const metadata = { title: "주제로 바로 만들기" };
  */
 async function generationMissing(): Promise<string[]> {
   const deps = createGenerationRuntimeDeps();
-  const config = await deps.getConfig();
+  const actor = await deps.resolveActor();
+  if (!actor.ok) return ["enabled_flag"];
+  const config = await deps.getConfig(actor.actorId, {});
   const missing: string[] = config.status === "ok" ? [] : [...config.missing];
   if (!deps.http) missing.push("http");
   if (!deps.acquireQuota) missing.push("rate_limit");

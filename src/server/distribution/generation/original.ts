@@ -1,6 +1,6 @@
 import { LIMITS, type FieldError } from "../validation";
 import { requestChatJson } from "./openai-chat";
-import type { GenerateDraftDeps } from "./service";
+import { readChoice, type GenerateDraftDeps } from "./service";
 import type { GenerateDraftOutcome } from "./types";
 
 export const ORIGINAL_TOPIC_MAX = 500;
@@ -44,13 +44,13 @@ export async function generateOriginal(deps: OriginalDeps, form: { get(name: str
   if (form.get("confirmGenerate") !== "on") errors.push({ field: "confirmGenerate", rule: "required" });
   if (errors.length) return { status: "invalid", errors };
 
-  const config = await deps.getConfig();
+  const config = await deps.getConfig(actor.actorId, readChoice(form));
   const missing = config.status === "ok" ? [] : [...config.missing];
   if (!deps.http) missing.push("http");
   if (!deps.acquireQuota) missing.push("rate_limit");
   if (config.status !== "ok" || !deps.http || !deps.acquireQuota) return { status: "not_configured", missing };
 
-  const { apiKey, model } = config.config;
+  const { provider, apiKey, model } = config.config;
   let quota;
   try {
     quota = await deps.acquireQuota({ actorId: actor.actorId, channel: "common", model });
@@ -60,6 +60,7 @@ export async function generateOriginal(deps: OriginalDeps, form: { get(name: str
   if (!quota.ok) return { status: "quota_exceeded", retryAfterSeconds: quota.retryAfterSeconds };
 
   const chat = await requestChatJson(deps.http, {
+    provider,
     apiKey,
     model,
     maxTokens: 3000,

@@ -3,6 +3,8 @@ import { Fragment } from 'react';
 import { PublicChannelFeedGrid, type PublicChannelFeed } from './public-channel-feed';
 import { HomeDepartureFact } from './home-departure-fact';
 import { LatestStories } from './latest-stories';
+import { TrainingCard, type TrainingCardView } from './training-card';
+import { JOURNEY_PLAN_KM, JOURNEY_PLAN_SCOPE_LABEL, JOURNEY_SEGMENTS, TRAINING_DAILY_METERS, TRAINING_DAYS, TRAINING_GOAL_METERS } from '@/lib/content/training-public';
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
 import { PHOTO_CREDITS, PhotoCredit } from './photo-credit';
@@ -34,13 +36,91 @@ function breakAfterDots(text: string) {
 /** HOME-02 홈 출항일 데이터 값. 주인님 결정(2026-11-28)으로 미정(TBD)이다. 확정일 표시는 날짜 승인 뒤 별도 작업에서 연결한다. */
 const HOME_DEPARTURE_DATE: string = DEPARTURE_DATE_TBD;
 
+/** HOME-08 홈 훈련 기록 구역 제목(h2). 주인님 2026-12-02 승인 1안 그대로(마침표 포함, 소제목 없음). Design msg_ce1d97cb638d */
+export const HOME_TRAINING_TITLE = '작심천일, 하루 38.5km씩 쌓아 갑니다.';
+
+/** HOME-08 홈 훈련 기록 구역에 넘기는 값. 제목은 승인 문구로 고정이라 카드만 받는다. */
+export type HomeTrainingData = { card: TrainingCardView | null };
+
+/**
+ * HOME-08 홈 훈련 기록 구역(VIBE-HOME08-UI-REBASE, Master msg_c28e183faf9f · Design 배치 사전 검토).
+ * 첫 화면 바로 아래, 최신 이야기 앞의 독립 구역이다. 제목(h2)은 승인 문구, 카드(h3 "훈련 기록")를 받아야 그린다.
+ * 카드가 null이면 제목까지 구역 전체를 그리지 않는다(빈 머리만 남지 않게). 실기록 연결 관문 전까지 카드는 없다.
+ */
+export function HomeTraining({ card }: HomeTrainingData) {
+  if (!card) return null;
+  return (
+    <section className="ds-section ds-container" aria-labelledby="home-training-title">
+      <div className="ds-section-heading">
+        <div>
+          <h2 id="home-training-title">{HOME_TRAINING_TITLE}</h2>
+        </div>
+      </div>
+      <TrainingCard card={card} titleId="home-training-card-title" />
+    </section>
+  );
+}
+
+/**
+ * HOME-03 도전 수치(주인님 공개 승인 2026-12-02 "공개해", Master task_ff75fdbc2575).
+ * 마크업은 Design HOME-03 r1·r2와 HOME-WORDBREAK-METRICS-20261129 반영안 그대로다. 숫자는 training-public.ts의 이름 붙은 상수에서 읽는다.
+ * 여정 계획 거리는 자전거 구간이다(11/28 결정). 약 400일은 범위(출항~귀환, 휴식 포함 여부)가 확인되지 않아 [추정] 꼬리표로만 보인다.
+ */
+const METRICS_APPROVED_AT = { iso: '2026-12-02', text: '2026. 12. 2.' } as const;
+/** 예상 기간(일). 계획서 보고값이며 확인 전이라 추정으로만 쓴다. */
+const JOURNEY_DAYS_ESTIMATE = 400;
+const METRIC_KIND_LABEL = { goal: '목표', plan: '계획', estimate: '추정' } as const;
+const nf = new Intl.NumberFormat('ko-KR');
+
+/** HOME-03 수치 한 칸. 단위 글자는 낭독에서 감추고("km"를 "케이엠"으로 읽지 않게) 숨은 글로 읽을 이름을 준다. 꼬리표는 값과 같은 dd 안에 둬 한 값으로 읽힌다. */
+function HomeMetric({ label, value, unit, unitSpoken = unit, pre, kind, note }: { label: string; value: string; unit: string; unitSpoken?: string; pre?: string; kind: keyof typeof METRIC_KIND_LABEL; note?: string }) {
+  return (
+    <div className="ds-metric">
+      <dt>{label}</dt>
+      <dd className="ds-metric-dd">
+        <span className="ds-metric-value">{pre ? <small className="ds-metric-pre">{pre}</small> : null}{value}<small aria-hidden="true">{unit}</small><span className="ds-visually-hidden">{unitSpoken}</span></span>
+        <span className={`ds-metric-kind ds-metric-kind--${kind}`}><span className="ds-visually-hidden">, </span>{METRIC_KIND_LABEL[kind]}</span>
+      </dd>
+      {note ? <dd className="ds-metric-note">{note}</dd> : null}
+    </div>
+  );
+}
+
+/** HOME-03 홈 도전 수치 구역. 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 다른 묶음에 둬 두 거리를 섞지 않는다. */
+export function HomeMetrics() {
+  return (
+    <section className="ds-section ds-container" aria-labelledby="metrics-title">
+      <p className="ds-eyebrow">숫자로 보는 도전</p>
+      <h2 id="metrics-title">출항 전에는 훈련으로, 출항 뒤에는 길 위에서</h2>
+      <div className="ds-metrics">
+        <section className="ds-metric-group ds-metric-group--training" aria-labelledby="metrics-training">
+          <h3 id="metrics-training">출항 전{'\u00a0'}· 천 일 훈련</h3>
+          <dl className="ds-metric-list">
+            <HomeMetric label="훈련 목표 거리" value={nf.format(TRAINING_GOAL_METERS / 1000)} unit="km" unitSpoken="킬로미터" kind="goal" note={`하루 ${nf.format(TRAINING_DAILY_METERS / 1000)}km × ${nf.format(TRAINING_DAYS)}일`} />
+          </dl>
+        </section>
+        <section className="ds-metric-group ds-metric-group--journey" aria-labelledby="metrics-journey">
+          <h3 id="metrics-journey">출항 뒤{'\u00a0'}· 세계일주</h3>
+          <dl className="ds-metric-list">
+            <HomeMetric label="여정 계획 거리" value={nf.format(JOURNEY_PLAN_KM)} unit="km" unitSpoken="킬로미터" kind="plan" note={`${JOURNEY_PLAN_SCOPE_LABEL} 계획 합계`} />
+            <HomeMetric label="나눠 달릴 구간" value={nf.format(JOURNEY_SEGMENTS)} unit="개" kind="plan" />
+            <HomeMetric label="예상 기간" pre="약" value={nf.format(JOURNEY_DAYS_ESTIMATE)} unit="일" kind="estimate" />
+          </dl>
+        </section>
+      </div>
+      <p className="ds-metrics-src">자료: 도전자 제공 계획{'\u00a0'}· <time dateTime={METRICS_APPROVED_AT.iso}>{METRICS_APPROVED_AT.text}</time> 공개 승인. 실제 기록이 쌓이면 실적을 따로 보여 드립니다.</p>
+    </section>
+  );
+}
+
 /**
  * DESIGN-CHANNELS-HOME-082: 홈은 공개 채널 콘텐츠 중심으로 구성한다.
  * channelFeeds는 서버가 외부 게시 확인 항목만 담아 넘긴다(계약은 public-channel-feed.tsx).
  * 넘기지 않으면 세 채널 모두 빈 상태로 보인다 — 개발용 fixture를 기본값으로 두지 않는다.
  * HOME-06: latestStories는 page가 getLatestStories() 결과(서버 판정 공개 DTO)를 넘긴다. 넘기지 않으면(null) 최신 이야기 영역을 그리지 않는다.
+ * HOME-08: training은 승인된 본인 기록을 화면용으로 바꾼 값이다. 승인본이 없으면 page가 null을 넘기고 구역도 없다.
  */
-export function ProjectHome({ channelFeeds = [], latestStories = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null }) {
+export function ProjectHome({ channelFeeds = [], latestStories = null, training = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null }) {
   return (
     <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
       {/* DESIGN-HOME-PHOTO-REVISION-102: 097 "지구 한 바퀴" 문구 유지, 배경을 실사 사진(분위기 연출용)으로 교체. 사진은 장식(alt=""), 정보는 텍스트로 전달. */}
@@ -66,6 +146,12 @@ export function ProjectHome({ channelFeeds = [], latestStories = null }: { chann
         </div>
         <p className="ds-hero-photo-credit">분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.hero} /></p>
       </section>
+
+      {/* HOME-08: 훈련 기록은 첫 화면 바로 아래, 최신 이야기 앞(Master 결정). 값이 없으면 구역째 생략. */}
+      {training ? <HomeTraining card={training.card} /> : null}
+
+      {/* HOME-03: 도전 수치. 훈련 기록(값이 있을 때만) 다음, 최신 이야기 앞. 훈련 기록이 없으면 첫 화면 바로 아래다. */}
+      <HomeMetrics />
 
       {/* HOME-06 D2: 최신 이야기는 기존 채널별 공개 글 그리드 바로 앞에 둔다(그리드·기존 자료 경로 유지). */}
       {latestStories ? <LatestStories data={latestStories} /> : null}
