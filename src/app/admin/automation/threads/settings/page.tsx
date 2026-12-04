@@ -1,257 +1,161 @@
-import { requireUser } from "@/kits/threads/lib/auth";
-import { getThreadsAccountForUser } from "@/kits/threads/lib/threads/memberAccount";
-import { createClient } from "@/kits/threads/lib/supabase/server";
-import { PROVIDER_LABELS, getRegisteredProviders } from "@/kits/threads/lib/apiKeys";
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { contentModelLabel, getContentModels } from "@/kits/shared/ai/content-models";
 import { ApiKeyRow } from "@/kits/threads/components/settings/ApiKeyRow";
 import { PhotoKeyCheckButton } from "@/kits/threads/components/settings/PhotoKeyCheckButton";
-import { Button } from "@/kits/threads/components/ui/Button";
-import { connectThreadsAccountAction, connectThreadsAccountNewCallbackAction, disconnectThreadsAccountAction } from "@/kits/threads/lib/actions/accounts";
-import { THREADS_REDIRECT_NEW, THREADS_REDIRECT_OLD } from "@/kits/threads/lib/oauthRedirect";
-import { IS_STANDALONE } from "@/kits/threads/lib/deployment";
-import { GuideLinkButton } from "@/kits/threads/components/settings/GuideLinkButton";
-import { CopyAddress } from "@/kits/threads/components/settings/CopyAddress";
-import { ThreadsMetaAddressSummary } from "@/kits/threads/components/settings/ThreadsMetaAddressSummary";
-import type { ApiKeyProvider } from "@/kits/threads/types/database.types";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
-import { memberSchedulerState } from "@/kits/threads/lib/posts/memberScheduler";
 import { SchedulerModePicker } from "@/kits/threads/components/settings/SchedulerModePicker";
+import { ThreadsMetaAddressSummary } from "@/kits/threads/components/settings/ThreadsMetaAddressSummary";
+import { requireUser } from "@/kits/threads/lib/auth";
+import { listSettingsKeys, PROVIDER_MAP } from "@/kits/threads/lib/apiKeys";
+import { connectThreadsAccountAction, connectThreadsAccountNewCallbackAction, disconnectThreadsAccountAction } from "@/kits/threads/lib/actions/accounts";
+import { saveManualModelAction } from "@/kits/threads/lib/actions/settings";
+import { THREADS_REDIRECT_NEW, THREADS_REDIRECT_OLD } from "@/kits/threads/lib/oauthRedirect";
+import { memberSchedulerState } from "@/kits/threads/lib/posts/memberScheduler";
+import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
+import { getThreadsAccountForUser } from "@/kits/threads/lib/threads/memberAccount";
+import type { ApiKeyProvider } from "@/kits/threads/types/database.types";
+import { readAiPreferences } from "@/server/ai/preferences";
+import styles from "./settings.module.css";
 
-const PROVIDERS: ApiKeyProvider[] = ["openai", "gemini", "perplexity"];
-const META_PROVIDERS: ApiKeyProvider[] = ["threads_app_id", "threads_app_secret"];
+const LABELS: Record<ApiKeyProvider, string> = {
+  threads_app_id: "Threads 앱 ID", threads_app_secret: "Threads 앱 시크릿 코드",
+  openai: "OpenAI API 키", gemini: "Google Gemini API 키", perplexity: "Perplexity API 키",
+  pixabay: "Pixabay API 키", pexels: "Pexels API 키", cronjob_org_api_key: "cron-job.org API 키",
+};
+const PHOTO_PROVIDERS = ["pixabay", "pexels"] as const;
+const SECTION = "space-y-3 rounded-xl border p-4 sm:p-5";
+const NOTE = "text-sm text-slate-600";
+const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50";
 
-// app/(main)/guides의 platform_guides.id — 이 프로그램이 실제로 쓰는 API/플랫폼에 해당하는
-// 매뉴얼만 골랐다(2026-09-13, naver-cafe-poster에서 시작된 플랫폼 표준을 그대로 적용).
-const GUIDE_LINKS: { guideId: string; label: string }[] = [
-  { guideId: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a", label: "OpenAI API 키 발급받기" },
-  { guideId: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4", label: "Google Gemini API 키 발급받기" },
-  { guideId: "1df95d8b-6a27-4de0-b1d9-8bbc218534ad", label: "Perplexity API 키 발급받기" },
-  { guideId: "343996d3-8c77-455d-9bd4-54bcd47a34cd", label: "쓰레드(Threads) 계정 연동하기" },
-];
-
-// threads-affiliate-poster의 /settings와 동일하게, "API키등록"과 "플랫폼연동"(Threads 계정
-// 연결)을 별도 메뉴/페이지로 나누지 않고 한 화면에 섹션 블록으로 합쳤다 — 사이드바 메뉴도
-// "API키등록·플랫폼연동" 하나로 합치면서 기존 /accounts 페이지를 여기로 흡수했다(2026-09-12).
-export default async function SettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ connected?: string; error?: string }>;
+export default async function SettingsPage({ searchParams }: {
+  searchParams: Promise<{ connected?: string; error?: string; model?: string }>;
 }) {
   const user = await requireUser();
-  const supabase = await createClient();
-  const { connected, error } = await searchParams;
-
-  // v1.21: 다른 Threads 프로그램에서 연결한 공용 계정도 「연결됨」으로 보여 준다
-  const [registeredProviders, account] = await Promise.all([
-    getRegisteredProviders(supabase, user.id),
+  const [params, keySettings, account, scheduler, ai] = await Promise.all([
+    searchParams,
+    listSettingsKeys(),
     getThreadsAccountForUser(user.id),
+    memberSchedulerState(createAdminClient() as unknown as SupabaseClient, user.id),
+    readAiPreferences(),
   ]);
-  // 예약 발행 실행 방식(v1.19): 기본 Vercel, 원하면 본인 cron-job.org. 지침: 루트 docs/SCHEDULER_POLICY.md
-  const scheduler = await memberSchedulerState(createAdminClient() as unknown as SupabaseClient, user.id);
+  const modelProvider = ai.status === "ok" ? ai.prefs.provider : null;
+  const hasAlternateCallback = THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW;
+
+  const keyRow = (provider: ApiKeyProvider) => (
+    <ApiKeyRow key={provider} provider={provider} label={LABELS[provider]}
+      item={keySettings.keys.get(PROVIDER_MAP[provider]) ?? { state: "unknown" }} writable={keySettings.writable} />
+  );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="mb-2 text-2xl font-bold text-white tracking-tight">API키등록·플랫폼연동</h1>
-        <p className="text-sm text-neutral-400">
-          API 키와 AI 모델은 관리자 공용 연결에서 관리하고, 게시글을 올릴 Threads 계정은 여기서 연결합니다.
+    <div className={`${styles.settings} mx-auto max-w-2xl space-y-5 text-slate-900`}>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">API키등록·플랫폼연동</h1>
+        <p className={NOTE}>Threads 계정을 연결하고, 게시글 작성과 예약에 사용할 키를 설정합니다.</p>
+      </header>
+
+      {params.connected && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-800">Threads 계정이 성공적으로 연결되었습니다.</p>}
+      {params.error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        {params.error === "meta_app_missing" ? "Threads 앱 ID와 시크릿 코드를 먼저 등록해주세요." : "Threads 계정 연결에 실패했습니다. 다시 시도해주세요."}
+      </p>}
+      {!keySettings.writable && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">지금은 공용 API 키를 변경할 수 없습니다. 저장소 상태를 확인해주세요.</p>}
+
+      <section aria-labelledby="threads-connection-title" className={`${SECTION} border-blue-300 bg-blue-50`}>
+        <ThreadsMetaAddressSummary />
+        <div className="space-y-2 border-t border-blue-200 pt-3">
+          <h3 className="text-sm font-bold">Threads 앱 ID · 시크릿 코드 입력</h3>
+          <p className={NOTE}>Threads API 설정에서 확인한 값을 등록하세요.</p>
+          {keyRow("threads_app_id")}
+          {keyRow("threads_app_secret")}
+        </div>
+        <div className="space-y-2 border-t border-blue-200 pt-3">
+          <h3 className="text-sm font-bold">Threads 계정 연결</h3>
+          <p className={NOTE}>게시글을 올릴 Threads 계정을 연결합니다.</p>
+          <div className="space-y-2 rounded-md border border-blue-300 bg-white p-3">
+            {account ? (
+              <>
+                <p className={NOTE}>연결된 계정</p>
+                <p className="text-base font-semibold">@{account.username ?? account.threads_user_id}</p>
+                {account.source === "shared" && account.connected_via && account.connected_via !== "auto-threads-posting" && (
+                  <p className={NOTE}>다른 프로그램({account.connected_via})에서 연결한 계정을 함께 사용 중입니다.</p>
+                )}
+                {account.token_expires_at && <p className={NOTE}>토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</p>}
+                <p className={NOTE}>연결을 해제하면 이 계정을 함께 쓰는 다른 Threads 프로그램에서도 해제됩니다.</p>
+                <div className="flex flex-wrap gap-2">
+                  <form action={disconnectThreadsAccountAction}>
+                    <button className="min-h-11 rounded-md bg-red-700 px-3 text-xs font-semibold text-white" type="submit">연결 해제</button>
+                  </form>
+                  <form action={connectThreadsAccountNewCallbackAction}>
+                    <button className={BUTTON} type="submit">{hasAlternateCallback ? "새 주소로 다시 연결" : "다시 연결"}</button>
+                  </form>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={NOTE}>게시글을 자동으로 게시하려면 먼저 Threads 계정을 연결해주세요.</p>
+                <div className="flex flex-wrap gap-2">
+                  <form action={connectThreadsAccountAction}><button className={BUTTON} type="submit">Threads 계정 연결하기</button></form>
+                  {hasAlternateCallback && <form action={connectThreadsAccountNewCallbackAction}>
+                    <button className={BUTTON} type="submit">새 주소로 연결</button>
+                  </form>}
+                </div>
+              </>
+            )}
+            {hasAlternateCallback && <p className={NOTE}>Meta 앱에 새 콜백 주소를 등록한 뒤 새 주소로 연결할 수 있습니다.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="threads-ai-title" className={`${SECTION} border-indigo-300 bg-indigo-50`}>
+        <h2 id="threads-ai-title" className="text-base font-bold">콘텐츠 생성 AI 키</h2>
+        <p className={NOTE}>게시글 작성, 카드뉴스 이미지 생성, 실시간 주제 수집에 쓰는 키입니다.</p>
+        {(["openai", "gemini", "perplexity"] as const).map(keyRow)}
+        {ai.status === "ok" && modelProvider && (
+          <form id="manual-model" action={saveManualModelAction} className="grid grid-cols-1 items-center gap-2 rounded-md border border-slate-300 bg-white p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <label htmlFor="threads-content-model" className="text-sm font-semibold">수동 글쓰기 모델</label>
+            <select id="threads-content-model" name="model" defaultValue={ai.prefs.models[modelProvider]} disabled={ai.storage !== "ready"}
+              aria-describedby="threads-content-model-scope"
+              className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm">
+              {getContentModels(modelProvider).map((model) => <option key={model.value} value={model.value}>{contentModelLabel(model)}</option>)}
+            </select>
+            <button className={`${BUTTON} justify-self-end`} type="submit" disabled={ai.storage !== "ready"}>저장</button>
+            <p id="threads-content-model-scope" className="text-xs text-slate-600 sm:col-span-full">이 선택은 공용 AI 설정이라 콘텐츠 배포 글 생성에도 적용됩니다.</p>
+          </form>
+        )}
+        {params.model === "saved" && <p className={NOTE} role="status">글쓰기 모델을 저장했습니다.</p>}
+        {params.model === "failed" && <p className="text-sm text-red-800" role="alert">글쓰기 모델을 저장하지 못했습니다.</p>}
+      </section>
+
+      <section aria-labelledby="threads-photos-title" className={`${SECTION} border-emerald-300 bg-emerald-50`} data-photo-keys>
+        <h2 id="threads-photos-title" className="text-base font-bold">글 첨부 무료 사진 (선택)</h2>
+        <p className={NOTE}>
+          새 글에 무료 사진을 추가할 때 쓰며 하나만 등록해도 됩니다. {" "}
+          <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer" className="underline">Pixabay 키 받기</a>
+          {" · "}<a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer" className="underline">Pexels 키 받기</a>
         </p>
-        <nav className="mt-3 flex flex-wrap gap-3 text-sm">
-          <a className="font-medium text-sky-300 underline" href="/admin/distribution/connections#cn-keys">API 키 관리</a>
-          <a className="font-medium text-sky-300 underline" href="/admin/distribution/connections#cn-ai">AI 모델 설정</a>
-        </nav>
-      </div>
-
-      {connected && (
-        <div className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-800">
-          Threads 계정이 성공적으로 연결되었습니다.
-        </div>
-      )}
-      {error === "meta_app_missing" && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          설정 페이지에서 본인의 Threads 앱 ID / Threads 앱 시크릿 코드를 먼저 등록해주세요.
-        </div>
-      )}
-      {error && error !== "meta_app_missing" && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
-          Threads 계정 연결에 실패했습니다. 다시 시도해주세요.
-        </div>
-      )}
-
-      {/* 제거·삭제 콜백 주소는 안내하지 않는다: 사이트에는 Meta 콜백 경로가 없고, 연결 해제·삭제는 관리자 연결 화면에서 처리한다(Tester 결함 1, 12-04) */}
-      <ThreadsMetaAddressSummary />
-
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
-        <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">🤖 콘텐츠 생성 AI 키</h2>
-          <p className="text-xs text-neutral-500">게시글 작성, 카드뉴스 이미지 생성, 실시간 주제 수집에 쓰이는 AI 키입니다</p>
-        </div>
-        <div className="space-y-3">
-          {PROVIDERS.map((provider) => (
-            <ApiKeyRow
-              key={provider}
-              provider={provider}
-              label={PROVIDER_LABELS[provider]}
-              configured={registeredProviders.has(provider)}
-            />
-          ))}
-        </div>
+        {PHOTO_PROVIDERS.map(keyRow)}
+        {PHOTO_PROVIDERS.filter((provider) => {
+          const state = keySettings.keys.get(PROVIDER_MAP[provider])?.state;
+          return state === "registered" || state === "server_env";
+        }).map((provider) => <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />)}
       </section>
 
-      {/* 무료 사진 검색은 관리자 공용 API 키를 사용한다. */}
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm" data-photo-keys>
-        <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">📷 글 첨부 무료 사진 (선택)</h2>
-          <p className="text-xs text-neutral-500">
-            새 글의 「무료 사진으로 추가」에서 씁니다. 둘 중 하나만 있어도 됩니다 — 둘 다 무료 발급:{" "}
-            <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer" className="underline">Pixabay 키 받기</a>
-            {" · "}
-            <a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer" className="underline">Pexels 키 받기</a>. 다른 프로그램(감성 글귀·INSTA)에서 이미 넣었다면 「등록됨」입니다.
-          </p>
-        </div>
-        <div className="space-y-3">
-          {(["pixabay", "pexels"] as const).map((provider) => (
-            <ApiKeyRow
-              key={provider}
-              provider={provider}
-              label={PROVIDER_LABELS[provider]}
-              configured={registeredProviders.has(provider)}
-            />
-          ))}
-          {(["pixabay", "pexels"] as const)
-            .filter((provider) => registeredProviders.has(provider))
-            .map((provider) => (
-              <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />
-            ))}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
-        <div className="mb-4">
-          <h2 className="text-sm font-bold text-neutral-900">🧵 Threads 계정 연결</h2>
-          <p className="text-xs text-neutral-500">게시글을 자동으로 게시할 Threads 계정을 연결합니다(OAuth).</p>
-        </div>
-
-        <div className="mb-4 space-y-2 text-xs text-neutral-500">
-          <p>
-            Meta 앱이 아직 개발(Development) 모드이기 때문에, 그 앱의 &quot;역할&quot; 메뉴에서
-            테스터(tester)로 등록된 계정만 연결이 됩니다. 본인 명의로 Meta 앱을 직접 만들고
-            아래 두 값(Threads 앱 ID / Threads 앱 시크릿 코드)을 등록한 뒤, 그 앱의 유효한 OAuth 리디렉션 URI에
-            아래 콜백 주소를 추가하고, &quot;역할&quot; 메뉴에서 본인 쓰레드 계정을 테스터로
-            추가해주셔야 연결할 수 있습니다.
-          </p>
-          {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-            <p className="font-semibold text-neutral-700">아래 두 주소를 모두 등록해주세요(기존 주소는 곧 정리될 예정이라 새 주소도 꼭 추가).</p>
-          )}
-          <CopyAddress value={THREADS_REDIRECT_OLD()} />
-          {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-            <>
-              <CopyAddress value={THREADS_REDIRECT_NEW} />
-              <p>새 주소를 등록한 뒤에는 아래 [새 주소로 연결] 버튼으로 연결해 보세요.</p>
-            </>
-          )}
-        </div>
-
-        <div className="mb-4 space-y-3">
-          {META_PROVIDERS.map((provider) => (
-            <ApiKeyRow
-              key={provider}
-              provider={provider}
-              label={PROVIDER_LABELS[provider]}
-              configured={registeredProviders.has(provider)}
-            />
-          ))}
-        </div>
-
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
-          {account ? (
-            <div>
-              <p className="text-sm text-neutral-500">연결된 계정</p>
-              <p className="mt-1 text-lg font-medium text-neutral-900">
-                @{account.username ?? account.threads_user_id}
-              </p>
-              {account.source === "shared" && account.connected_via && account.connected_via !== "auto-threads-posting" && (
-                <p className="mt-1 text-xs text-neutral-500">다른 프로그램({account.connected_via})에서 연결한 계정을 함께 사용 중입니다.</p>
-              )}
-              {account.token_expires_at && (
-                <p className="mt-1 text-xs text-neutral-500">
-                  토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
-                </p>
-              )}
-              <p className="mt-3 text-xs text-neutral-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Threads 프로그램에서도 해제됩니다.</p>
-              <form action={disconnectThreadsAccountAction} className="mt-2">
-                <Button type="submit" variant="danger">
-                  연결 해제
-                </Button>
-              </form>
-              {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                  <Button type="submit" variant="secondary">
-                    새 주소로 다시 연결 (Meta 앱에 새 콜백 주소를 등록한 경우)
-                  </Button>
-                </form>
-              )}
-            </div>
-          ) : (
-            <div>
-              <p className="mb-4 text-sm text-neutral-600">
-                게시글을 자동으로 게시하려면 먼저 Threads 계정을 연결해야 합니다.
-              </p>
-              <form action={connectThreadsAccountAction}>
-                <Button type="submit">Threads 계정 연결하기</Button>
-              </form>
-              {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                  <Button type="submit" variant="secondary">
-                    새 주소로 연결 (Meta 앱에 새 콜백 주소를 등록한 경우)
-                  </Button>
-                </form>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
-        <div className="mb-3">
-          <h2 className="text-sm font-bold text-neutral-900">⏰ 예약 발행</h2>
-          <p className="text-xs text-neutral-500">
-            {IS_STANDALONE
-              ? "예약한 글을 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「내 cron-job.org」입니다(Vercel 무료 요금제는 하루 1번만 실행돼 예약에 쓸 수 없음). 아래에 cron-job.org 키를 넣고 고르세요."
-              : "예약한 글을 정한 시각에 자동으로 올리는 방식을 고릅니다. 기본은 「AIMaster 기본(Vercel)」이라 따로 할 일이 없고, 본인 계정으로 돌리고 싶으면 「내 cron-job.org」를 고르세요."} 예약은 새 게시글 작성·수정 화면에서 하고, 즉시 게시는 방식과 상관없이 됩니다.
-          </p>
-        </div>
+      <section aria-labelledby="threads-schedule-title" className={`${SECTION} border-amber-300 bg-amber-50`}>
+        <h2 id="threads-schedule-title" className="text-base font-bold">예약 발행</h2>
+        <p className={NOTE}>예약한 게시글을 정해진 시각에 올리는 방식을 선택합니다.</p>
         <SchedulerModePicker initialMode={scheduler.mode} platformAvailable={scheduler.platformAvailable} hasKey={scheduler.hasKey} />
-        <p className="mb-2 text-xs font-semibold text-neutral-800">cron-job.org API 키 (「내 cron-job.org」를 쓸 때만)</p>
-        <ol className="mb-3 list-decimal space-y-1 pl-4 text-xs text-neutral-600">
-          <li><a className="font-semibold underline" href="https://console.cron-job.org/signup" target="_blank" rel="noopener noreferrer">cron-job.org</a> 무료 가입 → 이메일 인증 → 로그인</li>
-          <li>콘솔 <strong>Settings → API</strong> → <strong>Create API key</strong> → 키 복사 (<strong>IP 제한은 켜지 마세요</strong>)</li>
-          <li>아래에 붙여 넣고 저장 → 위에서 「내 cron-job.org」 선택. 이 키는 예약 기능이 있는 다른 프로그램에서도 그대로 씁니다.</li>
+        <h3 className="text-sm font-bold">cron-job.org API 키</h3>
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
+          <li><a className="underline" href="https://console.cron-job.org/signup" target="_blank" rel="noopener noreferrer">cron-job.org</a>에서 가입하고 이메일 인증 후 로그인하세요.</li>
+          <li>Settings → API → Create API key에서 키를 만들고 아래에 저장하세요. IP 제한은 켜지 마세요.</li>
         </ol>
-        <ApiKeyRow
-          provider="cronjob_org_api_key"
-          label={PROVIDER_LABELS.cronjob_org_api_key}
-          configured={registeredProviders.has("cronjob_org_api_key")}
-        />
+        {keyRow("cronjob_org_api_key")}
       </section>
 
-      {/* 매뉴얼은 AIMaster 메인 사이트 글이라 독립 운영(배포 키트)에서는 숨긴다 — 배포판 안내는 KIT/README.md */}
-      {!IS_STANDALONE && (
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
-        <div className="mb-4">
-          <h2 className="text-sm font-bold text-neutral-900">📖 연동 매뉴얼</h2>
-          <p className="text-xs text-neutral-500">
-            이 프로그램에서 사용하는 API 키·플랫폼 연동 방법을 팝업창으로 열어 옆에 두고 그대로
-            따라 할 수 있습니다.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {GUIDE_LINKS.map((guide) => (
-            <GuideLinkButton key={guide.guideId} guideId={guide.guideId} label={guide.label} />
-          ))}
-        </div>
+      <section aria-labelledby="threads-manual-title" className={`${SECTION} border-violet-300 bg-violet-50`}>
+        <h2 id="threads-manual-title" className="text-base font-bold">연동 매뉴얼</h2>
+        <p className={NOTE}>API 키 발급과 Threads 계정 연동 방법을 확인합니다.</p>
+        <Link className={BUTTON} href="/admin/automation/threads/guide">Threads 연동 매뉴얼 열기</Link>
       </section>
-      )}
     </div>
   );
 }

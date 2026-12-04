@@ -35,8 +35,8 @@ export function SchedulerModePicker({ initialMode, platformAvailable, hasKey }: 
   return <div className="mb-4">
     <p className="mb-2 text-xs font-semibold text-neutral-800">실행 방식 선택</p>
     <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
+      {option("cronjob", "내 cron-job.org", hasKey ? "관리자가 연결한 cron-job.org가 1분마다 확인합니다. 예약 시 회원별 작업이 켜지고, 예약이 없으면 자동으로 멈춥니다." : "관리자가 cron-job.org를 연결하면 예약 발행을 사용할 수 있습니다.", !hasKey && mode !== "cronjob")}
       {option("vercel", IS_STANDALONE ? "관리자 선택: Vercel 예약 호출" : "AIMaster 기본 (Vercel) · 기본값", platformAvailable ? "예약만 하면 사이트의 Vercel 예약 호출이 확인해 발행합니다." : "사이트 Vercel 예약 호출은 기본 꺼짐입니다. 사이트 기본 cron-job.org를 사용하세요.", !platformAvailable && mode !== "vercel")}
-      {option("cronjob", "사이트 기본 (cron-job.org)", hasKey ? "관리자가 연결한 cron-job.org가 1분마다 확인합니다. 예약 시 회원별 작업이 켜지고, 예약이 없으면 자동으로 멈춥니다." : "관리자가 cron-job.org를 연결하면 예약 발행을 사용할 수 있습니다.", !hasKey && mode !== "cronjob")}
     </div>
     {message && <p className="mt-2 text-xs text-neutral-700" role="status">{message}</p>}
   </div>;

@@ -1,21 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireProgramAccess } from "@/kits/threads/lib/access";
-import { createClient } from "@/kits/threads/lib/supabase/server";
+import { PROVIDER_MAP } from "@/kits/threads/lib/apiKeys";
 import type { ApiKeyProvider } from "@/kits/threads/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
 import { CRONJOB_PROVIDER, ensureMemberSchedulerRunning, memberCronjobKey, memberSchedulerMode, removeMemberScheduler } from "@/kits/threads/lib/posts/memberScheduler";
-import { saveApiKey, deleteApiKey } from "@/server/distribution/api-keys/service";
+import { API_KEY_SPECS, saveApiKey, deleteApiKey } from "@/server/distribution/api-keys/service";
+import { findContentModel } from "@/kits/shared/ai/content-models";
+import { saveAiPreference } from "@/server/ai/preferences";
 
 export interface SaveApiKeyState {
   error?: string;
   success?: boolean;
 }
 
-const PROVIDER_MAP: Record<ApiKeyProvider, string> = { openai: "openai_api_key", gemini: "gemini_api_key", perplexity: "perplexity_api_key", threads_app_id: "threads_app_id", threads_app_secret: "threads_app_secret", cronjob_org_api_key: "cronjob_org_api_key", pixabay: "pixabay_api_key", pexels: "pexels_api_key" };
 const VALID_PROVIDERS = Object.keys(PROVIDER_MAP) as ApiKeyProvider[];
+const SETTINGS_PATH = "/admin/automation/threads/settings";
 
 export async function saveApiKeyAction(
   _prevState: SaveApiKeyState,
@@ -32,32 +35,54 @@ export async function saveApiKeyAction(
     return { error: "API 키를 입력해주세요." };
   }
 
-  const supabase = await createClient();
-  // 관리자 cron-job.org 키를 바꾸면 기존 회원 작업을 정리하고(방식·일시정지 유지), 남은 예약이 있으면 새 계정으로 다시 켠다(v1.19).
-  const service = createAdminClient() as unknown as SupabaseClient;
-  if (provider === CRONJOB_PROVIDER) await removeMemberScheduler(service, user.id, { keepMode: true });
-  const saved = await saveApiKey(PROVIDER_MAP[provider], apiKey);
-  if (saved !== "key_saved") return { error: "공용 API 키 저장을 완료하지 못했습니다." };
-  if (provider === CRONJOB_PROVIDER && (await memberSchedulerMode(service, user.id)) === "cronjob") {
-    const { count } = await service.from("threads_posts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "scheduled");
-    const key = await memberCronjobKey(service, user.id);
-    if ((count ?? 0) > 0 && key) {
-      try { await ensureMemberSchedulerRunning(service, user.id, key); } catch (err) { return { error: `키는 저장했지만 예약 실행 작업을 켜지 못했습니다. ${err instanceof Error ? err.message : ""}`.trim() }; }
-    }
-  }
+  const sharedProvider = PROVIDER_MAP[provider];
+  if (!API_KEY_SPECS[sharedProvider].pattern.test(apiKey)) return { error: "API 키 형식을 확인해주세요." };
 
-  revalidatePath("/admin/automation/threads/settings");
+  // 이전 cron-job.org 키로 등록한 작업을 정리한 뒤 새 키를 저장한다.
+  const schedulerClient = provider === CRONJOB_PROVIDER ? createAdminClient() as unknown as SupabaseClient : null;
+  try {
+    if (schedulerClient) await removeMemberScheduler(schedulerClient, user.id, { keepMode: true });
+  } catch {
+    return { error: "기존 예약 작업을 정리하지 못해 키를 저장하지 않았습니다." };
+  }
+  const saved = await saveApiKey(sharedProvider, apiKey);
+  if (saved !== "key_saved") return { error: "공용 API 키 저장을 완료하지 못했습니다." };
+
+  try {
+    if (schedulerClient && await memberSchedulerMode(schedulerClient, user.id) === "cronjob") {
+      const { count } = await schedulerClient.from("threads_posts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "scheduled");
+      const key = await memberCronjobKey(schedulerClient, user.id);
+      if ((count ?? 0) > 0 && key) await ensureMemberSchedulerRunning(schedulerClient, user.id, key);
+    }
+    return { success: true };
+  } catch {
+    return { success: true, error: "키는 저장했지만 예약 실행 작업을 켜지 못했습니다." };
+  } finally {
+    revalidatePath(SETTINGS_PATH);
+  }
+}
+
+export async function deleteApiKeyAction(_prevState: SaveApiKeyState, formData: FormData): Promise<SaveApiKeyState> {
+  const user = await requireProgramAccess();
+  const provider = String(formData.get("provider")) as ApiKeyProvider;
+  const confirm = formData.get("confirm");
+  if (!VALID_PROVIDERS.includes(provider) || confirm !== "yes") return { error: "삭제할 API 키와 확인 여부를 확인해주세요." };
+  try {
+    if (provider === CRONJOB_PROVIDER) await removeMemberScheduler(createAdminClient() as unknown as SupabaseClient, user.id);
+    const deleted = await deleteApiKey(PROVIDER_MAP[provider], confirm);
+    if (deleted !== "key_deleted") return { error: "공용 API 키 삭제를 완료하지 못했습니다." };
+  } catch {
+    return { error: "공용 API 키 삭제를 완료하지 못했습니다." };
+  }
+  revalidatePath(SETTINGS_PATH);
   return { success: true };
 }
 
-export async function deleteApiKeyAction(formData: FormData) {
-  const user = await requireProgramAccess();
-  const provider = String(formData.get("provider")) as ApiKeyProvider;
-  const supabase = await createClient();
-  // 관리자 cron-job.org 키를 지우면 회원 작업·연결도 정리하고 실행 방식을 기본(Vercel)으로 되돌린다(v1.19).
-  if (provider === CRONJOB_PROVIDER) await removeMemberScheduler(createAdminClient() as unknown as SupabaseClient, user.id);
-
-  await deleteApiKey(PROVIDER_MAP[provider], "on");
-
-  revalidatePath("/admin/automation/threads/settings");
+export async function saveManualModelAction(formData: FormData): Promise<void> {
+  await requireProgramAccess();
+  const value = formData.get("model");
+  const model = findContentModel(value);
+  const notice = model ? await saveAiPreference(`model_${model.provider}`, value) : "pref_invalid";
+  if (notice === "pref_saved") revalidatePath(SETTINGS_PATH);
+  redirect(`${SETTINGS_PATH}?model=${notice === "pref_saved" ? "saved" : "failed"}#manual-model`);
 }
