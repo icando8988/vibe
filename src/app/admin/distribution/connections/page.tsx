@@ -14,6 +14,7 @@ import { accountNames, buildChannelCards, type Fact } from "../dashboard-model";
 import styles from "../overview.module.css";
 import { ApiKeyCards } from "./api-key-cards";
 import { keyNotice } from "./api-key-model";
+import { keyPreviews } from "./api-key-preview";
 
 const MARK: Record<Fact["tone"], string> = { value: "●", waiting: "○", error: "!", none: "–" };
 
@@ -32,7 +33,8 @@ export const metadata = { title: "API 등록·플랫폼 연동" };
 
 /**
  * W5 연결·기능 준비도 + API 키 등록(Design 사양 4절, Backend 계약 BE-API-KEY-REGISTRY-CONTRACT 3절).
- * 연결됨 ≠ 게시 가능. 키 입력칸은 늘 빈칸이고 저장한 키는 다시 보이지 않는다(원문·가린 값·길이 없음).
+ * 연결됨 ≠ 게시 가능. 키 입력칸은 늘 빈칸이다. 저장한 키는 서버가 만든 가린 값(앞 4자, 시크릿은 전부 가림)만 보인다(원문·길이 없음).
+ * 키 묶음은 쓰레드 설정 화면처럼 한 열 섹션(IT12master msg_1ed4abf8cad2).
  */
 export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const denied = await denyUnlessDistributionAdmin();
@@ -42,6 +44,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   // 플랫폼 카드 상태는 대시보드와 같은 판정(Design 사양 4-2 끝줄·4-3: 다른 화면으로 넘기지 않고 여기서 바로 보인다)
   const cards = new Map(buildChannelCards(connections, tokens, LIVE_GATE_OPEN).map((card) => [card.channel, card]));
   const notice = keyNotice(params.notice);
+  const previews = await keyPreviews(keys);
 
   return (
     <ConsoleShell section="connections" title="API 등록·플랫폼 연동" crumbs={[{ label: "API 등록·플랫폼 연동" }]}>
@@ -54,7 +57,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       <section aria-labelledby="cn-keys" className="dc-block">
         <h2 id="cn-keys">API 키</h2>
         <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록하고, 글 생성에 쓸 AI와 모델을 고릅니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
-        <ApiKeyCards result={keys} prefs={aiPrefs} />
+        <ApiKeyCards result={keys} prefs={aiPrefs} previews={previews} />
       </section>
       {CHANNELS.map((c) => (
         <section key={c} aria-labelledby={`cn-${c}`} className="dc-block dc-card">
