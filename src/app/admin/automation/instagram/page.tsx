@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { AutomationPreparing } from "../preparing";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "인스타 자동화", robots: { index: false, follow: false } };
+// 인스타 자동화 첫 주소 — 키트 원본 루트(app/page.tsx)처럼 대시보드로 보낸다(로그인·관리자 확인은 layout.tsx).
+// 이식 전 준비 중 화면(AutomationPreparing)을 대신한다.
 export const dynamic = "force-dynamic";
 
 export default function Page() {
-  return <AutomationPreparing title="인스타 자동화" needs={["OpenAI API 키", "Instagram 앱 ID와 시크릿 코드", "Instagram 계정 연결"]} />;
+  redirect("/admin/automation/instagram/dashboard");
 }

@@ -4,12 +4,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. */
+/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. 12-04: 훈련 기록 관리(/admin/training) 한 칸(Tester 훈련 수정본 5절). */
 export const ADMIN_MENU = [
   { href: "/admin/distribution", label: "콘텐츠 배포" },
   { href: "/admin/automation/threads", label: "쓰레드 자동화" },
   { href: "/admin/automation/instagram", label: "인스타 자동화" },
   { href: "/admin/automation/blog", label: "블로그 자동화" },
+  { href: "/admin/training", label: "훈련 기록" },
   { href: "/admin/dev-docs", label: "개발 문서" },
   { href: "/admin/profile", label: "내 정보" },
 ] as const;

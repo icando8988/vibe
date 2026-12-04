@@ -1,0 +1,24 @@
+import { KIT_API_BASE, SITE_URL } from "./deployment";
+// 인스타 키트 v1.11 이식: 원본은 AIMaster 새 주소(auto-instagram-posting.buylife.xyz)와 옛 *.vercel.app 주소(환경변수)를 함께 지원했다.
+// 사이트에는 옛 주소가 없으므로 사이트 주소(NEXT_PUBLIC_SITE_URL) 하나만 쓴다. old/new 갈래와 함수 이름은 부르는 쪽을 위해 남긴다(둘 다 같은 값).
+export const SITE_ORIGIN = SITE_URL;
+
+export type CallbackMode = "old" | "new";
+
+// Facebook 로그인 방식
+export const FACEBOOK_REDIRECT_NEW = `${SITE_ORIGIN}${KIT_API_BASE}/instagram/callback`;
+export function FACEBOOK_REDIRECT_OLD(): string {
+  return FACEBOOK_REDIRECT_NEW;
+}
+export function FACEBOOK_REDIRECT_FOR(_mode: CallbackMode): string {
+  return FACEBOOK_REDIRECT_NEW;
+}
+
+// Instagram 로그인 방식(BYOK)
+export const INSTAGRAM_REDIRECT_NEW = `${SITE_ORIGIN}${KIT_API_BASE}/instagram/callback/byok`;
+export function INSTAGRAM_REDIRECT_OLD(): string {
+  return INSTAGRAM_REDIRECT_NEW;
+}
+export function INSTAGRAM_REDIRECT_FOR(_mode: CallbackMode): string {
+  return INSTAGRAM_REDIRECT_NEW;
+}

@@ -5,6 +5,9 @@
 /.next/
 /out/
 /build
+# 자동화 키트 크롬 확장: 설치용 폴더와 빌드 때 만드는 ZIP(scripts/build-kit-extension-zips.mjs)은 산출물
+/.extension-build/
+/public/downloads/*.zip
 next-env.d.ts
 *.tsbuildinfo
 
