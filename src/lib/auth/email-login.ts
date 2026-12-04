@@ -58,6 +58,7 @@ export const LOGIN_NOTICES = [
   "invalid_email",
   "invalid_password",
   "password_mismatch",
+  "consent_required",
   "invalid_login",
   "email_not_confirmed",
   "signup_sent",

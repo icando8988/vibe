@@ -12,6 +12,7 @@ import { requestPasswordReset, signInWithPassword, signUpWithPassword } from "./
 import { PasswordField } from "./password-field";
 // 사진 출처는 홈·관리자 사진 띠와 같은 공용 값(Claude-master msg_3b15d41b2e36). 화면 글자는 예전과 같다.
 import { PHOTO_CREDITS, PHOTO_FILES } from "@/components/photo-credit";
+import { SignupConsent } from "./signup-consent";
 
 export const metadata: Metadata = { title: "로그인", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ const NOTICE: Record<LoginNotice, { tone: Tone; title: string; body: string }> =
   invalid_email: { tone: "error", title: "이메일 주소를 확인해 주세요", body: "예: name@example.com" },
   invalid_password: { tone: "error", title: "비밀번호를 확인해 주세요", body: `${PASSWORD_MIN}자 이상으로 정해 주세요. 너무 쉬운 비밀번호는 쓸 수 없습니다.` },
   password_mismatch: { tone: "error", title: "비밀번호 확인이 일치하지 않습니다", body: "같은 비밀번호를 두 번 입력해 주세요." },
+  consent_required: { tone: "error", title: "필수 동의 항목을 확인해 주세요", body: "만 14세 이상 확인, 이용약관 동의, 개인정보 수집과 이용 동의를 모두 체크해야 가입할 수 있습니다." },
   invalid_login: { tone: "error", title: "이메일 또는 비밀번호가 맞지 않습니다", body: "다시 확인해 주세요. 비밀번호가 기억나지 않으면 '비밀번호 찾기'를 이용해 주세요." },
   email_not_confirmed: { tone: "warning", title: "메일 인증이 필요합니다", body: "가입할 때 받은 인증 메일의 링크를 먼저 열어 주세요." },
   signup_sent: {
@@ -107,7 +109,8 @@ function AuthShell({ title, lead, children }: { title: string; lead: string; chi
             <p className="ds-auth-quote">
               길 위의 기록을 <span>함께 지켜봐 주세요.</span>
             </p>
-            <p className="ds-auth-photo-sub">가입 후 운영자 승인을 받으면 프로젝트에 참여할 수 있습니다.</p>
+            {/* 자동 가입(주인님 12-02 회원 가입 받기, 12-03 권한 신청 화면 안 만듦): 인증 메일 확인 뒤 운영자 승인 없이 가입이 끝난다. Backend 회원 자동 활성 변경과 같은 묶음으로만 내보낸다. */}
+            <p className="ds-auth-photo-sub">가입하고 인증 메일을 확인하면 바로 프로젝트에 참여할 수 있습니다.</p>
             <p className="ds-auth-credit">
               분위기 연출용 사진이며 실제 여정·인물이 아닙니다 · 사진{" "}
               <a href={PHOTO_CREDITS.hero.source} target="_blank" rel="noopener noreferrer">
@@ -211,7 +214,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title={signup ? "회원가입" : "로그인"}
-      lead={signup ? "이메일로 가입하세요. 인증 메일을 확인한 뒤 운영자 승인을 거칩니다." : "이메일과 비밀번호로 로그인하세요."}
+      lead={signup ? "이메일로 가입하세요. 인증 메일을 확인하면 가입이 끝납니다." : "이메일과 비밀번호로 로그인하세요."}
     >
       <ModeTabs mode={mode} returnTo={returnTo} />
       {noticeBox}
@@ -241,10 +244,12 @@ export default async function LoginPage({
             maxLength={72}
             placeholder="비밀번호를 한 번 더 입력하세요"
           />
+          {/* 가입 동의 칸 A안. 서버도 같은 세 칸을 검사한다(Backend signup-consent-guard.ts, 같은 묶음) */}
+          <SignupConsent />
           <button className="ds-auth-submit" type="submit">
             회원가입 {ARROW_ICON}
           </button>
-          <p className="ds-auth-foot">가입하면 인증 메일이 갑니다. 인증 후 운영자 승인을 받으면 참여할 수 있습니다.</p>
+          <p className="ds-auth-foot">가입하면 인증 메일이 갑니다. 인증을 마치면 바로 참여할 수 있습니다. 관리 화면 권한은 회원 가입과 따로 정합니다.</p>
         </form>
       ) : (
         <form action={signInWithPassword} className="ds-auth-form">
