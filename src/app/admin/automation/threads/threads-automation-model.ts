@@ -17,7 +17,7 @@ export const SOURCE_TYPES = [
 
 export type ReadinessLine = { key: keyof ThreadsReadiness; label: string; fact: Fact; fixHref: string | null };
 
-const KEYS_HREF = "/admin/distribution/connections#key-openai-api-key";
+const KEYS_HREF = "/admin/distribution/connections#cn-keys";
 const THREADS_HREF = "/admin/distribution/connections/threads";
 
 /**

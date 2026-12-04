@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DotText } from "@/components/distribution-console/dot-text";
 import { PageMain } from "@/app/_components/page-main";
+import { AdminPhotoBand } from "@/components/admin/admin-photo-band";
 import { formatKst } from "@/app/admin/distribution/connections/blog-extension/format";
 import { StatusNotice } from "@/components/status-notice";
 import type { TopicCandidateDto } from "@/server/distribution/topics/types";
@@ -17,20 +18,20 @@ const MARK = { value: "●", waiting: "○", error: "!", none: "–" } as const;
  * - 키 입력 칸 없음(키는 API 등록 화면 하나, Claude-master 결정 2).
  * - 수집은 POST 서버 동작. collectAction이 없으면 양식 대신 준비 중 글만 보인다(가짜 단추 없음).
  */
-export function ThreadsAutomationView({ result, notice, collectAction }: { result: ThreadsAutomationResult; notice: CollectNotice | null; collectAction?: (formData: FormData) => Promise<void> }) {
+export function ThreadsAutomationView({ result, notice, collectAction, embedded = false }: { result: ThreadsAutomationResult; notice: CollectNotice | null; collectAction?: (formData: FormData) => Promise<void>; embedded?: boolean }) {
   if (result.status !== "ok") {
-    return (
-      <PageMain title="쓰레드 자동화" keepAll>
+    const errorContent = (
         <StatusNotice tone="error" title={result.status === "denied" ? "승인된 관리자만 이용할 수 있습니다" : "자동화 상태를 불러오지 못했습니다"}>
           <p>{result.status === "denied" ? "로그인 상태와 관리자 승인을 확인하세요." : "잠시 뒤 다시 불러와 주세요."}</p>
         </StatusNotice>
-      </PageMain>
     );
+    return embedded
+      ? <div className="ds-main ds-main--keep-all"><div className="ds-container ds-section app-prose"><h1>쓰레드 자동화</h1>{errorContent}</div></div>
+      : <PageMain title="쓰레드 자동화" keepAll>{errorContent}</PageMain>;
   }
   const lines = readinessLines(result.readiness);
-  return (
-    // A안 사진 띠(Design 사양 3절): 머리말은 메뉴 이름, h1은 이 화면이 하는 일. 아직 없는 초안 만들기는 적지 않는다.
-    <PageMain title="글감 모으기" keepAll band={{ kicker: "쓰레드 자동화", photo: "prep", position: "50% 60%", lead: "공개 주소나 RSS에서 글감을 모읍니다." }}>
+  const content = (
+      <>
       {notice ? (
         <StatusNotice tone={notice.tone} title={notice.title} announce>
           <p>{notice.text}</p>
@@ -129,6 +130,9 @@ export function ThreadsAutomationView({ result, notice, collectAction }: { resul
         <Link className="ds-text-link" href="/admin/distribution/topics">글감 후보 전체 보기</Link>
       </p>
       <p className="ds-muted">모은 글감을 고르고 원고로 바꾸는 화면입니다.</p>
-    </PageMain>
+      </>
   );
+  return embedded
+    ? <div className="ds-main ds-main--keep-all"><AdminPhotoBand kicker="쓰레드 자동화" photo="prep" position="50% 60%" lead="공개 주소나 RSS에서 글감을 모읍니다." title="글감 모으기" /><div className="ds-container ds-section app-prose">{content}</div></div>
+    : <PageMain title="글감 모으기" keepAll band={{ kicker: "쓰레드 자동화", photo: "prep", position: "50% 60%" }}>{content}</PageMain>;
 }
