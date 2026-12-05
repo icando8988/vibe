@@ -239,7 +239,7 @@ export default function GuidePage() {
         <div className="flex justify-end pt-1">
           <Link
             href="/admin/automation/instagram/cardnews/settings"
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition-all shadow-md shadow-purple-600/20"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-md shadow-purple-600/20"
           >
             <KeyRound size={14} />
             <span>API 키 등록·설정 페이지로 이동</span>

@@ -12,7 +12,7 @@ interface DeleteButtonProps {
 
 const VARIANT_CLASSES: Record<NonNullable<DeleteButtonProps["variant"]>, string> = {
   pill: "rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100",
-  solid: "inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500",
+  solid: "inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700",
 };
 
 // 삭제 폼(form action)에 쓰이는 제출 버튼. 처리 중에는 비활성화 + "삭제 중..."

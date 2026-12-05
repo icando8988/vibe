@@ -87,7 +87,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
           <div className="relative flex w-full max-w-xs flex-1 flex-col border-r border-neutral-800 bg-[#171717] p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-neutral-800 pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-sm font-black text-white">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-700 text-sm font-black text-white">
                   @
                 </span>
                 <div>
@@ -141,7 +141,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                   >
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                        isActive ? "bg-amber-500 text-white" : "bg-neutral-800 text-neutral-400"
+                        isActive ? "bg-amber-700 text-white" : "bg-neutral-800 text-neutral-400"
                       }`}
                     >
                       {item.step}

@@ -1152,7 +1152,7 @@ function AiFormPageInner() {
                   type="button"
                   onClick={handleSendToExtension}
                   disabled={handoffLoading}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-50"
                 >
                   {handoffLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                   <span>🧩 네이버 입력기 전송</span>

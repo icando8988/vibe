@@ -95,7 +95,7 @@ export default function DashboardPage() {
           <div className="flex gap-2">
             <Link
               href={`${basePath}/candidates`}
-              className="px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-xl shadow-md shadow-green-500/20 transition-all"
+              className="px-4 py-2.5 bg-green-700 hover:bg-green-800 text-white text-sm font-bold rounded-xl shadow-md shadow-green-500/20 transition-all"
             >
               🔍 게시글 주제 수집
             </Link>
