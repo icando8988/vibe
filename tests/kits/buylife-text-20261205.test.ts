@@ -20,6 +20,10 @@ describe("쓰레드 매뉴얼 예약 방식 안내 = 설정 화면 실제 이름
     expect(g).not.toContain("AIMaster");
     expect(g).toContain("기본인 「내 cron-job.org」");
     expect(g).toContain("「관리자 선택: Vercel 예약 호출」");
+    // 2026-12-05 쓰레드 원본 대조: 키는 관리자 공용 키 저장소(허용된 차이) — 설정 화면 글('관리자가 연결한 cron-job.org')과 맞춘다.
+    expect(g).toContain("「내 cron-job.org」(관리자가 사이트 키 저장소에 연결한 무료 계정)");
+    expect(g).toContain("공용 키 저장소에 연결한 Google Gemini API 키로");
+    expect(g).not.toMatch(/본인 무료 계정|본인의 Google Gemini/);
     const dep = await import("@/kits/threads/lib/deployment");
     expect(dep.IS_STANDALONE).toBe(true);
     expect(read("src/kits/threads/lib/posts/memberScheduler.ts")).toContain('SCHEDULER_IS_STANDALONE ? "cronjob" : "vercel"');

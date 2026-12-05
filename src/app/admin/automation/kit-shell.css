@@ -6,3 +6,14 @@
 body:has(.kit-blog, .kit-instagram, .kit-threads) > .ds-footer {
   display: none;
 }
+
+/*
+ * 키트 링크는 원본처럼 글자색·밑줄을 물려받는다(2026-12-05 주인님 '삭제해', IT12master msg_3116c0af0f8b).
+ * 원본 키트는 Tailwind 기본 초기화(preflight)의 a { color: inherit; text-decoration: inherit }가 있었는데,
+ * 사이트용 kit-tailwind.css는 초기화를 빼서 브라우저 기본 파랑(들른 링크는 보라)·밑줄이 남았다.
+ * :where()로 특이도 (0,0,1) — 키트의 underline·hover:underline·text-* 클래스(0,1,0 이상)가 그대로 이긴다. 키트 밖 사이트 링크는 대상 아님.
+ */
+:where(.kit-blog, .kit-instagram, .kit-threads) a {
+  color: inherit;
+  text-decoration: inherit;
+}
