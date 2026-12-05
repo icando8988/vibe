@@ -501,7 +501,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">게시글 내용</label>
+        <label className="mb-1 block text-sm font-medium text-neutral-300">게시글 내용</label>
         {aiGenerateOnSubmit && (
           <p className="mb-1 text-xs text-neutral-400">
             {`"${submitLabel}" 클릭 시 위 AI 설정으로 자동 생성되어 채워집니다.`}
@@ -519,7 +519,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">이미지 & 캐러셀 (최대 20장)</label>
+        <label className="mb-1 block text-sm font-medium text-neutral-300">이미지 & 캐러셀 (최대 20장)</label>
 
         <div className="mb-2 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <label className="block text-sm font-medium text-neutral-700">
@@ -627,7 +627,7 @@ export function PostForm({
         </div>
         <input type="hidden" name="imageUrl" value={imageUrls.join(",")} />
         <input type="hidden" name="videoFileName" value={videoFileName} />
-        {uploadError && <p className="mt-1 text-xs text-red-600">{uploadError}</p>}
+        {uploadError && <p className="mt-1 text-xs text-red-400">{uploadError}</p>}
 
         {imageUrls.length > 0 && (
           <div className="mt-3 space-y-2">
@@ -669,7 +669,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-neutral-700">게시방식 결정</label>
+        <label className="mb-2 block text-sm font-medium text-neutral-300">게시방식 결정</label>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -683,7 +683,7 @@ export function PostForm({
               className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${
                 publishMode === option.value
                   ? "border-neutral-900 bg-neutral-900 text-white"
-                  : "border-neutral-300 text-neutral-600"
+                  : "border-neutral-300 text-neutral-300"
               }`}
             >
               <input
@@ -699,7 +699,7 @@ export function PostForm({
           ))}
         </div>
         {publishMode === "now" && !hasThreadsAccount && (
-          <p className="mt-2 text-xs text-red-600">
+          <p className="mt-2 text-xs text-red-400">
             Threads 계정이 연결되어 있지 않아 즉시 게시할 수 없습니다. 계정 연결 후 이용해주세요.
           </p>
         )}

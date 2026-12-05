@@ -36,7 +36,6 @@ const GUIDE_LINKS: { guideId: string; label: string }[] = [
   { guideId: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4", label: "Google Gemini API 키 발급받기" },
   { guideId: "1df95d8b-6a27-4de0-b1d9-8bbc218534ad", label: "Perplexity API 키 발급받기" },
   { guideId: "c315c6d7-4187-446a-86da-5c37d4274d54", label: "Pixabay 무료 사진 키 발급받기" },
-  { guideId: "ff6c331e-74a8-4b00-99c9-3b91f44f41f7", label: "Pexels 무료 사진 키 발급받기" },
 ];
 
 // 키 칸마다 옆에 붙는 「📖 발급 방법」 링크(2026-11-13 전체 점검). Apify·cron-job.org는 메인 사이트 매뉴얼 글이 아직 없어 뺐다.
@@ -47,7 +46,6 @@ const GUIDE_BY_PROVIDER: Partial<Record<ApiKeyProvider, string>> = {
   gemini: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4",
   perplexity: "1df95d8b-6a27-4de0-b1d9-8bbc218534ad",
   pixabay: "c315c6d7-4187-446a-86da-5c37d4274d54",
-  pexels: "ff6c331e-74a8-4b00-99c9-3b91f44f41f7",
   meta_app_id: INSTAGRAM_GUIDE_ID,
   meta_app_secret: INSTAGRAM_GUIDE_ID,
   facebook_app_id: INSTAGRAM_GUIDE_ID,
@@ -60,7 +58,6 @@ const META_PROVIDERS: ApiKeyProvider[] = ["meta_app_id", "meta_app_secret"];
 // 무료 사진 키 발급 주소(v1.63)
 const PHOTO_KEY_HELP: Partial<Record<ApiKeyProvider, { url: string; label: string }>> = {
   pixabay: { url: "https://pixabay.com/api/docs/", label: "Pixabay에서 무료 키 받기" },
-  pexels: { url: "https://www.pexels.com/api/", label: "Pexels에서 무료 키 받기" },
 };
 // Facebook 페이지 방식 전용(2026-10-16, Instagram 로그인 방식과 앱 ID가 달라 칸 분리)
 const FACEBOOK_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret"];
@@ -89,8 +86,9 @@ const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[
   },
   {
     title: "📷 카드뉴스 배경 무료 사진 (선택)",
-    description: "카드뉴스 4단계 「배경 생성」에서 AI 대신 무료 사진을 고를 때 씁니다. 둘 중 하나만 있어도 됩니다 — Pixabay(pixabay.com/api/docs 로그인 후 Parameters의 key), Pexels(pexels.com/api 가입 후 Your API Key). 둘 다 무료이며, 다른 프로그램(감성 글귀 등)에서 이미 넣었다면 그대로 「등록됨」입니다.",
-    providers: ["pixabay", "pexels"],
+    description: "카드뉴스 4단계 「배경 생성」에서 AI 대신 무료 사진을 고를 때 씁니다 — Pixabay(pixabay.com/api/docs 로그인 후 Parameters의 key). 무료이며, 다른 프로그램(감성 글귀 등)에서 이미 넣었다면 그대로 「등록됨」입니다.",
+    // 주인님 결정(12-05 "사용 안해 삭제해줘", 모든 화면): Pexels 칸은 그리지 않는다. 키 종류·저장값은 그대로 두고 무시한다.
+    providers: ["pixabay"],
   },
 ];
 
@@ -222,7 +220,7 @@ export default async function SettingsPage({
                 />
               ))}
               {section.providers
-                .filter((provider): provider is "pixabay" | "pexels" => (provider === "pixabay" || provider === "pexels") && keyMap.has(provider))
+                .filter((provider): provider is "pixabay" => provider === "pixabay" && keyMap.has(provider))
                 .map((provider) => (
                   <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />
                 ))}

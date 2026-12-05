@@ -89,7 +89,7 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
     id: "cn-keys-collect",
     title: "수집·사진 키",
     note: "주제 수집과 글에 붙일 무료 사진에 쓰는 키입니다.",
-    providers: ["apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key"],
+    providers: ["apify_api_key", "youtube_api_key", "pixabay_api_key"],
   },
   {
     id: "cn-keys-schedule",
@@ -100,6 +100,9 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
 ]);
 
 /** 시크릿류는 앞부분도 보이지 않게 늘 전부 가린다(복호화도 하지 않음). */
+/** 화면에 그리지 않는 키(주인님 12-05 "Pexels 사용 안해 삭제해줘", 모든 화면). 키 종류·저장값은 그대로 두고 화면에서만 뺀다. */
+export const HIDDEN_KEY_PROVIDERS: readonly ApiKeyProvider[] = Object.freeze(["pexels_api_key"]);
+
 export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "instagram_app_secret", "facebook_app_secret"]);
 
 export const FULL_MASK = "••••••••";

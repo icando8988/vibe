@@ -65,7 +65,7 @@ export default function GuidePage() {
               </div>
               <h3 className="font-bold text-slate-100 text-sm mb-1.5">AI API 키 등록</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Gemini(이미지) 및 OpenAI/Claude(캡션), Perplexity(트렌드) 회원 본인 키를 등록합니다. 키 칸 옆 「📖 발급 방법」을 누르면 발급 매뉴얼이 새 창으로 열립니다. 카드뉴스 무료 사진(Pixabay·Pexels)·인기 게시물 수집(Apify)은 쓸 때만 넣으면 됩니다.
+                Gemini(이미지) 및 OpenAI/Claude(캡션), Perplexity(트렌드) 회원 본인 키를 등록합니다. 키 칸 옆 「📖 발급 방법」을 누르면 발급 매뉴얼이 새 창으로 열립니다. 카드뉴스 무료 사진(Pixabay)·인기 게시물 수집(Apify)은 쓸 때만 넣으면 됩니다.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-pink-400 font-medium">
@@ -318,7 +318,7 @@ export default function GuidePage() {
           <div className="p-4 rounded-lg bg-[#0d0f17] border border-[#262c3d] space-y-2">
             <h4 className="font-bold text-pink-300 text-xs">Q. AI를 쓰지 않고 내 사진과 글로만 올릴 수 있나요?</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              네. 새 글 화면의 「이미지 파일 직접 첨부」에 내 사진을 넣거나(카드뉴스는 여러 장을 한 번에 선택 가능){!IS_STANDALONE && " 「무료 사진으로 첨부」에서 Pixabay·Pexels 사진을 고른 뒤"} 캡션을 쓰면, 주제가 비어 있어도 AI 호출 없이 그대로 저장·예약·게시됩니다. 장마다 「✂ 누끼·🙈 가리기·🧽 지우기」 버튼으로 배경 지우기 같은 간단한 손질도 할 수 있습니다.
+              네. 새 글 화면의 「이미지 파일 직접 첨부」에 내 사진을 넣거나(카드뉴스는 여러 장을 한 번에 선택 가능){!IS_STANDALONE && " 「무료 사진으로 첨부」에서 Pixabay 사진을 고른 뒤"} 캡션을 쓰면, 주제가 비어 있어도 AI 호출 없이 그대로 저장·예약·게시됩니다. 장마다 「✂ 누끼·🙈 가리기·🧽 지우기」 버튼으로 배경 지우기 같은 간단한 손질도 할 수 있습니다.
             </p>
           </div>
 

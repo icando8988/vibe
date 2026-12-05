@@ -22,7 +22,8 @@ const LABELS: Record<ApiKeyProvider, string> = {
   openai: "OpenAI API 키", gemini: "Google Gemini API 키", perplexity: "Perplexity API 키",
   pixabay: "Pixabay API 키", pexels: "Pexels API 키", cronjob_org_api_key: "cron-job.org API 키",
 };
-const PHOTO_PROVIDERS = ["pixabay", "pexels"] as const;
+// 주인님 지시(12-05 "사용 안해 삭제해줘"): 글 첨부 무료 사진은 Pixabay만. 저장된 Pexels 키가 있어도 여기서는 그리지 않는다(키 종류·저장소는 그대로).
+const PHOTO_PROVIDERS = ["pixabay"] as const;
 const SECTION = "space-y-3 rounded-xl border p-4 sm:p-5";
 const NOTE = "text-sm text-slate-600";
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50";
@@ -128,9 +129,8 @@ export default async function SettingsPage({ searchParams }: {
       <section aria-labelledby="threads-photos-title" className={`${SECTION} border-emerald-300 bg-emerald-50`} data-photo-keys>
         <h2 id="threads-photos-title" className="text-base font-bold">글 첨부 무료 사진 (선택)</h2>
         <p className={NOTE}>
-          새 글에 무료 사진을 추가할 때 쓰며 하나만 등록해도 됩니다. {" "}
+          새 글에 무료 사진을 추가할 때 씁니다. {" "}
           <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer" className="underline">Pixabay 키 받기</a>
-          {" · "}<a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer" className="underline">Pexels 키 받기</a>
         </p>
         {PHOTO_PROVIDERS.map(keyRow)}
         {PHOTO_PROVIDERS.filter((provider) => {

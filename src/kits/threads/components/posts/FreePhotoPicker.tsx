@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { PHOTO_PROVIDERS, type Photo, type PhotoProvider } from "@/kits/threads/lib/photoSearch";
+import type { Photo, PhotoProvider } from "@/kits/threads/lib/photoSearch";
 import { toEnglishKeywords } from "@/kits/threads/lib/photoKeywords";
 
 /**
- * v1.29: 글 첨부 이미지에 무료 사진(회원 본인 Pixabay·Pexels 키). 고르면 서버(/api/automation/threads/photos)가 post-images/<회원>/ 에 저장한 주소를 넘긴다.
+ * v1.29: 글 첨부 이미지에 무료 사진(회원 본인 Pixabay 키 — 사이트판은 Pexels를 쓰지 않는다, 주인님 12-05). 고르면 서버(/api/automation/threads/photos)가 post-images/<회원>/ 에 저장한 주소를 넘긴다.
  * 이 컴포넌트는 글 작성 <form> 안에 들어가므로 검색어 Enter는 반드시 preventDefault(새 글 제출·AI 자동 생성 방지, INSTA v1.65 사고).
  */
 export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }: { defaultQuery: string; disabled?: boolean; remaining: number; onPicked: (url: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [provider, setProvider] = useState<PhotoProvider>("pixabay");
+  const provider: PhotoProvider = "pixabay"; // 제공처가 하나뿐이라 고르는 칸 없음
   const [query, setQuery] = useState("");
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
   if (!open) {
     return (
       <button type="button" data-free-photo-open disabled={disabled || remaining <= 0} onClick={() => setOpen(true)} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
-        📷 무료 사진으로 추가 (Pixabay·Pexels)
+        📷 무료 사진으로 추가 (Pixabay)
       </button>
     );
   }
@@ -78,13 +78,6 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
   return (
     <div className="w-full space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3" data-free-photo>
       <div className="flex gap-2">
-        <select aria-label="사진 제공처" value={provider} onChange={(e) => setProvider(e.target.value as PhotoProvider)} className="w-28 shrink-0 rounded-lg border border-neutral-300 px-2 py-2 text-sm text-neutral-700">
-          {PHOTO_PROVIDERS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
         <input
           aria-label="사진 검색어"
           value={query}
@@ -105,7 +98,7 @@ export function FreePhotoPicker({ defaultQuery, disabled, remaining, onPicked }:
           {busy === "search" ? "검색 중…" : "검색"}
         </button>
       </div>
-      <p className="text-xs text-neutral-500">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어로 찾으면 결과가 더 많아요(예: 「커피」 → coffee). 누르면 이미지 목록에 추가됩니다(남은 {remaining}장).</p>
+      <p className="text-xs text-neutral-500">본인 Pixabay 키로 검색합니다(무료). 영어로 찾으면 결과가 더 많아요(예: 「커피」 → coffee). 누르면 이미지 목록에 추가됩니다(남은 {remaining}장).</p>
       {translateNote && <p className="text-xs text-amber-700">{translateNote}</p>}
       {error && (
         <p className="text-xs text-red-600">

@@ -68,12 +68,12 @@ export default async function CandidatesPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-neutral-900">게시글 주제 수집 및 분류</h1>
+          <h1 className="text-2xl font-semibold text-neutral-100">게시글 주제 수집 및 분류</h1>
           <Link href="/admin/automation/threads/posts/new" className="text-sm font-medium text-neutral-600 hover:text-neutral-900 hover:underline">
             수집 없이 바로 글쓰기 →
           </Link>
         </div>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-neutral-400">
           HTTP(특정 URL), RSS(구독 피드), Perplexity(트렌드 검색) 중 하나를 선택해서 Threads에 올릴
           게시글 주제와 초안을 생성하고 카테고리별로 분류 관리합니다.
         </p>
@@ -127,7 +127,7 @@ export default async function CandidatesPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제 ({candidates?.length ?? 0}건)</h2>
+        <h2 className="mb-3 text-lg font-medium text-neutral-100">수집된 게시글 주제 ({candidates?.length ?? 0}건)</h2>
         <CandidateList candidates={candidates ?? []} categories={categories} />
       </div>
     </div>

@@ -7,7 +7,7 @@ import { IMAGE_MODELS } from "@/server/kit-instagram/lib/cardnews/ai/imageModels
 import { CardCanvas } from "@/components/kit-instagram/cardnews/studio/CardCanvas";
 import { useStudio } from "@/components/kit-instagram/cardnews/studio/ProjectProvider";
 import { PhotoSearchPanel } from "@/components/kit-instagram/cardnews/studio/PhotoSearchPanel";
-import { PHOTO_PROVIDERS, type PhotoProvider } from "@/server/kit-instagram/lib/cardnews/photoSearch";
+import type { PhotoProvider } from "@/server/kit-instagram/lib/cardnews/photoSearch";
 import { toEnglishKeywords } from "@/server/kit-instagram/lib/cardnews/photoKeywords";
 import { BTN_GHOST, BTN_PRIMARY, Card, ErrorNote, Field, INPUT, NeedPlan, SELECT, StepHeader } from "@/components/kit-instagram/cardnews/studio/ui";
 
@@ -22,7 +22,7 @@ export default function BackgroundPage() {
   const [needKey, setNeedKey] = useState(false);
   const runningAll = useRef(false);
   // 전체 무료 사진 자동 채우기(무료, AI 없음): 배경이 없는 장마다 제목으로 검색해 첫 사진을 넣는다.
-  const [fillProvider, setFillProvider] = useState<PhotoProvider>("pixabay");
+  const fillProvider: PhotoProvider = "pixabay"; // 사이트판은 Pixabay만(Pexels 삭제, 주인님 12-05) — 제공처 고르는 칸 없음
   const [photoKeyNote, setPhotoKeyNote] = useState("");
   // v1.65: 장마다 서로 다른 사진 — 이번 채우기에서 이미 고른 사진(제공처 주소)은 건너뛴다.
   const [distinctPhotos, setDistinctPhotos] = useState(true);
@@ -155,7 +155,7 @@ export default function BackgroundPage() {
 
   return (
     <div className="space-y-6">
-      <StepHeader step={4} title="배경 생성" desc="페이지마다 배경 이미지를 AI로 만들거나 무료 사진(Pixabay·Pexels)에서 고릅니다. 글자는 이미지에 넣지 않고 우리가 위에 얹습니다." />
+      <StepHeader step={4} title="배경 생성" desc="페이지마다 배경 이미지를 AI로 만들거나 무료 사진(Pixabay)에서 고릅니다. 글자는 이미지에 넣지 않고 우리가 위에 얹습니다." />
 
       <Card className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -186,13 +186,6 @@ export default function BackgroundPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-[#262c3d] pt-3">
-          <select aria-label="자동 채우기 사진 제공처" className={`${SELECT.replace("w-full ", "")} w-28 px-2 py-2 text-xs`} value={fillProvider} onChange={(e) => setFillProvider(e.target.value as PhotoProvider)}>
-            {PHOTO_PROVIDERS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
           <button type="button" data-photo-fill disabled={anyLoading || missing === 0} onClick={() => void fillAllWithPhotos()} className={BTN_GHOST}>
             <Camera className="h-4 w-4" /> 전체 무료 사진 자동 채우기
           </button>
