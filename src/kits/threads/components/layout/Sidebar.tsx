@@ -43,7 +43,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
       {/* 📱 모바일 상단 고정 헤더 (화면 폭 < 768px) */}
       <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-neutral-800 bg-[#171717]/95 px-4 backdrop-blur-md md:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 text-sm font-black text-white shadow-xs">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-700 to-amber-800 text-sm font-black text-white shadow-xs">
             @
           </span>
           <div className="min-w-0">
@@ -204,7 +204,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
           {/* 브랜드 헤더 */}
           <div className="mb-5 px-2">
             <div className="flex items-center gap-2 mb-1">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 text-sm font-black text-white shadow-xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-700 to-amber-800 text-sm font-black text-white shadow-xs">
                 @
               </span>
               <div className="min-w-0">
@@ -266,7 +266,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                           isActive
-                            ? "bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-xs"
+                            ? "bg-gradient-to-br from-amber-700 to-amber-800 text-white shadow-xs"
                             : "bg-neutral-800 text-neutral-400 group-hover:bg-neutral-700 group-hover:text-neutral-200"
                         }`}
                       >

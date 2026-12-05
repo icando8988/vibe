@@ -8,7 +8,7 @@ import { useStudio, type SaveStatus } from "./ProjectProvider";
 
 export const INPUT = "w-full rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-purple-500 focus:outline-hidden focus:ring-1 focus:ring-purple-500";
 export const SELECT = "w-full rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3 py-2.5 text-sm text-slate-100 focus:border-purple-500 focus:outline-hidden focus:ring-1 focus:ring-purple-500";
-export const BTN_PRIMARY = "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-amber-500 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-pink-500/20 hover:opacity-95 transition-opacity disabled:cursor-not-allowed disabled:opacity-50";
+export const BTN_PRIMARY = "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-700 via-purple-600 to-amber-700 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-pink-500/20 hover:opacity-95 transition-opacity disabled:cursor-not-allowed disabled:opacity-50";
 export const BTN_GHOST = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#262c3d] bg-[#161922] px-4 py-2.5 text-sm font-bold text-slate-300 hover:bg-[#1e2230] hover:text-slate-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -56,7 +56,7 @@ export function StepHeader({ step, title, desc }: { step: number; title: string;
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-sm font-bold text-white shadow-md shadow-pink-500/20">{step}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-pink-700 to-purple-600 text-sm font-bold text-white shadow-md shadow-pink-500/20">{step}</span>
           <h1 className="text-xl font-bold text-slate-100">{title}</h1>
         </div>
         <p className="mt-1 text-sm text-slate-400">{desc}</p>

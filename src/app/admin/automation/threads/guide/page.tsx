@@ -8,7 +8,7 @@ export default function GuidePage() {
       {/* 🤖 헤더 및 캐릭터 안내 말풍선 */}
       <div className="rounded-2xl border border-neutral-800 bg-[#1f1f1f] p-6 shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 text-2xl font-black text-white shadow-lg">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-700 to-amber-800 text-2xl font-black text-white shadow-lg">
             🤖
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -260,7 +260,7 @@ export default function GuidePage() {
         <div className="flex gap-2.5 shrink-0">
           <Link
             href="/admin/automation/threads/posts/new"
-            className="rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-2 text-xs font-bold text-white hover:from-amber-400 hover:to-amber-500 transition-all shadow-sm"
+            className="rounded-lg bg-gradient-to-r from-amber-700 to-amber-800 px-4 py-2 text-xs font-bold text-white hover:from-amber-800 hover:to-amber-900 transition-all shadow-sm"
           >
             📝 새 게시글 작성
           </Link>

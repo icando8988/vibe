@@ -106,7 +106,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                     isActive
-                      ? "bg-gradient-to-tr from-pink-500 to-purple-600 text-white shadow-sm"
+                      ? "bg-gradient-to-tr from-pink-700 to-purple-600 text-white shadow-sm"
                       : "bg-[#0d0f17] text-slate-400 border border-[#262c3d] group-hover:border-slate-500 group-hover:text-slate-200"
                   }`}
                 >

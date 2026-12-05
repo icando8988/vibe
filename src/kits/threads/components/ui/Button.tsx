@@ -12,7 +12,7 @@ const variantClasses: Record<Variant, string> = {
   secondary: "bg-neutral-800 text-neutral-200 border border-neutral-700 hover:bg-neutral-700 hover:text-white disabled:opacity-50",
   danger: "bg-red-600 text-white hover:bg-red-500 disabled:opacity-50",
   ghost: "bg-transparent text-neutral-400 hover:bg-neutral-800 hover:text-white",
-  amber: "bg-gradient-to-r from-amber-500 to-amber-600 text-white font-semibold hover:from-amber-400 hover:to-amber-500 disabled:opacity-50 shadow-xs",
+  amber: "bg-gradient-to-r from-amber-700 to-amber-800 text-white font-semibold hover:from-amber-800 hover:to-amber-900 disabled:opacity-50 shadow-xs",
 };
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
