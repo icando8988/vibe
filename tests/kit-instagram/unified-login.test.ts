@@ -41,7 +41,18 @@ vi.mock("@/server/kit-instagram/lib/supabase/server", () => ({
 }));
 vi.mock("@/server/kit-instagram/lib/apiKeys", async () => {
   const labels = await import("@/server/kit-instagram/lib/apiKeyLabels");
-  return { PROVIDER_LABELS: labels.PROVIDER_LABELS, resolveApiKey: async (_s: unknown, _u: string, p: string) => keys[p] ?? null };
+  const pair = await import("@/server/kit-instagram/lib/metaAppPair");
+  return {
+    PROVIDER_LABELS: labels.PROVIDER_LABELS,
+    resolveApiKey: async (_s: unknown, _u: string, p: string) => keys[p] ?? null,
+    // 실제 apiKeys.resolveMetaAppPair와 같은 판정(같은 칸 쌍 — metaAppPair.ts)
+    resolveMetaAppPair: async () => {
+      const source = pair.metaAppPairSource((p) => !!keys[p]);
+      if (!source) return null;
+      const k = pair.META_APP_PAIR_KEYS[source];
+      return { appId: keys[k.id]!, appSecret: keys[k.secret]!, source };
+    },
+  };
 });
 vi.mock("@/server/kit-instagram/lib/instagram/accountStore", () => ({
   TOKEN_STORE_NOT_READY: "not-ready",
@@ -99,7 +110,7 @@ describe("1. 로그인 주소·콜백 주소", () => {
   });
   it("콜백 파일이 그 경로에 있고 같은 상수로 교환한다", () => {
     const src = readFileSync("src/app/api/automation/instagram/instagram/callback/unified/route.ts", "utf8");
-    expect(src).toContain("exchangeUnifiedCode(code, appId, appSecret, UNIFIED_REDIRECT_NEW)");
+    expect(src).toContain("exchangeUnifiedCode(code, pair.appId, pair.appSecret, UNIFIED_REDIRECT_NEW)");
     expect(src).toContain("user.id !== state");
     expect(src).toContain("checkProgramAccessApi()");
     expect(src).not.toContain("exchangeForLongLivedFacebookToken");
@@ -185,8 +196,9 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
     }
     throw new Error("redirect 없음");
   };
-  it("Facebook 앱 ID + 구성 ID → 통합 로그인 창(config_id, 새 콜백)", async () => {
+  it("Facebook 앱 ID·시크릿 + 구성 ID → 통합 로그인 창(config_id, 새 콜백)", async () => {
     keys.facebook_app_id = APP_ID;
+    keys.facebook_app_secret = "s".repeat(32);
     keys.unified_config_id = CONFIG_ID;
     const u = new URL(await run("unified_login"));
     expect(u.searchParams.get("config_id")).toBe(CONFIG_ID);
@@ -194,13 +206,15 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
     expect(u.searchParams.get("redirect_uri")).toBe(`${SITE}/api/automation/instagram/instagram/callback/unified`);
     expect(u.searchParams.has("scope")).toBe(false);
   });
-  it("Facebook 앱 ID가 없으면 meta_app_id로(facebook_login과 같은 순서)", async () => {
+  it("Facebook 앱 쌍이 없으면 meta 앱 쌍으로(facebook_login과 같은 순서)", async () => {
     keys.meta_app_id = "555555555";
+    keys.meta_app_secret = "s".repeat(32);
     keys.unified_config_id = CONFIG_ID;
     expect(new URL(await run("unified_login")).searchParams.get("client_id")).toBe("555555555");
   });
   it("구성 ID 없음·숫자 아님 → 설정 화면 안내(로그인 창으로 안 감)", async () => {
     keys.facebook_app_id = APP_ID;
+    keys.facebook_app_secret = "s".repeat(32);
     for (const bad of [null, "abc123456", "12"]) {
       keys.unified_config_id = bad;
       const url = await run("unified_login");
@@ -208,18 +222,69 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
       expect(decodeURIComponent(url)).toContain("통합 로그인 구성 ID");
     }
   });
-  it("앱 ID가 없으면 예전처럼 Facebook 앱 ID 안내", async () => {
+  it("앱 쌍이 없으면 같은 칸 쌍 안내", async () => {
     keys.unified_config_id = CONFIG_ID;
-    expect(decodeURIComponent(await run("unified_login"))).toContain("Facebook 앱 ID");
+    expect(decodeURIComponent(await run("unified_login"))).toContain("같은 칸 묶음");
   });
   it("기존 두 방식과 모르는 값은 예전 그대로", async () => {
     keys.facebook_app_id = APP_ID;
+    keys.facebook_app_secret = "s".repeat(32);
     keys.meta_app_id = "555555555";
     const fb = new URL(await run("facebook_login"));
     expect(fb.searchParams.get("scope")).toContain("pages_show_list");
     expect(fb.searchParams.has("config_id")).toBe(false);
     expect(new URL(await run("weird")).searchParams.get("scope")).toContain("pages_show_list");
     expect(new URL(await run("instagram_login")).origin).toBe("https://www.instagram.com");
+  });
+});
+
+describe("4-b. 같은 칸 쌍: Facebook 앱 ID만 있고 시크릿 없음 + Instagram 앱 쌍(예전 결함 경우)", () => {
+  const run = async (method: string) => {
+    const { connectInstagramAccountAction } = await import("@/server/kit-instagram/lib/actions/accounts");
+    const f = new FormData();
+    f.set("method", method);
+    try {
+      await connectInstagramAccountAction(f);
+    } catch (e) {
+      if (e instanceof RedirectSignal) return e.url;
+      throw e;
+    }
+    throw new Error("redirect 없음");
+  };
+  it("연결 시작은 meta 쌍 ID로(facebook_login·unified_login 모두)", async () => {
+    keys.facebook_app_id = APP_ID;
+    keys.meta_app_id = "555555555";
+    keys.meta_app_secret = "m".repeat(32);
+    keys.unified_config_id = CONFIG_ID;
+    expect(new URL(await run("facebook_login")).searchParams.get("client_id")).toBe("555555555");
+    expect(new URL(await run("unified_login")).searchParams.get("client_id")).toBe("555555555");
+  });
+  it("Facebook 콜백도 같은 meta 쌍으로 코드 교환(연결 시작과 같은 앱)", async () => {
+    keys.facebook_app_id = APP_ID;
+    keys.meta_app_id = "555555555";
+    keys.meta_app_secret = "m".repeat(32);
+    const { calls } = mockFetch([
+      { status: 200, body: { access_token: "SHORT" } },
+      { status: 200, body: { access_token: "LONG", expires_in: 5184000 } },
+      { status: 200, body: { data: [{ id: "P1", access_token: "PT", name: "페이지" }] } },
+      { status: 200, body: { instagram_business_account: { id: "IG1" } } },
+      { status: 200, body: { username: "a" } },
+    ]);
+    const { GET } = await import("@/app/api/automation/instagram/instagram/callback/route");
+    const { NextRequest } = await import("next/server");
+    const res = await GET(new NextRequest(`${SITE}/api/automation/instagram/instagram/callback?code=C&state=${USER}`));
+    expect(res.headers.get("location")).toBe(`${SITE}/admin/automation/instagram/accounts/select`);
+    const ex = new URL(calls[0]!);
+    expect(ex.searchParams.get("client_id")).toBe("555555555");
+    expect(ex.searchParams.get("client_secret")).toBe("m".repeat(32));
+    expect(new URL(calls[1]!).searchParams.get("client_id")).toBe("555555555");
+  });
+  it("두 쌍 모두 불완전하면 연결 시작에서 같은 칸 쌍 안내(Meta로 안 감)", async () => {
+    keys.facebook_app_id = APP_ID;
+    keys.meta_app_secret = "m".repeat(32);
+    const url = await run("facebook_login");
+    expect(url.startsWith("/admin/automation/instagram/settings?error=connect_failed")).toBe(true);
+    expect(decodeURIComponent(url)).toContain("같은 칸 묶음");
   });
 });
 
@@ -238,6 +303,7 @@ describe("5. 확정 저장(confirmInstagramAccountAction)", () => {
   };
   it("통합 로그인: auth_method unified_login, page_id null, 만료 null", async () => {
     keys.facebook_app_id = APP_ID;
+    keys.facebook_app_secret = "s".repeat(32);
     cookieValue = `sealed:${JSON.stringify({ accessToken: "SUAT", expiresInSeconds: null, authMethod: "unified_login", candidates: [{ pageId: "1784", pageName: "", igUserId: "1784", igUsername: "wonderful" }] })}`;
     expect(await confirm("1784")).toBe("/admin/automation/instagram/settings?connected=1");
     expect(saved.insta).toEqual([{ ig_user_id: "1784", ig_username: "wonderful", page_id: null, auth_method: "unified_login", access_token: "SUAT", token_expires_at: null }]);
@@ -293,7 +359,9 @@ describe("6. 콜백(가짜 응답)", () => {
   it("앱 시크릿이 없으면 설정 화면으로(Meta 호출 없음)", async () => {
     keys.facebook_app_id = APP_ID;
     const spy = vi.spyOn(globalThis, "fetch");
-    expect((await call(`code=C&state=${USER}`)).headers.get("location")).toBe(`${SITE}/admin/automation/instagram/settings?error=connect_failed`);
+    const loc = (await call(`code=C&state=${USER}`)).headers.get("location") ?? "";
+    expect(loc.startsWith(`${SITE}/admin/automation/instagram/settings?error=connect_failed&reason=`)).toBe(true);
+    expect(decodeURIComponent(loc)).toContain("같은 칸 묶음");
     expect(spy).not.toHaveBeenCalled();
   });
 });

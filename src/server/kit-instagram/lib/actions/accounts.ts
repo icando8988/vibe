@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
 import { requireProgramAccess } from "@/server/kit-instagram/lib/access";
-import { resolveApiKey, PROVIDER_LABELS } from "@/server/kit-instagram/lib/apiKeys";
+import { resolveApiKey, resolveMetaAppPair, PROVIDER_LABELS } from "@/server/kit-instagram/lib/apiKeys";
+import { META_APP_PAIR_MISSING } from "@/server/kit-instagram/lib/metaAppPair";
 import { UNIFIED_CONFIG_ID_PATTERN, getFacebookAuthorizeUrl, getInstagramAuthorizeUrl, getUnifiedAuthorizeUrl } from "@/server/kit-instagram/lib/instagram/client";
 import { FACEBOOK_REDIRECT_FOR, INSTAGRAM_REDIRECT_FOR, UNIFIED_REDIRECT_NEW, type CallbackMode } from "@/server/kit-instagram/lib/oauthRedirect";
 import { PENDING_INSTAGRAM_CONNECTION_COOKIE, openPendingConnection, pendingAuthMethod, type PendingInstagramConnection } from "@/server/kit-instagram/lib/instagram/pendingConnection";
@@ -18,7 +19,7 @@ import { deleteSharedInstagramAccount, saveSharedInstagramAccount } from "@/serv
  * 두 방식 모두 회원 본인 Meta 앱(App ID/Secret)이 먼저 등록되어 있어야 한다(운영자 공용 앱 없음).
  * - facebook_login: Facebook 로그인 + 페이지에 연결된 인스타그램 비즈니스 계정.
  * - instagram_login: Instagram API with Instagram Login.
- * - unified_login: Meta "API setup with Unified login"(2026-12-05). 앱 ID는 facebook_login과 같은 순서(facebook_app_id → meta_app_id),
+ * - unified_login: Meta "API setup with Unified login"(2026-12-05). 앱 ID는 facebook_login과 같은 쌍(resolveMetaAppPair),
  *   구성 ID(unified_config_id)가 더 필요하다. 다른 form 필드는 없다(callback 값 무시).
  */
 export async function connectInstagramAccountAction(formData: FormData) {
@@ -29,16 +30,16 @@ export async function connectInstagramAccountAction(formData: FormData) {
   const usesFacebookApp = method !== "instagram_login";
 
   const supabase = await createClient();
-  // Facebook 페이지 방식은 Facebook 앱 ID(전용 칸, 2026-10-16), 비어 있으면 같은 회원의 기존 칸 값 — 기존 연결 유지.
-  // Instagram 로그인 방식은 Instagram 앱 ID(meta_app_id).
-  const appId =
-    usesFacebookApp
-      ? (await resolveApiKey(supabase, user.id, "facebook_app_id")) ?? (await resolveApiKey(supabase, user.id, "meta_app_id"))
-      : await resolveApiKey(supabase, user.id, "meta_app_id");
+  // Facebook 로그인·통합 로그인: 콜백이 코드를 바꿀 때와 같은 "같은 칸 쌍"(ID·시크릿 둘 다 있는 쌍, Facebook 앱 우선)의 ID로 인증한다(2026-12-05).
+  //   예전엔 facebook_app_id만 있고 시크릿이 없어도 그 ID로 보내 콜백에서 실패했다.
+  // Instagram 로그인 방식은 Instagram 앱 ID(meta_app_id) — 그대로.
+  const appId = usesFacebookApp
+    ? ((await resolveMetaAppPair(supabase, user.id))?.appId ?? null)
+    : await resolveApiKey(supabase, user.id, "meta_app_id");
   if (!appId) {
     redirect(
       `/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent(
-        `${usesFacebookApp ? PROVIDER_LABELS.facebook_app_id : PROVIDER_LABELS.meta_app_id}가 없습니다. 설정 페이지에서 본인 Meta 앱 값을 먼저 등록해주세요.`,
+        usesFacebookApp ? META_APP_PAIR_MISSING : `${PROVIDER_LABELS.meta_app_id}가 없습니다. 설정 페이지에서 본인 Meta 앱 값을 먼저 등록해주세요.`,
       )}`,
     );
   }
@@ -116,7 +117,7 @@ export async function confirmInstagramAccountAction(formData: FormData) {
     authMethod: method,
     accessToken: pending.accessToken,
     tokenExpiresAt,
-    appId: (await resolveApiKey(supabase, user.id, "facebook_app_id")) ?? (await resolveApiKey(supabase, user.id, "meta_app_id")),
+    appId: (await resolveMetaAppPair(supabase, user.id))?.appId ?? null,
   });
 
   revalidatePath("/admin/automation/instagram/settings");
