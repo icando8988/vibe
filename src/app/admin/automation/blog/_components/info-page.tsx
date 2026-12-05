@@ -21,7 +21,7 @@ export default function InfoPage({ title, children }: InfoPageProps) {
               ← 다른 프로그램 보기
             </a>
             )}
-            <Link href="/" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline transition-colors">
+            <Link href="/" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] transition-colors">
               홈으로
             </Link>
           </div>

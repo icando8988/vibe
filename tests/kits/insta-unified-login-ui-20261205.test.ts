@@ -11,9 +11,9 @@ const GUIDE = code(read("src/app/admin/automation/instagram/guide/page.tsx"));
 const SELECT = code(read("src/app/admin/automation/instagram/accounts/select/page.tsx"));
 
 describe("인스타 통합 로그인 — 설정 화면", () => {
-  it("기존 두 연결 단추는 그대로, 통합 로그인 단추를 하나 더한다", () => {
+  it("Facebook 연결 단추와 통합 로그인 단추(Instagram 로그인 방식은 12-06 삭제)", () => {
     expect(SETTINGS).toContain('<input type="hidden" name="method" value="facebook_login" />');
-    expect(SETTINGS).toContain('<input type="hidden" name="method" value="instagram_login" />');
+    expect(SETTINGS).not.toContain('value="instagram_login"');
     expect(SETTINGS.match(/name="method" value="unified_login"/g)).toHaveLength(1);
     expect(SETTINGS).toContain("통합 로그인으로 연결하기");
   });
@@ -51,9 +51,9 @@ describe("인스타 통합 로그인 — 설정 화면", () => {
 });
 
 describe("인스타 통합 로그인 — 매뉴얼·선택 화면·연결 화면", () => {
-  it("매뉴얼 경로 C", () => {
-    expect(GUIDE).toContain("🔗 경로 C. 통합 로그인 방식");
-    expect(GUIDE).toContain("세 가지 경로 중 1개만");
+  it("매뉴얼 경로 B(Instagram 로그인 경로 삭제 뒤 두 가지)", () => {
+    expect(GUIDE).toContain("🔗 경로 B. 통합 로그인 방식");
+    expect(GUIDE).toContain("두 가지 경로 중 1개만");
     expect(GUIDE).toContain("API setup with Unified login");
   });
 

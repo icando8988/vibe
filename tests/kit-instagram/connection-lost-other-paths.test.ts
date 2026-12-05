@@ -116,3 +116,58 @@ describe("4. Threads 키트 상태 확인 반복(실제 실행, 가짜 fetch)", 
     expect(calls.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("5. Threads 키트 컨테이너 만들기·게시 단계(지휘자 승인 msg_8eb03d7256ad)", () => {
+  const base = { accessToken: "T", threadsUserId: "u1", text: "글" };
+  function mock(queue: Array<{ status: number; body: unknown } | "network">) {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      calls.push(String(input));
+      const n = queue.shift();
+      if (!n) throw new Error("예상 밖 호출");
+      if (n === "network") throw new TypeError("fetch failed");
+      return new Response(JSON.stringify(n.body), { status: n.status });
+    });
+    return calls;
+  }
+  it("컨테이너 만들기 190 → 다시 연결 안내(Meta 원문 없음), 호출 1번", async () => {
+    const { publishThreadsPost, ThreadsConnectionLostError } = await import("@/kits/threads/lib/threads/client");
+    const calls = mock([{ status: 400, body: { error: { message: "Error validating access token", code: 190 } } }]);
+    const err = await publishThreadsPost(base).catch((e) => e);
+    expect(err).toBeInstanceOf(ThreadsConnectionLostError);
+    expect(err.message).not.toContain("Error validating");
+    expect(calls).toHaveLength(1);
+  });
+  it("컨테이너 만들기 다른 오류(100)는 예전처럼 Meta 문구", async () => {
+    const { publishThreadsPost, ThreadsConnectionLostError } = await import("@/kits/threads/lib/threads/client");
+    mock([{ status: 400, body: { error: { message: "Invalid parameter", code: 100 } } }]);
+    const err = await publishThreadsPost(base).catch((e) => e);
+    expect(err).not.toBeInstanceOf(ThreadsConnectionLostError);
+    expect(err.message).toBe("Invalid parameter");
+  });
+  it("게시 단계 401/190 → 다시 연결 안내(게시 거절 확정), 게시 호출 1번", async () => {
+    const { publishThreadsPost, ThreadsConnectionLostError } = await import("@/kits/threads/lib/threads/client");
+    const calls = mock([{ status: 200, body: { id: "C1" } }, { status: 401, body: { error: { message: "x", code: 190 } } }]);
+    const err = await publishThreadsPost(base).catch((e) => e);
+    expect(err).toBeInstanceOf(ThreadsConnectionLostError);
+    expect(calls.filter((c) => c.includes("threads_publish"))).toHaveLength(1);
+  });
+  it("게시 단계 5xx는 코드 190이 와도 예전처럼 '결과 모름'(중복 방지 규칙 그대로)", async () => {
+    const { publishThreadsPost, isThreadsPublishOutcomeUnknown } = await import("@/kits/threads/lib/threads/client");
+    mock([{ status: 200, body: { id: "C1" } }, { status: 500, body: { error: { message: "x", code: 190 } } }]);
+    const err = await publishThreadsPost(base).catch((e) => e);
+    expect(isThreadsPublishOutcomeUnknown(err)).toBe(true);
+  });
+  it("게시 단계 네트워크 오류도 예전처럼 '결과 모름'", async () => {
+    const { publishThreadsPost, isThreadsPublishOutcomeUnknown } = await import("@/kits/threads/lib/threads/client");
+    mock([{ status: 200, body: { id: "C1" } }, "network"]);
+    expect(isThreadsPublishOutcomeUnknown(await publishThreadsPost(base).catch((e) => e))).toBe(true);
+  });
+  it("연결하는 순간의 호출 3곳은 parseThreadsResponse 그대로(원인 문구)", () => {
+    const src = readFileSync("src/kits/threads/lib/threads/client.ts", "utf8");
+    expect(src).toContain("return parseThreadsResponse<ThreadsTokenExchangeResponse>(response);");
+    expect(src).toContain("return parseThreadsResponse<ThreadsLongLivedTokenResponse>(response);");
+    expect(src).toContain("return parseThreadsResponse<ThreadsUserProfile>(response);");
+    expect(src.match(/parsePostingResponse<ThreadsContainerResponse>\(response\)/g)).toHaveLength(3);
+  });
+});

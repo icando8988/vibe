@@ -8,6 +8,7 @@ import type { ActorResult } from "./actor-core";
 import { appendContentVersionParams, appendDraftRevisionParams, createChannelDraftParams, createContentParams, parseContentVersionResult, RPC, type ContentVersionResult } from "./rpc-params";
 import { isUuid, LIMITS, parseExpectedInt, parseOptionalHttpsUrl, validateContentInput, validateUtm, type FieldError, type Validated } from "./validation";
 import { runDistributionWrite, type RpcClient, type WriteOutcome } from "./write-runner";
+import { isOpenChannel } from "@/lib/distribution/types";
 
 export type WriteDeps = { resolveActor: () => Promise<ActorResult>; getClient: () => RpcClient | null };
 export type Form = { get(name: string): unknown };
@@ -62,7 +63,8 @@ export function createChannelDraft(deps: WriteDeps, form: Form): Promise<WriteOu
       const channel = form.get("channel");
       const errors: FieldError[] = [];
       if (!isUuid(contentId)) errors.push({ field: "contentId", rule: "uuid" });
-      if (typeof channel !== "string" || !(CHANNELS as readonly string[]).includes(channel)) errors.push({ field: "channel", rule: "channel" });
+      // 새 초안은 OPEN_CHANNELS(blog·threads)만 — Instagram 2026-12-06 삭제. 결과 읽기(parse)는 옛 값도 받는 CHANNELS 그대로
+      if (!isOpenChannel(channel)) errors.push({ field: "channel", rule: "channel" });
       if (errors.length) return { ok: false, errors };
       return { ok: true, value: { contentId: contentId as string, channel: channel as Channel } };
     },

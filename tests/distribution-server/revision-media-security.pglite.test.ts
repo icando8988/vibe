@@ -44,14 +44,15 @@ const noVariant = (a: MediaAssetDto, alt: string | null = null): M => ({ asset_i
 const tokenOf = (o: Outcome) => (o.status === "db_error" ? o.error.token : o.status);
 const fieldsOf = (o: Outcome) => (o.status === "invalid" ? o.errors.map((e) => e.field) : o.status);
 
-/** 원문 + instagram 초안 하나. owner가 원문·초안을 만든다. */
+// Instagram 배포 채널은 2026-12-06 삭제(새 초안 불가) — 첨부 규칙은 채널과 무관하므로 threads 초안으로 시험
+/** 원문 + threads 초안 하나. owner가 원문·초안을 만든다. */
 async function draft(owner = A) {
   const c = await createContent(deps(owner), form({ title: "보안 시험 원문", body: "본문" }));
   if (c.status !== "ok") throw new Error("content");
   const d0 = await getContentDetail(readSourceOf(db, owner), c.data.contentId);
   if (d0.status !== "ok" || !d0.data?.current) throw new Error("detail");
   const versionId = d0.data.current.id;
-  const dr = await createChannelDraft(deps(owner), form({ contentId: c.data.contentId, channel: "instagram" }));
+  const dr = await createChannelDraft(deps(owner), form({ contentId: c.data.contentId, channel: "threads" }));
   if (dr.status !== "ok") throw new Error("draft");
   const draftId = dr.data.draftId;
   const save = (actor: string, expectedNo: number, media: M[] | string | undefined, extra: Record<string, string> = {}) =>
@@ -62,7 +63,7 @@ async function draft(owner = A) {
   const current = async () => {
     const x = await getContentDetail(readSourceOf(db, A), c.data.contentId);
     if (x.status !== "ok") throw new Error(`detail ${x.status}`);
-    const d = x.data?.drafts.instagram;
+    const d = x.data?.drafts.threads;
     if (!d) throw new Error("no draft");
     return { no: d.currentRevisionNo, media: d.revision?.media ?? null };
   };

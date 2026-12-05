@@ -15,6 +15,11 @@
 }
 
 .sectionHead h2 { margin: 0; }
+/* C안 구역 번호(주인님 12-06). 꾸밈이라 대체 글 "" 로 낭독에서 뺀다. */
+.sectionHead h2:is([id="dash-summary"], [id="dash-channels"], [id="dash-start"])::before { margin-inline-end: .45rem; color: var(--ds-blue); font-variant-numeric: tabular-nums; }
+.sectionHead h2[id="dash-summary"]::before { content: "01" / ""; }
+.sectionHead h2[id="dash-channels"]::before { content: "02" / ""; }
+.sectionHead h2[id="dash-start"]::before { content: "03" / ""; }
 .sectionHead > span { color: var(--ds-muted); font-size: .85rem; }
 
 .metrics, .cards, .activity {
@@ -40,3 +45,8 @@
 .mark { display: inline-block; min-width: 1em; }
 .metric .metricWord { font-size: 1.15rem; word-break: keep-all; }
 .metric[data-tone="error"] strong, [data-tone="error"] > .mark { color: var(--ds-error); }
+
+/* C안: 휴대폰 폭 누르는 칸 44px(숫자 카드 이름·구역 머리 링크) */
+@media (width < 40rem) {
+  .metric > a, .sectionHead > a { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; }
+}

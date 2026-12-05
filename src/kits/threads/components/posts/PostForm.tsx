@@ -394,7 +394,7 @@ export function PostForm({
               key={item}
               type="button"
               onClick={() => setTopic(item)}
-              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs text-neutral-600 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 max-sm:min-h-[44px] max-sm:px-3.5 text-xs text-neutral-600 transition-colors hover:border-neutral-400 hover:text-neutral-900"
             >
               {item}
             </button>
@@ -529,7 +529,7 @@ export function PostForm({
             <select
               value={imageModel}
               onChange={(e) => setImageModel(e.target.value as typeof imageModel)}
-              className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
+              className="min-w-0 max-w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700"
             >
               {IMAGE_MODEL_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>

@@ -59,7 +59,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700 active:scale-95 transition-transform"
+          className="flex h-9 w-9 max-md:h-[44px] max-md:w-[44px] items-center justify-center rounded-lg border border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700 active:scale-95 transition-transform"
           aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
         >
           {mobileOpen ? (

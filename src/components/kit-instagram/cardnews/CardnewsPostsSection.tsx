@@ -61,7 +61,7 @@ export function CardnewsPostsSection() {
         <h2 className="text-lg font-semibold text-slate-100">
           🎨 카드뉴스 예약·게시 기록 {pending > 0 && <span className="text-sm font-medium text-sky-400">(예약 {pending}건 대기)</span>}
         </h2>
-        <Link href="/admin/automation/instagram/cardnews" className="text-xs font-medium text-pink-400 hover:underline">
+        <Link href="/admin/automation/instagram/cardnews" className="text-xs font-medium text-pink-400 hover:underline max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
           카드뉴스 스튜디오 열기 →
         </Link>
       </div>

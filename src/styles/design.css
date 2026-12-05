@@ -138,7 +138,12 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-preview-status { margin-bottom: 1rem; }
 .ds-distribution .ds-button { min-height: 50px; padding: .75rem 1rem; border: 2px solid var(--ds-blue-dark); border-radius: 10px; color: var(--ds-blue-dark); background: white; font: inherit; font-weight: 700; cursor: pointer; }
 .ds-distribution .ds-button--primary { color: white; background: var(--ds-blue-dark); }
-.ds-distribution .ds-button:disabled { opacity: .7; cursor: wait; }
+/* DESIGN-DIST-DISABLED-BUTTON(12-06 주인님 지시): 꺼진 단추는 반투명 대신 회색 바탕+짙은 회색 글자(#526178 / #eef1f6 대비 약 5.5)+점선 테두리.
+   주요·보조·위험 단추 모두 같은 모양. 변형·hover 규칙보다 앞서도록 .ds-button을 두 번 적어 우선순위를 올림. 키트 안쪽은 .ds-button을 안 써서 영향 없음. */
+:is(.dc-console, .ds-distribution) .ds-button.ds-button:disabled { opacity: 1; cursor: not-allowed; color: var(--ds-muted); background: #eef1f6; border: 2px dashed var(--ds-muted); box-shadow: none; }
+@media (forced-colors: active) {
+  :is(.dc-console, .ds-distribution) .ds-button.ds-button:disabled { color: GrayText; border-color: GrayText; }
+}
 .ds-input-error { color: var(--ds-error); font-weight: 700; }
 .ds-execution-result { margin-block: 1.5rem; }
 .ds-state-examples { border-block: 1px solid var(--ds-line); padding-block: 1rem; margin-block: 1.5rem; }
@@ -446,25 +451,35 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-admin-band { position: relative; isolation: isolate; overflow: hidden; background: #07111f; color: #f4f7fb; }
 .ds-admin-band-media { position: absolute; inset: 0; z-index: -2; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 70% 55%; }
 .ds-admin-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7, 17, 31, .93) 0%, rgba(7, 17, 31, .8) 45%, rgba(7, 17, 31, .3) 80%, rgba(7, 17, 31, .12) 100%); }
-.ds-admin-band-inner { padding-block: 2.2rem .8rem; }
+.ds-admin-band-inner { padding-block: 1.5rem .7rem; } /* C안 얇은 띠(주인님 12-06) */
 .ds-main .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
 .ds-admin-band-kicker::before { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 0 4px #ffcf5a33; }
-.ds-main .ds-admin-band h1 { margin: .5rem 0 0; color: #f4f7fb; font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 1.2; letter-spacing: -.02em; }
-.ds-main .ds-admin-band-lead { margin: .5rem 0 0; max-width: 36rem; color: #d3dceb; }
-.ds-main .ds-admin-band-credit { margin: 1.4rem 0 0; font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); } /* 출처는 모든 폭에서 글 흐름(겹쳐 놓으면 긴 출처가 두 줄일 때 안내와 겹침) */
+.ds-main .ds-admin-band h1 { margin: .35rem 0 0; color: #f4f7fb; font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.2; letter-spacing: -.02em; }
+.ds-main .ds-admin-band-lead { margin: .35rem 0 0; max-width: 36rem; color: #d3dceb; }
+.ds-main .ds-admin-band-credit { width: fit-content; max-width: 100%; margin: .6rem 0 0 auto; padding: .1rem .5rem; border-radius: 6px; background: rgba(7, 17, 31, .78); font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); } /* C안: 오른쪽 밝은 사진 위에서도 대비 4.5 이상(남색 바탕) */ /* 출처는 모든 폭에서 글 흐름(겹쳐 놓으면 긴 출처가 두 줄일 때 안내와 겹침) */
 .ds-main .ds-admin-band a { color: inherit; }
 .ds-main .ds-admin-band a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
 @media (max-width: 700px) {
-  .ds-admin-band-inner { padding-block: 1.6rem .9rem; }
+  .ds-admin-band-inner { padding-block: 1.1rem .7rem; }
   .ds-admin-band-media { object-position: 62% 50%; }
-  .ds-admin-band::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .82) 55%, rgba(7, 17, 31, .45) 100%); }
+  .ds-admin-band::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .84) 55%, rgba(7, 17, 31, .72) 100%); } /* C안: 위쪽 머리말 대비 4.5 이상 */
 }
-@media (max-width: 900px) { .ds-main .ds-admin-band-credit { position: static; margin-top: .8rem; text-align: left; } }
+@media (max-width: 900px) { .ds-main .ds-admin-band-credit { position: static; margin: .5rem 0 0; text-align: left; } }
 @media (max-width: 300px) { .ds-main .ds-admin-band h1 { font-size: 1.4rem; } }
+/* C안 2차(주인님 12-06): 자동화 키트 화면 위 얇은 띠(kit-photo-band.tsx). 키트 밖(.ds-main 밖)이라 따로 둔다. 768px 미만은 숨김(인스타 키트 휴대폰 메뉴 줄이 화면 위에 고정). */
+.ds-admin-band--kit { display: none; }
+@media (width >= 48rem) { .ds-admin-band--kit { display: block; } }
+.ds-admin-band--kit .ds-admin-band-inner { width: calc(100% - 2.5rem); padding-block: 1rem .6rem; }
+.ds-admin-band--kit .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
+.ds-admin-band--kit .ds-admin-band-title { margin: .25rem 0 0; color: #f4f7fb; font-size: clamp(1.3rem, 2.2vw, 1.6rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.ds-admin-band--kit .ds-admin-band-credit { width: fit-content; max-width: 100%; margin: .5rem 0 0 auto; padding: .1rem .5rem; border-radius: 6px; background: rgba(7, 17, 31, .78); font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); }
+.ds-admin-band--kit a { color: inherit; }
+.ds-admin-band--kit a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
 @media (forced-colors: active) {
   .ds-admin-band-media, .ds-admin-band::before { display: none; }
   .ds-admin-band { background: Canvas; color: CanvasText; }
   .ds-main .ds-admin-band-kicker, .ds-main .ds-admin-band h1, .ds-main .ds-admin-band-lead, .ds-main .ds-admin-band-credit { color: CanvasText; }
+  .ds-admin-band--kit :is(.ds-admin-band-kicker, .ds-admin-band-title, .ds-admin-band-credit) { color: CanvasText; background: Canvas; }
 }
 /* HOME-05 도전자 소개(challenger-profile.tsx). Design HOME-A-ABOUT-PROTO-20261123 §5 + HOME-05-ABOUT-TEMP-CONTENT-PROTO-20261128 A1·A2 */
 .ds-profile { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.6rem 2.4rem; align-items: start; margin: 1.6rem 0 2.4rem; }

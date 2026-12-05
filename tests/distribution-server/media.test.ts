@@ -167,9 +167,9 @@ describe("서비스(mock RPC·mock Storage)", () => {
   });
   it("서명: DB 승인 뒤에만 Storage 서명, 거부면 서명 0회, 서명 실패면 URL 없음, URL은 가려진다", async () => {
     const pinned = { assetId: ASSET, variantId: VARIANT, sha256: "a".repeat(64), width: 800, height: 800, byteSize: 1000 };
-    const ok = { data: { asset_id: ASSET, variant_id: VARIANT, object_path: `variants/${ASSET}/feed_jpeg.jpg`, sha256: "a".repeat(64), byte_size: 1000, width: 800, height: 800, mime_type: "image/jpeg", channel: "instagram", expires_at: "2026-11-17T00:10:00Z", ttl_seconds: 600 }, error: null };
+    const ok = { data: { asset_id: ASSET, variant_id: VARIANT, object_path: `variants/${ASSET}/feed_jpeg.jpg`, sha256: "a".repeat(64), byte_size: 1000, width: 800, height: 800, mime_type: "image/jpeg", channel: "threads", expires_at: "2026-11-17T00:10:00Z", ttl_seconds: 600 }, error: null };
     const st = store();
-    const out = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ok }).c, storage: st.s }, { pinned, channel: "instagram" });
+    const out = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ok }).c, storage: st.s }, { pinned, channel: "threads" });
     expect(out.status).toBe("ok");
     if (out.status !== "ok") return;
     expect(out.url.reveal() === SIGNED).toBe(true);
@@ -177,17 +177,17 @@ describe("서비스(mock RPC·mock Storage)", () => {
     expect(st.s.createSignedUrl).toHaveBeenCalledWith("distribution-media", `variants/${ASSET}/feed_jpeg.jpg`, 600);
 
     const denied = store();
-    const rej = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ({ data: null, error: { code: "23514", message: "RIGHTS_NOT_APPROVED: x" } }) }).c, storage: denied.s }, { pinned, channel: "instagram" });
+    const rej = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ({ data: null, error: { code: "23514", message: "RIGHTS_NOT_APPROVED: x" } }) }).c, storage: denied.s }, { pinned, channel: "threads" });
     expect(rej.status === "db_error" && rej.error.token).toBe("RIGHTS_NOT_APPROVED");
     expect(denied.s.createSignedUrl).not.toHaveBeenCalled();
 
-    const sf = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ok }).c, storage: store({ createSignedUrl: "fail" }).s }, { pinned, channel: "instagram" });
+    const sf = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ok }).c, storage: store({ createSignedUrl: "fail" }).s }, { pinned, channel: "threads" });
     expect(sf).toMatchObject({ status: "signing_failed" });
     expect("url" in sf).toBe(false);
 
-    const weird = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ({ data: { ...ok.data, object_path: "../../secret" }, error: null }) }).c, storage: store().s }, { pinned, channel: "instagram" });
+    const weird = await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc({ distribution_authorize_media_signing: () => ({ data: { ...ok.data, object_path: "../../secret" }, error: null }) }).c, storage: store().s }, { pinned, channel: "threads" });
     expect(weird.status).toBe("bad_response");
-    expect((await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc().c, storage: store().s }, { pinned, channel: "instagram", ttlSeconds: 3600 })).status).toBe("invalid");
+    expect((await issuePublishUrl({ resolveActor: allowed, getClient: () => rpc().c, storage: store().s }, { pinned, channel: "threads", ttlSeconds: 3600 })).status).toBe("invalid");
     expect(new SignedUrl("x").toJSON()).toBe("[signed-url]");
   });
 });

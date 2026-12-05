@@ -184,7 +184,7 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 운영 스위치(20261201010000)", () 
 
   it("gate 진리표: 전역·채널 둘 다 켜져야 true, 다른 채널 영향 없음, 없는 리비전·null은 false", async () => {
     const th = await approvedRevision("threads");
-    const ig = await approvedRevision("instagram");
+    const ig = await approvedRevision("blog"); // 다른 채널(Instagram 초안은 2026-12-06부터 만들 수 없음)
     expect([await gate(th), await gate(ig)]).toEqual([false, false]);
     await setTo("threads", true);
     expect(await gate(th)).toBe(false); // 전역 꺼짐

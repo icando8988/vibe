@@ -25,22 +25,20 @@ describe("connectionStatusLabel", () => {
 });
 
 describe("reauthReasonLabel", () => {
-  it("알려진 사유는 채널과 무관한 같은 라벨", () => {
+  it("알려진 사유는 같은 라벨(Instagram 연결 화면은 12-06 삭제, Threads만)", () => {
     const known: Record<string, string> = { decrypt_failed: "저장 토큰을 읽지 못함", expired: "토큰 만료", key_rotated: "암호화 키 교체", manual: "관리자 표시" };
     for (const [code, label] of Object.entries(known)) {
       expect(reauthReasonLabel(code, "threads")).toBe(label);
-      expect(reauthReasonLabel(code, "instagram")).toBe(label);
     }
   });
 
   it("provider_auth는 채널 이름을 붙인다", () => {
     expect(reauthReasonLabel("provider_auth", "threads")).toBe("Threads 인증 거절");
-    expect(reauthReasonLabel("provider_auth", "instagram")).toBe("Instagram 인증 거절");
   });
 
   it("사유 없음은 null, 모르는 코드는 원문 대신 '재인증 사유 확인 필요'", () => {
     expect(reauthReasonLabel(null, "threads")).toBeNull();
-    expect(reauthReasonLabel(undefined, "instagram")).toBeNull();
+    expect(reauthReasonLabel(undefined, "threads")).toBeNull();
     expect(reauthReasonLabel("", "threads")).toBeNull();
     for (const c of ["revoked", "EXPIRED", "toString", "__proto__", "x<script>"]) {
       expect(reauthReasonLabel(c, "threads"), c).toBe("재인증 사유 확인 필요");

@@ -103,11 +103,17 @@ describe("2. 게시 스위치(global + instagram)", () => {
 });
 
 describe("3. 키 이름 짝", () => {
-  it("키트 키 13개(통합 로그인 구성 ID 포함)가 모두 사이트 키 저장소 이름으로 이어진다", () => {
-    expect(Object.keys(KIT_TO_SITE_KEY)).toHaveLength(13);
+  it("키트 키 11개(통합 로그인 구성 ID 포함)가 모두 사이트 키 저장소 이름으로 이어진다", () => {
+    expect(Object.keys(KIT_TO_SITE_KEY)).toHaveLength(11);
     for (const site of Object.values(KIT_TO_SITE_KEY)) expect(API_KEY_PROVIDERS).toContain(site);
-    expect(KIT_TO_SITE_KEY.meta_app_id).toBe("instagram_app_id");
-    expect(KIT_TO_SITE_KEY.meta_app_secret).toBe("instagram_app_secret");
+    // Instagram 앱(meta_app_*) → instagram_app_* 대체는 2026-12-06 삭제(Instagram 로그인 방식 연동 삭제)
+    expect(Object.keys(KIT_TO_SITE_KEY)).not.toContain("meta_app_id");
+    expect(Object.keys(KIT_TO_SITE_KEY)).not.toContain("meta_app_secret");
+    expect(API_KEY_PROVIDERS as readonly string[]).not.toContain("instagram_app_id");
+    expect(API_KEY_PROVIDERS as readonly string[]).not.toContain("instagram_app_secret");
+    expect(KIT_TO_SITE_KEY.facebook_app_id).toBe("facebook_app_id");
+    expect(KIT_TO_SITE_KEY.facebook_app_secret).toBe("facebook_app_secret");
+    expect(KIT_TO_SITE_KEY.unified_config_id).toBe("instagram_unified_config_id");
   });
 });
 
@@ -163,12 +169,22 @@ describe("5. 소스 지킴", () => {
   const dirs = ["src/server/kit-instagram", "src/components/kit-instagram", "src/app/admin/automation/instagram", "src/app/api/automation/instagram"];
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
   const files = dirs.flatMap((d) => walk(join(root, d))).filter((p) => /\.(ts|tsx)$/.test(p));
-  const code = (p: string) => readFileSync(p, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+  // 파일마다 한 번만 읽어 기억한다(예전엔 시험마다·한 시험 안에서도 여러 번 다시 읽어 부하 때 20초도 넘김, Tester msg_b8adef9d2c5f 2026-12-06). 검사 내용은 그대로.
+  const codeCache = new Map<string, string>();
+  const code = (p: string): string => {
+    let c = codeCache.get(p);
+    if (c === undefined) {
+      c = readFileSync(p, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+      codeCache.set(p, c);
+    }
+    return c;
+  };
   const rel = (p: string) => relative(root, p).split(sep).join("/");
 
+  // 소스 전체를 훑는 시험이라 시험 여러 개를 함께 돌리는 부하에서 기본 5초를 넘길 수 있음(단독 약 1초). 검사 내용은 그대로, 이 시험만 제한 시간 20초(2026-12-05, 지휘자 요청 msg_cf461bafa2c2).
   it("평문 키 표(user_api_keys)·AIMaster 표(programs·notices·usage_logs)를 읽지 않는다", () => {
     for (const f of files) expect(code(f), rel(f)).not.toMatch(/\.from\("(user_api_keys|programs|notices|usage_logs|subscriptions|user_program_access)"\)/);
-  });
+  }, 20_000);
   // 소스 전체를 훑는 시험이라 시험 여러 개를 함께 돌리는 부하에서 기본 5초를 넘겨 가끔 실패(단독 약 1초). 검사 내용은 그대로, 이 시험만 제한 시간 20초(2026-12-05, 지휘자 배정 msg_3886e9330f15).
   it("토큰·비밀번호 표는 저장 함수에서만 다룬다", () => {
     const allowed: Record<string, string> = {
@@ -189,11 +205,13 @@ describe("5. 소스 지킴", () => {
     expect(mi).not.toMatch(/access_token: (input|token)\.accessToken/);
     expect(readFileSync(join(root, "src/app/api/automation/instagram/instagram/callback/route.ts"), "utf8")).not.toContain("JSON.stringify(pending), {");
   });
+  // 소스 전체를 훑는 시험이라 시험 여러 개를 함께 돌리는 부하에서 기본 5초를 넘길 수 있음(단독 약 1초). 검사 내용은 그대로, 이 시험만 제한 시간 20초(2026-12-05, 지휘자 요청 msg_cf461bafa2c2).
   it("키트 원래 루트 주소(/settings·/dashboard·/api/cardnews…)가 남지 않는다", () => {
     const re = /["'`]\/(accounts|candidates|cardnews|dashboard|guide|posts|settings)(?=[/?#"'`$\s])|["'`]\/api\/(cardnews|instagram|posts|projects|settings|templates|work-inbox)(?=[/?"'`])/;
     for (const f of files) expect(code(f), rel(f)).not.toMatch(re);
-  });
+  }, 20_000);
   // 화면의 BUYLIFE 공개 매뉴얼 링크(GuideLinkButton 등, 새 창 안내)는 외부 안내라 두고, 서버·API의 실행 주소만 막는다.
+  // 소스 전체를 훑는 시험이라 시험 여러 개를 함께 돌리는 부하에서 기본 5초를 넘길 수 있음(단독 약 1초). 검사 내용은 그대로, 이 시험만 제한 시간 20초(2026-12-05, 지휘자 요청 msg_cf461bafa2c2).
   it("AIMaster 판정(휴대폰·is_admin·retention_exempt)이 없고, 서버·API에 buylife.xyz 실행 주소가 없다", () => {
     for (const f of files) {
       const c = code(f);
@@ -201,7 +219,7 @@ describe("5. 소스 지킴", () => {
       const server = /^src\/(server|app\/api)\//.test(rel(f)) && !rel(f).endsWith("lib/nukkiHandoff.ts");
       if (server) expect(c, rel(f)).not.toMatch(/https:\/\/[a-z-]*\.?buylife\.xyz|NEXT_PUBLIC_MAIN_SITE_URL/);
     }
-  });
+  }, 20_000);
   it("설정 화면 키 칸은 입력 없이 연결 관리로만 안내하고, 옆 메뉴는 사이트 로그아웃·관리 홈을 쓴다", async () => {
     const row = readFileSync(join(root, "src/components/kit-instagram/settings/ApiKeyRow.tsx"), "utf8");
     expect(row).not.toMatch(/name="apiKey"|saveApiKeyAction|deleteApiKeyAction|type="password"/);

@@ -105,7 +105,7 @@ export function ExtensionSettings() {
         <p className="flex items-center gap-2 text-xs font-semibold text-zinc-700" role="status" aria-live="polite">
           <span className={`inline-block h-2 w-2 rounded-full ${isInstalled ? 'bg-emerald-500' : isUpdate ? 'bg-red-500' : downloaded ? 'bg-amber-400' : 'bg-zinc-300'}`} />
           {statusText}
-          <button type="button" onClick={detect} disabled={checking} className="ml-auto rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
+          <button type="button" onClick={detect} disabled={checking} className="ml-auto rounded-md border border-zinc-300 bg-white px-2 py-1 max-sm:min-h-[44px] max-sm:px-3 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
             다시 확인
           </button>
         </p>

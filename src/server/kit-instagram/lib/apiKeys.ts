@@ -46,7 +46,7 @@ export async function resolveMetaAppPair(
   supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<{ appId: string; appSecret: string; source: MetaAppPairSource } | null> {
-  const names: MetaAppKeyName[] = ["facebook_app_id", "facebook_app_secret", "meta_app_id", "meta_app_secret"];
+  const names: MetaAppKeyName[] = ["facebook_app_id", "facebook_app_secret"];
   const values = await Promise.all(names.map((p) => resolveApiKey(supabase, userId, p)));
   const got = new Map(names.map((p, i) => [p, values[i] ?? null] as const));
   const source = metaAppPairSource((p) => !!got.get(p));

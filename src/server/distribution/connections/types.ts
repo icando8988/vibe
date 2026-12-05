@@ -3,7 +3,8 @@
  * UI/DTO에는 credential(암호문·nonce·tag·토큰·secret)이 절대 들어가지 않는다 — 응답 파서가 허용 키만 받는다.
  */
 
-export const CONNECTION_CHANNELS = ["threads", "instagram"] as const;
+// Instagram 연결(Instagram 로그인 방식)은 2026-12-06 삭제 — 옛 instagram 연결 행은 목록에서 건너뛴다(연결 없음). DB check 제약 값은 그대로
+export const CONNECTION_CHANNELS = ["threads"] as const;
 export type ConnectionChannel = (typeof CONNECTION_CHANNELS)[number];
 
 export const CONNECTION_STATUSES = ["connected", "reauth_required", "revoked"] as const;

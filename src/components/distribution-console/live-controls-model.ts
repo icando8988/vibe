@@ -7,8 +7,8 @@
 import type { HeldCount, PublishSwitchBoard } from "@/server/distribution/runtime-controls-board";
 import type { RuntimeControlScope } from "@/server/distribution/runtime-controls";
 
-/** 화면 순서: 전체 → Threads → Instagram → 블로그 */
-export const SCOPE_ORDER: readonly RuntimeControlScope[] = ["global", "threads", "instagram", "blog"];
+/** 화면 순서: 전체 → Threads → 블로그. Instagram 칸은 화면에서 뺐다(주인님 12-06, 서버 스위치 값은 그대로). */
+export const SCOPE_ORDER: readonly RuntimeControlScope[] = ["global", "threads", "blog"];
 
 export const SCOPE_TEXT: Record<RuntimeControlScope, { label: string; note: string }> = {
   global: { label: "전체 게시", note: "모든 채널의 실제 게시를 함께 막거나 엽니다. 채널 스위치와 함께 켜져야 게시됩니다." },

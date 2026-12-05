@@ -331,13 +331,13 @@ export default function PostDetailPage() {
             {userEmail ? (
               <>
                 <Link href={`${getBlogBasePath()}/write/ai-form`} className="text-sm font-semibold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-4 py-2 rounded-lg no-underline transition-colors">글쓰기</Link>
-                <Link href="/admin/automation/blog/dashboard" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline transition-colors">
+                <Link href="/admin/automation/blog/dashboard" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] transition-colors">
                   {userEmail}
                 </Link>
               </>
             ) : (
               <>
-                <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline transition-colors">로그인</Link>
+                <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 no-underline max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] transition-colors">로그인</Link>
               </>
             )}
           </div>

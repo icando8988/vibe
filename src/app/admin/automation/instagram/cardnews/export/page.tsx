@@ -135,7 +135,7 @@ export default function ExportPage() {
       {/* 1. 이미지 다운로드 바 */}
       <Card className="space-y-3">
         <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-          <h3 className="text-xs font-bold text-gray-800">카드뉴스 이미지 파일 다운로드</h3>
+          <h3 className="text-xs font-bold text-slate-100">카드뉴스 이미지 파일 다운로드</h3>
           <span className="text-[11px] text-gray-400 font-medium">규격: {plan.ratio === "4:5" ? "세로 피드 (1080×1350)" : "정방형 (1080×1080)"}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -152,7 +152,7 @@ export default function ExportPage() {
       </Card>
 
       {/* 2. 인스타그램 피드 캡션 & 해시태그 자동 패키지 (신규 탑재) */}
-      <Card className="space-y-4 border-violet-200 bg-linear-to-b from-violet-50/30 to-white">
+      <Card className="space-y-4 border-violet-200 bg-linear-to-b from-[#fcfbff] to-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
           <div className="flex items-center gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-linear-to-tr from-amber-500 via-rose-500 to-purple-600 text-white shadow-2xs">
@@ -232,7 +232,7 @@ export default function ExportPage() {
             )}
           </div>
         ) : (
-          <div className="py-4 text-center text-xs text-gray-400">
+          <div className="py-4 text-center text-xs text-gray-500">
             상단의 <strong className="text-violet-600">[✨ 인스타 캡션 & 해시태그 AI 생성]</strong> 버튼을 누르면 인스타 피드 게시용 본문과 해시태그가 자동 작성됩니다.
           </div>
         )}

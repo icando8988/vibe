@@ -48,7 +48,7 @@ export default function GuidePage() {
               <span className="text-lg">🔑</span>
             </div>
             <h3 className="font-bold text-sm text-white">
-              <Link href="/admin/distribution/connections#cn-keys" className="hover:text-amber-400 transition-colors">
+              <Link href="/admin/distribution/connections#cn-keys" className="hover:text-amber-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 플랫폼 &amp; API 연동
               </Link>
             </h3>
@@ -66,7 +66,7 @@ export default function GuidePage() {
               <span className="text-lg">🔍</span>
             </div>
             <h3 className="font-bold text-sm text-white">
-              <Link href="/admin/automation/threads/candidates" className="hover:text-blue-400 transition-colors">
+              <Link href="/admin/automation/threads/candidates" className="hover:text-blue-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 게시글 주제 수집
               </Link>
             </h3>
@@ -84,7 +84,7 @@ export default function GuidePage() {
               <span className="text-lg">📝</span>
             </div>
             <h3 className="font-bold text-sm text-white">
-              <Link href="/admin/automation/threads/posts/new" className="hover:text-purple-400 transition-colors">
+              <Link href="/admin/automation/threads/posts/new" className="hover:text-purple-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 AI 캡션·이미지 생성
               </Link>
             </h3>
@@ -102,7 +102,7 @@ export default function GuidePage() {
               <span className="text-lg">⚡</span>
             </div>
             <h3 className="font-bold text-sm text-white">
-              <Link href="/admin/automation/threads/posts" className="hover:text-emerald-400 transition-colors">
+              <Link href="/admin/automation/threads/posts" className="hover:text-emerald-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 즉시 &amp; 예약 발행
               </Link>
             </h3>

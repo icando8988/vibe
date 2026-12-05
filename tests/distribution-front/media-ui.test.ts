@@ -118,7 +118,9 @@ describe("권리 결정·보관 폼", () => {
   it("승인 가능하면 채널·유효기한(KST)·사유 입력, 액션이 있으면 실제 폼", () => {
     const h = html(createElement(MediaRightsForm, { asset: asset(), action: noop, disabledReason: null }));
     expect(h).toContain("<form");
-    expect(h).toContain('name="allowedChannels" value="instagram"');
+    // Instagram 허용 채널 선택지는 12-06 뺐다(서버도 받지 않음). 옛 행의 instagram 값은 읽기만 한다.
+    expect(h).toContain('name="allowedChannels" value="threads"');
+    expect(h).not.toContain('name="allowedChannels" value="instagram"');
     expect(h).toContain('type="datetime-local"');
     expect(h).toContain("KST");
     expect(h).toContain('maxLength="1000"');
@@ -279,7 +281,8 @@ describe("FE-MEDIA-FIX-029 Design D028 반영", () => {
       const out = html(createElement(MediaGateNotice, { listState: s }));
       expect(out).not.toContain("서버에 저장됩니다");
       expect(out).toContain("업로드는");
-      expect(out).toContain("권리를 승인해도 Instagram 실제 게시 기능은 아직 없습니다.");
+      expect(out).toContain("권리 승인은 게시를 뜻하지 않습니다.");
+      expect(out).not.toContain("Instagram");
       expect(out).not.toMatch(/gate/i);
     }
     expect(ok).not.toContain("동작하지 않으며");

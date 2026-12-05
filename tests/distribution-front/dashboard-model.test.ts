@@ -31,14 +31,16 @@ describe("수치 카드 값", () => {
 
 describe("채널 연결 상태 카드", () => {
   it("연결 없음: 연결 전, 준비 중(필요한 것), 링크는 필요한 연결 등록", () => {
-    const [threads, instagram, blog] = buildChannelCards(ok([]), toks([]), false);
+    const cards = buildChannelCards(ok([]), toks([]), false);
+    const [threads, blog] = cards;
+    expect(cards.map((c) => c.channel)).toEqual(["threads", "blog"]); // Instagram 카드는 12-06 뺌
     expect(threads).toMatchObject({ ready: false, connection: { tone: "waiting", text: "연결 전" }, automation: { tone: "waiting", text: "준비 중(필요한 것: Threads 계정 연결, 실제 게시 허용)" }, lastChecked: { tone: "none", text: "확인 기록 없음" } });
-    expect([threads?.menu, instagram?.menu, blog?.menu]).toEqual(["쓰레드 자동화", "인스타 자동화", "블로그 자동화"]);
+    expect([threads?.menu, blog?.menu]).toEqual(["쓰레드 자동화", "블로그 자동화"]);
     expect(blog).toMatchObject({ ready: false, connection: { tone: "none", text: "연결 대상 아님" }, automation: { text: "준비 중(필요한 것: 확장 인증 토큰)" } });
   });
 
   it("연결됨: 계정 수와 마지막 확인 시각, gate가 닫혀 있으면 자동화는 준비 중", () => {
-    const [threads] = buildChannelCards(ok([conn({}), conn({ id: "c2", updatedAt: "2026-12-02T00:00:00Z" }), conn({ id: "c3", channel: "instagram" })]), toks([]), false);
+    const [threads] = buildChannelCards(ok([conn({}), conn({ id: "c2", updatedAt: "2026-12-02T00:00:00Z" }), conn({ id: "c3", status: "revoked", revokedAt: "2026-12-03T00:00:00Z" })]), toks([]), false);
     expect(threads).toMatchObject({ ready: true, connection: { tone: "value", text: "연결됨 2개" }, automation: { tone: "waiting", text: "준비 중(필요한 것: 실제 게시 허용)" } });
     expect(threads?.lastChecked.text).toMatch(/2026\. 12\. 3\..*3:15 KST/);
     expect(buildChannelCards(ok([conn({})]), toks([]), true)[0]?.automation).toEqual({ tone: "value", text: "쓸 수 있음" });
@@ -52,14 +54,14 @@ describe("채널 연결 상태 카드", () => {
 
   it("읽기 실패: 서버 준비 전은 연결 전, 그 밖은 확인 실패(0으로 보이지 않음)", () => {
     expect(buildChannelCards({ status: "not_ready" }, { status: "not_ready" }, false)[0]?.connection).toEqual({ tone: "waiting", text: "연결 전" });
-    const [threads, , blog] = buildChannelCards({ status: "bad_response" }, { status: "bad_response" }, false);
+    const [threads, blog] = buildChannelCards({ status: "bad_response" }, { status: "bad_response" }, false);
     expect(threads?.connection).toEqual({ tone: "error", text: "확인 실패" });
     expect(blog?.automation).toEqual({ tone: "error", text: "확인 실패" });
   });
 
   it("블로그: 사용 중 확장 토큰이 있으면 쓸 수 있음, 철회·만료 토큰은 세지 않는다", () => {
-    expect(buildChannelCards(ok([]), toks([token({ state: "revoked" }), token({ id: "t2", state: "expired" })]), false)[2]?.ready).toBe(false);
-    const blog = buildChannelCards(ok([]), toks([token({ lastUsedAt: "2026-12-03T06:15:00Z" })]), false)[2];
+    expect(buildChannelCards(ok([]), toks([token({ state: "revoked" }), token({ id: "t2", state: "expired" })]), false)[1]?.ready).toBe(false);
+    const blog = buildChannelCards(ok([]), toks([token({ lastUsedAt: "2026-12-03T06:15:00Z" })]), false)[1];
     expect(blog).toMatchObject({ ready: true, automation: { tone: "value", text: "쓸 수 있음(확장 입력 뒤 직접 발행)" } });
     expect(blog?.lastChecked.tone).toBe("value");
   });
@@ -82,9 +84,9 @@ describe("대시보드 화면 구조", () => {
 describe("API 등록 화면 플랫폼 카드(Design 사양 4-3)", () => {
   it("계정 칸: 해제 안 된 연결의 계정 이름, 없으면 없음, 읽기 실패는 따로", () => {
     expect(accountNames(ok([conn({ accountLabel: "@vibe" }), conn({ id: "c2", accountLabel: null }), conn({ id: "c3", status: "revoked", revokedAt: "2026-12-03T00:00:00Z", accountLabel: "@old" })]), "threads")).toEqual({ tone: "value", text: "@vibe, 이름 없는 계정" });
-    expect(accountNames(ok([conn({ channel: "instagram", accountLabel: "@insta" })]), "threads")).toEqual({ tone: "none", text: "없음" });
+    expect(accountNames(ok([]), "threads")).toEqual({ tone: "none", text: "없음" });
     expect(accountNames({ status: "not_ready" }, "threads")).toEqual({ tone: "waiting", text: "연결 전" });
-    expect(accountNames({ status: "bad_response" }, "instagram")).toEqual({ tone: "error", text: "확인 실패" });
+    expect(accountNames({ status: "bad_response" }, "threads")).toEqual({ tone: "error", text: "확인 실패" });
   });
   it("연결 화면은 '계정 연결 화면에서 확인' 대신 실제 상태를 그린다", () => {
     const page = readFileSync(join(process.cwd(), "src/app/admin/distribution/connections/page.tsx"), "utf8");

@@ -156,7 +156,7 @@ export default function PlanPage() {
       </Card>
 
       <Card>
-        <h2 className="mb-3 text-sm font-bold text-gray-900">문구를 쓸 AI</h2>
+        <h2 className="mb-3 text-sm font-bold text-slate-100">문구를 쓸 AI</h2>
         <EnginePicker />
       </Card>
 

@@ -76,7 +76,7 @@ export function missingScopes(granted: string[], need: string[]): string[] {
 /**
  * 회원의 연결 계정을 가져온다. 기본 계정(is_default) → 최근 갱신 순.
  * needScopes를 주면 받은 권한이 모자랄 때 missing_scopes로 알려준다(호출부는 「권한 추가 연결」 안내).
- * authMethod를 주면 그 로그인 방식으로 연결한 계정만 본다(Instagram: facebook_login/instagram_login 토큰은 서로 바꿔 쓸 수 없음).
+ * authMethod를 주면 그 로그인 방식으로 연결한 계정만 본다(Instagram: facebook_login·unified_login. 옛 instagram_login(BYOK, 2026-12-06 삭제) 토큰은 graph.instagram.com 전용이라 바꿔 쓸 수 없음).
  */
 export async function getMemberAccount(
   admin: AdminDb,

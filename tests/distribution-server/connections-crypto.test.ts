@@ -191,7 +191,9 @@ describe("저장 서비스(mock RPC)", () => {
     expect(contains(ok, TOKEN)).toBe(false); // 결과 직렬화에도 평문 없음
     expect(await readCredentialForWorker(deps([row], null, ring(`v1:${key()}`)), { ownerId: OWNER, connectionId: CONN })).toEqual({ status: "reauth_required", reason: "decrypt_failed", rowVersion: 2 });
     expect((await readCredentialForWorker(deps([{ ...row, owner_id: OTHER }]), { ownerId: OWNER, connectionId: CONN })).status).toBe("bad_response");
-    expect((await readCredentialForWorker(deps([row]), { ownerId: OWNER, connectionId: CONN, expectChannel: "instagram" })).status).toBe("bad_response");
+    // Instagram 연결은 2026-12-06 삭제 — 옛 instagram 행이 와도 쓰지 않는다(연결 채널 목록 밖)
+    expect((await readCredentialForWorker(deps([{ ...row, channel: "instagram" }]), { ownerId: OWNER, connectionId: CONN })).status).toBe("bad_response");
+    expect((await readCredentialForWorker(deps([{ ...row, channel: "instagram" }]), { ownerId: OWNER, connectionId: CONN, expectChannel: "threads" })).status).toBe("bad_response");
     expect(await readCredentialForWorker(deps(null, { code: "55000", message: "REAUTH_REQUIRED: x" }), { ownerId: OWNER, connectionId: CONN })).toMatchObject({ status: "reauth_required" });
     expect(await readCredentialForWorker(deps(null, { code: "55000", message: "CREDENTIAL_EXPIRED: x" }), { ownerId: OWNER, connectionId: CONN })).toMatchObject({ status: "reauth_required", reason: "expired" });
     expect((await readCredentialForWorker(deps(null, { code: "42501", message: "actor is not" }), { ownerId: OWNER, connectionId: CONN })).status).toBe("denied");

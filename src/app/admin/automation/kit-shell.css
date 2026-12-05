@@ -33,3 +33,15 @@ body:has(.kit-blog, .kit-instagram, .kit-threads) > .ds-footer {
   border-radius: 0;
   padding: 0;
 }
+
+/*
+ * 키트 한국어는 낱말(띄어쓰기) 단위로 줄을 바꾼다(2026-12-05 IT12master msg_b42d7b56b767, Front 휴대폰 점검 2순위).
+ * 세 키트 감싸개가 word-break: normal이라 좁은 화면에서 "블|로그", "파이|프라인"처럼 낱말 중간에서 끊겼다.
+ * overflow-wrap은 anywhere가 아니라 break-word: anywhere는 표 칸·가로 줄 요소의 최소 폭을 글자 하나로 줄여
+ * 블로그 매뉴얼 비교 표가 "구|분", "Go|ogle"처럼 오히려 한 글자씩 갈라졌다(360 측정). break-word는 최소 폭을 그대로 두고
+ * 칸보다 긴 낱말·주소만 넘칠 때 끊는다. :where()로 특이도 (0,0,0) — 키트의 break-all·break-words 클래스나 개별 규칙이 이긴다.
+ */
+:where(.kit-blog, .kit-instagram, .kit-threads) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

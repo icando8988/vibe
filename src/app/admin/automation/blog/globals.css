@@ -563,3 +563,56 @@
   transform: translateY(4px);
   box-shadow: 0 1px 0 #1e3a8a, 0 3px 6px rgba(29, 78, 216, 0.25);
 }
+
+/*
+ * 매뉴얼 'AI 모델 및 이미지 엔진 비교' 표 — 좁은 화면(640px 미만)에서 줄마다 카드처럼 세로로 쌓는다
+ * (2026-12-06 주인님 '순서대로 진행해', IT12master msg_b0d4ed3ba09a A안).
+ * 낱말 단위 줄바꿈(kit-shell keep-all)으로 표 최소 폭이 530px가 돼 360 화면 칸 안에 208px가 숨었다.
+ * 표 마크업·내용·순서는 그대로, CSS로만 쌓는다. 칸 앞 머리글은 td의 data-label을 ::before로 보이되
+ * 대체 글 "/ ''"로 낭독에서 빼서(thead 머리글이 이미 읽힘) 같은 말을 두 번 읽지 않게 한다.
+ * 머리글 줄(thead)은 화면에서만 숨기고 낭독용으로 남긴다. 640px 이상은 원래 표 그대로.
+ */
+@media (width < 40rem) {
+  .kit-blog .guide-engine-table {
+    overflow-x: visible;
+  }
+  .kit-blog .guide-engine-table :is(table, tbody, tr, td) {
+    display: block;
+    width: 100%;
+  }
+  .kit-blog .guide-engine-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .kit-blog .guide-engine-table td {
+    padding: 0.375rem 1rem;
+  }
+  .kit-blog .guide-engine-table td:first-child {
+    padding-top: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+  .kit-blog .guide-engine-table td:last-child {
+    padding-bottom: 0.875rem;
+  }
+  .kit-blog .guide-engine-table td[data-label]:not(:first-child)::before {
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #62748e;
+  }
+}
+/* 640~1023px: 표 그대로, 칸 여백만 조금 줄여 640에서 마지막 칸이 2px 잘리던 것을 막는다. */
+@media (40rem <= width < 64rem) {
+  .kit-blog .guide-engine-table :is(th, td) {
+    padding: 0.75rem;
+  }
+}

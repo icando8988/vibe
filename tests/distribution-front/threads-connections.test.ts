@@ -185,8 +185,8 @@ describe("Threads 해제 액션 오류 요약 레이블", () => {
 });
 
 describe("시작 폼 중복 제출 차단 배선(정적)", () => {
-  it("두 연결 화면의 start 폼은 모두 OAuthStartForm(일반 <form> start 폼 없음)", () => {
-    for (const ch of ["threads", "instagram"]) {
+  it("연결 화면의 start 폼은 모두 OAuthStartForm(일반 <form> start 폼 없음, Instagram 화면은 12-06 삭제)", () => {
+    for (const ch of ["threads"]) {
       const src = readFileSync(join(process.cwd(), "src", "app", "admin", "distribution", "connections", ch, "page.tsx"), "utf8");
       expect((src.match(/<OAuthStartForm action=\{/g) ?? []).length).toBe(2);
       expect(src).not.toMatch(/<form method="post" action=\{/);

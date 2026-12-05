@@ -114,7 +114,7 @@ export default function DashboardPage() {
             <Sparkles className="w-4 h-4 text-pink-400" />
             <h2 className="text-sm font-bold text-slate-200">5단계 카드뉴스 제작 가이드</h2>
           </div>
-          <Link href="/admin/automation/instagram/cardnews/guide" className="text-xs text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1">
+          <Link href="/admin/automation/instagram/cardnews/guide" className="text-xs text-purple-400 hover:text-purple-300 font-medium flex items-center gap-1 max-sm:min-h-[44px]">
             <span>전체 매뉴얼 보기</span>
             <span>→</span>
           </Link>

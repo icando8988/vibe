@@ -111,21 +111,21 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 미디어 자산·권리·서명 승�
 
   it("권리 결정: 불변 이력, 버전 충돌, 소유자만, 서명 승인 조건(채널·유효기한·철회·변형 고정)", async () => {
     const a = await ready();
-    const r1 = await decideRights(deps(U.admin2), { assetId: a.id, expectedVersion: a.rowVersion, decision: "approved", allowedChannels: ["instagram"] });
+    const r1 = await decideRights(deps(U.admin2), { assetId: a.id, expectedVersion: a.rowVersion, decision: "approved", allowedChannels: ["threads"] });
     expect(r1.status === "db_error" && r1.error.code).toBe("not_found");
-    const r2 = await decideRights(deps(), { assetId: a.id, expectedVersion: a.rowVersion + 5, decision: "approved", allowedChannels: ["instagram"] });
+    const r2 = await decideRights(deps(), { assetId: a.id, expectedVersion: a.rowVersion + 5, decision: "approved", allowedChannels: ["threads"] });
     expect(r2.status === "db_error" && r2.error.token).toBe("VERSION_CONFLICT");
     // 권리 없음 → 서명 거부(서명 호출 0)
     signer.mockClear();
-    const noRights = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "instagram" });
+    const noRights = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "threads" });
     expect(noRights.status === "db_error" && noRights.error.token).toBe("RIGHTS_NOT_APPROVED");
     expect(signer).not.toHaveBeenCalled();
 
-    const ap = await decideRights(deps(), { assetId: a.id, expectedVersion: a.rowVersion, decision: "approved", allowedChannels: ["instagram"], validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(), note: "자체 촬영" });
-    expect(ap.status === "ok" && [ap.asset.rightsState, ap.asset.allowedChannels]).toEqual(["approved", ["instagram"]]);
+    const ap = await decideRights(deps(), { assetId: a.id, expectedVersion: a.rowVersion, decision: "approved", allowedChannels: ["threads"], validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(), note: "자체 촬영" });
+    expect(ap.status === "ok" && [ap.asset.rightsState, ap.asset.allowedChannels]).toEqual(["approved", ["threads"]]);
     if (ap.status !== "ok") return;
 
-    const ok = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "instagram" });
+    const ok = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "threads" });
     expect(ok.status).toBe("ok");
     if (ok.status !== "ok") return;
     expect(signer).toHaveBeenCalledTimes(1);
@@ -134,23 +134,27 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 미디어 자산·권리·서명 승�
     expect(grant[0]?.j.includes(ok.url.reveal()) || grant[0]?.j.includes("token=")).toBe(false); // 서명 URL·토큰은 DB에 없음
     expect(Date.parse(ok.expiresAt) - Date.now()).toBeLessThanOrEqual(600_000);
 
-    const t = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "threads" });
+    // Instagram 배포 채널은 2026-12-06 삭제(새 초안 불가) — 첨부 규칙은 채널과 무관하므로 threads 초안으로 시험
+    const igRights = await decideRights(deps(), { assetId: a.id, expectedVersion: a.rowVersion, decision: "approved", allowedChannels: ["instagram"] });
+    expect(igRights).toEqual({ status: "invalid", field: "allowedChannels" });
+    expect(await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "instagram" })).toEqual({ status: "invalid", field: "channel" });
+    const t = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "blog" });
     expect(t.status === "db_error" && t.error.token).toBe("CHANNEL_NOT_ALLOWED");
-    const tampered = await issuePublishUrl(deps(), { pinned: { ...pinOf(a), sha256: "0".repeat(64) }, channel: "instagram" });
+    const tampered = await issuePublishUrl(deps(), { pinned: { ...pinOf(a), sha256: "0".repeat(64) }, channel: "threads" });
     expect(tampered.status === "db_error" && tampered.error.token).toBe("VARIANT_MISMATCH");
-    const otherOwner = await issuePublishUrl(deps(U.admin2), { pinned: pinOf(a), channel: "instagram" });
+    const otherOwner = await issuePublishUrl(deps(U.admin2), { pinned: pinOf(a), channel: "threads" });
     expect(otherOwner.status === "db_error" && otherOwner.error.code).toBe("not_found");
 
     // 유효기한이 TTL보다 짧으면 거부
     const b = await ready();
-    await decideRights(deps(), { assetId: b.id, expectedVersion: b.rowVersion, decision: "approved", allowedChannels: ["instagram"], validUntil: new Date(Date.now() + 120_000).toISOString() });
-    const short = await issuePublishUrl(deps(), { pinned: pinOf(b), channel: "instagram", ttlSeconds: 600 });
+    await decideRights(deps(), { assetId: b.id, expectedVersion: b.rowVersion, decision: "approved", allowedChannels: ["threads"], validUntil: new Date(Date.now() + 120_000).toISOString() });
+    const short = await issuePublishUrl(deps(), { pinned: pinOf(b), channel: "threads", ttlSeconds: 600 });
     expect(short.status === "db_error" && short.error.token).toBe("RIGHTS_EXPIRED");
 
     // 철회 → 서명 거부, 결정 이력 3건 불변
     const rv = await decideRights(deps(), { assetId: a.id, expectedVersion: ap.asset.rowVersion, decision: "revoked", note: "권리 재검토" });
     expect(rv.status === "ok" && [rv.asset.rightsState, rv.asset.allowedChannels]).toEqual(["revoked", null]);
-    const after = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "instagram" });
+    const after = await issuePublishUrl(deps(), { pinned: pinOf(a), channel: "threads" });
     expect(after.status === "db_error" && after.error.token).toBe("RIGHTS_NOT_APPROVED");
     const hist = await owner<{ decision: string }>("select decision from public.distribution_media_rights_decisions where asset_id = $1::uuid order by created_at", [a.id]);
     expect(hist.map((h) => h.decision)).toEqual(["approved", "revoked"]);
@@ -160,7 +164,7 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 미디어 자산·권리·서명 승�
     // 처리 중·실패 자산 권리 승인 거부
     const failed = await createAndProcessFromBytes(deps(), { source: "own_creation", bytes: await img(200, 200) });
     if (failed.status !== "failed" || !failed.asset) throw new Error("failed asset");
-    const fx = await decideRights(deps(), { assetId: failed.asset.id, expectedVersion: failed.asset.rowVersion, decision: "approved", allowedChannels: ["instagram"] });
+    const fx = await decideRights(deps(), { assetId: failed.asset.id, expectedVersion: failed.asset.rowVersion, decision: "approved", allowedChannels: ["threads"] });
     expect(fx.status === "db_error" && fx.error.token).toBe("INVALID_TRANSITION");
   });
 
@@ -171,7 +175,7 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 미디어 자산·권리·서명 승�
     if (c.status !== "ok") throw new Error("content");
     const d = await getContentDetail(readSourceOf(db, U.admin), c.data.contentId);
     if (d.status !== "ok" || !d.data?.current) throw new Error("detail");
-    const dr = await createChannelDraft(deps(), form({ contentId: c.data.contentId, channel: "instagram" }));
+    const dr = await createChannelDraft(deps(), form({ contentId: c.data.contentId, channel: "threads" }));
     if (dr.status !== "ok") throw new Error("draft");
     const rev = (no: string, media: unknown) =>
       appendDraftRevision(deps(), form({ draftId: dr.data.draftId, expectedRevisionNo: no, expectedContentVersionId: d.data?.current?.id ?? "", body: "캡션", preserveMedia: JSON.stringify(media) }));
@@ -191,7 +195,7 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 미디어 자산·권리·서명 승�
     expect(ref.status === "db_error" && ref.error.token).toBe("ASSET_REFERENCED");
     const arch = await archiveAsset(deps(), { assetId: other.id, expectedVersion: other.rowVersion });
     expect(arch.status === "ok" && arch.asset.archivedAt !== null).toBe(true);
-    const sig = await issuePublishUrl(deps(), { pinned: pinOf(other), channel: "instagram" });
+    const sig = await issuePublishUrl(deps(), { pinned: pinOf(other), channel: "threads" });
     expect(sig.status === "db_error" && sig.error.token).toBe("ARCHIVED");
     const fks = await owner<{ conname: string; convalidated: boolean }>("select conname, convalidated from pg_constraint where conname like 'distribution_draft_revision_media_%_fk' order by conname");
     expect(fks).toEqual([

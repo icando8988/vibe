@@ -7,7 +7,6 @@
  */
 import { unverifiedCapabilities } from "@/lib/distribution/adapters";
 import {
-  CHANNELS,
   CHANNEL_MODES,
   PUBLISH_MODES,
   type AdapterCapabilities,
@@ -22,9 +21,14 @@ export const LIVE_GATE_OPEN = false;
 /** 운영 저장소(M1/M2) 조회 경로가 없다. 연결 전에는 모든 목록·상세가 '미연결' 상태다. */
 export const DATA_SOURCE_CONNECTED = false;
 
-export { CHANNELS };
+/**
+ * 콘텐츠 배포 화면이 다루는 채널. Instagram은 뺐다(주인님 12-06 "인스타그램 방식 연동은 사용안하니 삭제처리해줘").
+ * lib/distribution/types의 CHANNELS는 DB 값(옛 행 읽기용)이라 그대로 두고, 화면은 이 목록만 쓴다(인스타는 자동화 > 인스타 키트가 맡음).
+ */
+export const CHANNELS = ["blog", "threads"] as const satisfies readonly Channel[];
+export type ConsoleChannel = (typeof CHANNELS)[number];
 
-export function isChannel(value: string): value is Channel {
+export function isChannel(value: string): value is ConsoleChannel {
   return (CHANNELS as readonly string[]).includes(value);
 }
 
@@ -39,7 +43,7 @@ export type ChannelInfo = {
   blocked: string;
 };
 
-export const CHANNEL_INFO: { readonly [C in Channel]: ChannelInfo } = {
+export const CHANNEL_INFO: { readonly [C in ConsoleChannel]: ChannelInfo } = {
   blog: {
     label: "Blog",
     methodTag: "수동 게시 + 증거",
@@ -55,15 +59,6 @@ export const CHANNEL_INFO: { readonly [C in Channel]: ChannelInfo } = {
     summary: "공식 Threads 로그인으로 계정을 연결하고, 승인된 초안으로 모의 실행 작업을 만들 수 있습니다. 연결됨은 게시 가능을 뜻하지 않습니다.",
     blocked:
       "예약 자동 게시는 없습니다. 실제 게시는 승인된 초안을 원고 화면의 ‘지금 발행’으로 보낼 때만 일어나며, 게시 스위치·서버 설정·계정 연결 정보가 모두 준비돼야 합니다. 모의 실행은 자동으로 돌지 않으며, 관리자가 작업 상세에서 직접 실행할 수 있습니다(외부 게시 없음).",
-  },
-  instagram: {
-    label: "Instagram",
-    methodTag: "단일 이미지 우선 · 연결 화면 · 게시 닫힘",
-    focus: "캡션과 단일 이미지·권리를 함께 검토합니다. 캐러셀·동영상은 후속입니다.",
-    summary:
-      "캡션 초안·검토, 초안의 이미지 1장 선택, 미디어 권리 관리를 쓸 수 있습니다. 계정 연결 화면도 있습니다. 이미지 없이 캡션만으로는 게시 준비가 되지 않습니다.",
-    blocked:
-      "계정 연결(OAuth)은 서버 설정이 준비돼야 시작할 수 있어 연결 화면의 준비 상태로 확인합니다. 이미지 업로드와 Instagram 실제 게시 기능이 아직 없어 게시되지 않습니다.",
   },
 };
 

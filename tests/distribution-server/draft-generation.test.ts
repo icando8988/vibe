@@ -198,10 +198,10 @@ describe("생성 성공(채널별)", () => {
     const out = await generateChannelDraft(deps({ http: p.http }), okForm("blog"));
     expect(out).toMatchObject({ status: "ok", draft: { channel: "blog", body: "첫 문단.\n\n둘째 문단 https://example.com/plan", warnings: [] } });
   });
-  it("Instagram: 캡션 + 해시태그 줄을 합친 body, 해시태그 중복 제거", async () => {
-    const p = provider(completion({ body: "출발 준비 중입니다.", hashtags: ["#세계일주", "#자전거", "#세계일주"] }));
+  it("Instagram: 2026-12-06 배포 채널 삭제 — 생성 요청은 입력 단계에서 거부", async () => {
+    const p = provider(completion({ body: "출발 준비 중입니다.", hashtags: ["#세계일주"] }));
     const out = await generateChannelDraft(deps({ http: p.http }), okForm("instagram"));
-    expect(out).toMatchObject({ status: "ok", draft: { channel: "instagram", body: "출발 준비 중입니다.\n\n#세계일주 #자전거", hashtags: ["#세계일주", "#자전거"] } });
+    expect(out).toMatchObject({ status: "invalid", errors: [{ field: "channel", rule: "channel" }] });
   });
 });
 

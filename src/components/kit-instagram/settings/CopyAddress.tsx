@@ -28,7 +28,7 @@ export function CopyAddress({ value }: { value: string }) {
       <button
         type="button"
         onClick={copy}
-        className={`shrink-0 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+        className={`shrink-0 rounded-md border px-2 py-1 text-[11px] max-sm:min-h-[44px] max-sm:px-3 font-medium transition-colors ${
           copied
             ? "border-green-300 bg-green-50 text-green-700"
             : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"

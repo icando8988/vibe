@@ -70,8 +70,9 @@ describe("작업 생성", () => {
 
   it("다른 채널·dry-run은 별도 키", () => {
     const first = newJob();
-    // REGRESSION-004: blog는 live 불가(M2 CHANNEL_MODES). "다른 채널은 별도 키" 의도는 live 가능한 instagram으로 유지.
-    expect(code(createJob({ id: "j2", content, draft: draft({ channel: "instagram" }), mode: "live", scheduledAt: null, now: NOW, existing: [first] }))).toBe("OK");
+    // REGRESSION-004: blog는 live 불가(M2 CHANNEL_MODES). Instagram 채널은 2026-12-06 삭제 → 새 작업 거부, "다른 채널은 별도 키"는 blog dry-run으로.
+    expect(code(createJob({ id: "j2", content, draft: draft({ channel: "instagram" }), mode: "live", scheduledAt: null, now: NOW, existing: [first] }))).toBe("INVALID_INPUT");
+    expect(code(createJob({ id: "j2b", content, draft: draft({ channel: "blog" }), mode: "dry_run", scheduledAt: null, now: NOW, existing: [first] }))).toBe("OK");
     expect(code(createJob({ id: "j3", content, draft: draft(), mode: "dry_run", scheduledAt: null, now: NOW, existing: [first] }))).toBe("OK");
   });
 

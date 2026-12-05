@@ -19,7 +19,7 @@ import { failureState, type FormState } from "@/server/distribution/write-notice
 
 const deps = { resolveActor: requireDistributionActor, getClient: getServiceRpcClient };
 const BASE = "/admin/distribution/contents";
-const CHANNELS = new Set(["blog", "threads", "instagram"]);
+const CHANNELS = new Set(["blog", "threads"]); // Instagram 채널은 뺐다(주인님 12-06)
 
 /** redirect 경로 조각은 형식 검사 후에만 쓴다(열린 redirect 방지). */
 function contentPath(id: unknown, tail = ""): string {
