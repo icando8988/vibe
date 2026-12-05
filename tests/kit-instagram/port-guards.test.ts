@@ -103,8 +103,8 @@ describe("2. 게시 스위치(global + instagram)", () => {
 });
 
 describe("3. 키 이름 짝", () => {
-  it("키트 키 12개가 모두 사이트 키 저장소 이름으로 이어진다", () => {
-    expect(Object.keys(KIT_TO_SITE_KEY)).toHaveLength(12);
+  it("키트 키 13개(통합 로그인 구성 ID 포함)가 모두 사이트 키 저장소 이름으로 이어진다", () => {
+    expect(Object.keys(KIT_TO_SITE_KEY)).toHaveLength(13);
     for (const site of Object.values(KIT_TO_SITE_KEY)) expect(API_KEY_PROVIDERS).toContain(site);
     expect(KIT_TO_SITE_KEY.meta_app_id).toBe("instagram_app_id");
     expect(KIT_TO_SITE_KEY.meta_app_secret).toBe("instagram_app_secret");

@@ -6,9 +6,9 @@ import { cookies } from "next/headers";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
 import { requireProgramAccess } from "@/server/kit-instagram/lib/access";
 import { resolveApiKey, PROVIDER_LABELS } from "@/server/kit-instagram/lib/apiKeys";
-import { getFacebookAuthorizeUrl, getInstagramAuthorizeUrl } from "@/server/kit-instagram/lib/instagram/client";
-import { FACEBOOK_REDIRECT_FOR, INSTAGRAM_REDIRECT_FOR, type CallbackMode } from "@/server/kit-instagram/lib/oauthRedirect";
-import { PENDING_INSTAGRAM_CONNECTION_COOKIE, openPendingConnection, type PendingInstagramConnection } from "@/server/kit-instagram/lib/instagram/pendingConnection";
+import { UNIFIED_CONFIG_ID_PATTERN, getFacebookAuthorizeUrl, getInstagramAuthorizeUrl, getUnifiedAuthorizeUrl } from "@/server/kit-instagram/lib/instagram/client";
+import { FACEBOOK_REDIRECT_FOR, INSTAGRAM_REDIRECT_FOR, UNIFIED_REDIRECT_NEW, type CallbackMode } from "@/server/kit-instagram/lib/oauthRedirect";
+import { PENDING_INSTAGRAM_CONNECTION_COOKIE, openPendingConnection, pendingAuthMethod, type PendingInstagramConnection } from "@/server/kit-instagram/lib/instagram/pendingConnection";
 import { deleteInstaAccount, saveInstaAccount } from "@/server/kit-instagram/lib/instagram/accountStore";
 import type { InstagramAuthMethod } from "@/server/kit-instagram/types/database.types";
 import { deleteSharedInstagramAccount, saveSharedInstagramAccount } from "@/server/kit-instagram/lib/instagram/memberAccount";
@@ -18,22 +18,27 @@ import { deleteSharedInstagramAccount, saveSharedInstagramAccount } from "@/serv
  * 두 방식 모두 회원 본인 Meta 앱(App ID/Secret)이 먼저 등록되어 있어야 한다(운영자 공용 앱 없음).
  * - facebook_login: Facebook 로그인 + 페이지에 연결된 인스타그램 비즈니스 계정.
  * - instagram_login: Instagram API with Instagram Login.
+ * - unified_login: Meta "API setup with Unified login"(2026-12-05). 앱 ID는 facebook_login과 같은 순서(facebook_app_id → meta_app_id),
+ *   구성 ID(unified_config_id)가 더 필요하다. 다른 form 필드는 없다(callback 값 무시).
  */
 export async function connectInstagramAccountAction(formData: FormData) {
   const user = await requireProgramAccess();
-  const method = (String(formData.get("method") ?? "facebook_login") as InstagramAuthMethod);
+  const rawMethod = String(formData.get("method") ?? "facebook_login");
+  // 모르는 값은 예전처럼 Facebook 페이지 방식으로(세 값만 허용)
+  const method: InstagramAuthMethod = rawMethod === "instagram_login" || rawMethod === "unified_login" ? rawMethod : "facebook_login";
+  const usesFacebookApp = method !== "instagram_login";
 
   const supabase = await createClient();
   // Facebook 페이지 방식은 Facebook 앱 ID(전용 칸, 2026-10-16), 비어 있으면 같은 회원의 기존 칸 값 — 기존 연결 유지.
   // Instagram 로그인 방식은 Instagram 앱 ID(meta_app_id).
   const appId =
-    method === "facebook_login"
+    usesFacebookApp
       ? (await resolveApiKey(supabase, user.id, "facebook_app_id")) ?? (await resolveApiKey(supabase, user.id, "meta_app_id"))
       : await resolveApiKey(supabase, user.id, "meta_app_id");
   if (!appId) {
     redirect(
       `/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent(
-        `${method === "facebook_login" ? PROVIDER_LABELS.facebook_app_id : PROVIDER_LABELS.meta_app_id}가 없습니다. 설정 페이지에서 본인 Meta 앱 값을 먼저 등록해주세요.`,
+        `${usesFacebookApp ? PROVIDER_LABELS.facebook_app_id : PROVIDER_LABELS.meta_app_id}가 없습니다. 설정 페이지에서 본인 Meta 앱 값을 먼저 등록해주세요.`,
       )}`,
     );
   }
@@ -41,11 +46,22 @@ export async function connectInstagramAccountAction(formData: FormData) {
   // CSRF 방지 및 콜백에서 사용자를 식별하기 위한 state 값 (user.id를 그대로 사용)
   // 기본은 회원 앱에 예전부터 등록된 옛 콜백, [새 주소로 연결](callback=new)은 새 콜백으로 인증한다(두 주소 동시 지원)
   const callbackMode: CallbackMode = formData.get("callback") === "new" ? "new" : "old";
+  if (method === "unified_login") {
+    const configId = (await resolveApiKey(supabase, user.id, "unified_config_id"))?.trim() ?? "";
+    if (!UNIFIED_CONFIG_ID_PATTERN.test(configId)) {
+      redirect(
+        `/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent(
+          `${PROVIDER_LABELS.unified_config_id}가 없거나 숫자가 아닙니다. 연결 관리 화면에서 Meta 앱 통합 로그인 구성 ID를 먼저 등록해주세요.`,
+        )}`,
+      );
+    }
+    redirect(getUnifiedAuthorizeUrl(user.id, appId, configId, UNIFIED_REDIRECT_NEW));
+  }
   if (method === "instagram_login") redirect(getInstagramAuthorizeUrl(user.id, appId, INSTAGRAM_REDIRECT_FOR(callbackMode)));
   redirect(getFacebookAuthorizeUrl(user.id, appId, FACEBOOK_REDIRECT_FOR(callbackMode)));
 }
 
-/** accounts/select 화면에서 사용자가 페이지를 확정 선택했을 때만 실제로 DB에 저장한다(facebook_login 전용). */
+/** accounts/select 화면에서 사용자가 계정을 확정 선택했을 때만 실제로 DB에 저장한다(facebook_login·unified_login — 쿠키의 authMethod로 가른다). */
 export async function confirmInstagramAccountAction(formData: FormData) {
   const user = await requireProgramAccess();
   const pageId = String(formData.get("pageId") ?? "");
@@ -69,14 +85,18 @@ export async function confirmInstagramAccountAction(formData: FormData) {
     redirect(`/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent("선택한 페이지를 찾지 못했습니다. 다시 시도해주세요.")}`);
   }
 
-  const tokenExpiresAt = new Date(Date.now() + pending.expiresInSeconds * 1000).toISOString();
+  const method = pendingAuthMethod(pending);
+  // 통합 로그인: 페이지 없음(page_id null), 시스템 사용자 토큰은 만료 없음(null) — 만료 값이 오면 그대로 적는다
+  const pageIdToSave = method === "unified_login" ? null : chosen.pageId;
+  const tokenExpiresAt =
+    pending.expiresInSeconds && pending.expiresInSeconds > 0 ? new Date(Date.now() + pending.expiresInSeconds * 1000).toISOString() : null;
   const supabase = await createClient();
   // 이식: 토큰은 암호화해 서버(서비스 키)에서만 저장(accountStore)
   const { error } = await saveInstaAccount(user.id, {
     ig_user_id: chosen.igUserId,
     ig_username: chosen.igUsername,
-    page_id: chosen.pageId,
-    auth_method: "facebook_login",
+    page_id: pageIdToSave,
+    auth_method: method,
     access_token: pending.accessToken,
     token_expires_at: tokenExpiresAt,
   });
@@ -92,8 +112,8 @@ export async function confirmInstagramAccountAction(formData: FormData) {
     userId: user.id,
     igUserId: chosen.igUserId,
     username: chosen.igUsername ?? null,
-    pageId: chosen.pageId,
-    authMethod: "facebook_login",
+    pageId: pageIdToSave,
+    authMethod: method,
     accessToken: pending.accessToken,
     tokenExpiresAt,
     appId: (await resolveApiKey(supabase, user.id, "facebook_app_id")) ?? (await resolveApiKey(supabase, user.id, "meta_app_id")),

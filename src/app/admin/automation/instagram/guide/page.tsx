@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CopyAddress } from "@/components/kit-instagram/settings/CopyAddress";
-import { FACEBOOK_REDIRECT_NEW, INSTAGRAM_REDIRECT_NEW } from "@/server/kit-instagram/lib/oauthRedirect";
+import { FACEBOOK_REDIRECT_NEW, INSTAGRAM_REDIRECT_NEW, UNIFIED_REDIRECT_NEW } from "@/server/kit-instagram/lib/oauthRedirect";
 import { APP_VERSION } from "@/server/kit-instagram/lib/version";
+import { UNIFIED_LOGIN_PUBLISH_SCOPES } from "@/server/kit-instagram/lib/instagram/client";
 import { IS_STANDALONE } from "@/server/kit-instagram/lib/deployment";
 
 export const dynamic = "force-dynamic";
@@ -158,7 +159,7 @@ export default function GuidePage() {
           <h3>Meta 개발자 센터 계정 연동 2가지 경로 안내</h3>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
-          인스타그램 Graph API 연동은 <strong>비즈니스 또는 크리에이터(전문) 계정</strong>에서만 가능합니다. Meta 개발자 센터에서 앱을 생성한 후 아래 두 가지 경로 중 1개만 성공하면 연동이 완료됩니다.
+          인스타그램 Graph API 연동은 <strong>비즈니스 또는 크리에이터(전문) 계정</strong>에서만 가능합니다. Meta 개발자 센터에서 앱을 생성한 후 아래 세 가지 경로 중 1개만 성공하면 연동이 완료됩니다.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
@@ -201,6 +202,29 @@ export default function GuidePage() {
                 <span className="truncate">{INSTAGRAM_REDIRECT_NEW}</span>
                 <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />
               </div>
+            </div>
+          </div>
+
+          {/* 경로 C: 통합 로그인 방식(주인님 12-05 결정, Meta 'API setup with Unified login') — 리디렉션은 실제 콜백 상수 */}
+          <div className="p-4 rounded-xl bg-[#0d0f17] border border-[#262c3d] space-y-3 md:col-span-2" data-unified-guide>
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-violet-300 text-sm flex items-center gap-1.5">
+                🔗 경로 C. 통합 로그인 방식
+              </span>
+              <span className="px-2 py-0.5 text-[10px] rounded-full bg-violet-500/10 text-violet-300 border border-violet-500/20">선택</span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Meta가 새 연동에 권하는 방식입니다. Facebook 페이지가 없어도 되지만, 인스타 계정이 비즈니스 포트폴리오에 연결돼 있어야 합니다.
+            </p>
+            <div className="text-xs text-slate-300 space-y-1.5 bg-[#161922] p-3 rounded-lg border border-[#262c3d]">
+              <p><strong>1. 구성 만들기</strong>: 이용 사례 › 맞춤 설정 › <strong>API setup with Unified login</strong> › <strong>새로운 구성 만들기</strong>(게시에 필요한 권한 {UNIFIED_LOGIN_PUBLISH_SCOPES.join("·")} 선택)</p>
+              <p><strong>2. Meta에 등록할 콜백 주소</strong> (구성의 리디렉션 URL):</p>
+              <div className="flex items-center justify-between gap-2 bg-[#0d0f17] p-2 rounded border border-[#262c3d] font-mono text-[11px] text-slate-300">
+                <span className="truncate">{UNIFIED_REDIRECT_NEW}</span>
+                <CopyAddress value={UNIFIED_REDIRECT_NEW} />
+              </div>
+              <p><strong>3. 입력할 값</strong>: 구성 로그인 URL의 <strong>config_id</strong> → 연결 관리 &quot;인스타 통합 로그인 구성 ID&quot; 칸, 앱 ID·시크릿은 앱 설정 › 기본 설정의 <strong>앱 ID / 앱 시크릿 코드</strong> → 설정 화면 &quot;Facebook 앱 ID·Facebook 앱 시크릿 코드 (Facebook 페이지 방식)&quot; 칸</p>
+              <p><strong>4. 연결</strong>: 설정 화면의 <strong>통합 로그인으로 연결하기</strong></p>
             </div>
           </div>
         </div>

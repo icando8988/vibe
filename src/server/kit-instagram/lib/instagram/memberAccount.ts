@@ -16,10 +16,13 @@ export const PROGRAM_SLUG = "auto-instagram-posting";
 export const PUBLISH_SCOPES: Record<string, string[]> = {
   instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish"],
+  unified_login: ["instagram_basic", "instagram_content_publish"],
 };
 const REQUESTED_SCOPES: Record<string, string[]> = {
   instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement", "business_management"],
+  // 통합 로그인은 scope 대신 구성(config_id)에 권한이 들어 있다 — 게시에 필요한 두 권한을 받은 것으로 적는다(구성에 없으면 Meta가 게시를 거절)
+  unified_login: ["instagram_basic", "instagram_content_publish"],
 };
 
 export type PublishAccount = {
@@ -76,9 +79,9 @@ export async function saveSharedInstagramAccount(input: {
   igUserId: string;
   username: string | null;
   pageId: string | null;
-  authMethod: "instagram_login" | "facebook_login";
+  authMethod: InstagramAuthMethod;
   accessToken: string;
-  tokenExpiresAt: string;
+  tokenExpiresAt: string | null;
   appId: string | null;
 }) {
   if (IS_STANDALONE) return;

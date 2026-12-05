@@ -128,6 +128,67 @@ export async function findInstagramBusinessAccounts(userAccessToken: string): Pr
 }
 
 // ─────────────────────────────────────────────────────────────
+// 1-b) unified_login — Meta "API setup with Unified login"(2026-12-05, 주인님 결정: Facebook 로그인·통합 로그인 둘 다 사용)
+// 근거(공식 문서 developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login — get-started·authentication):
+//  - 비즈니스용 Facebook 로그인 구성이고 그 ID가 config_id. 로그인 창은 scope 대신 config_id(권한은 구성에 들어 있음).
+//  - Meta 앱 ID·시크릿(Instagram 앱 ID 아님)으로 코드를 교환하면 비즈니스 통합 시스템 사용자 토큰 — 60일 교환이 필요 없다.
+//  - /me는 시스템 사용자를 돌려주므로 인스타 계정은 /me/assigned_instagram_accounts?fields=id,username로 찾는다(페이지 불필요).
+//  - 게시는 같은 토큰으로 graph.facebook.com /{ig-id}/media·/media_publish(graphBaseFor("unified_login")).
+const UNIFIED_GRAPH_VERSION = "v27.0"; // 공식 예시 버전
+const UNIFIED_GRAPH_BASE = `https://graph.facebook.com/${UNIFIED_GRAPH_VERSION}`;
+const UNIFIED_AUTHORIZE_BASE = `https://www.facebook.com/${UNIFIED_GRAPH_VERSION}/dialog/oauth`;
+/** 구성 ID 형식(숫자). 공식 문서에 길이 명시 없음 — 앱 ID와 같은 규칙(공용 키 저장소 pattern과 같음). */
+export const UNIFIED_CONFIG_ID_PATTERN = /^[0-9]{5,32}$/;
+/** 통합 로그인 구성에 넣어야 하는 게시 권한(공식 content-publishing 표의 Unified 열). */
+export const UNIFIED_LOGIN_PUBLISH_SCOPES = ["instagram_basic", "instagram_content_publish"] as const;
+
+export function getUnifiedAuthorizeUrl(state: string, appId: string, configId: string, redirectUri: string): string {
+  const params = new URLSearchParams({
+    client_id: appId,
+    config_id: configId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    state,
+  });
+  return `${UNIFIED_AUTHORIZE_BASE}?${params.toString()}`;
+}
+
+/** 코드 → 시스템 사용자 토큰. expires_in이 오면 그 값(초), 없거나 0이면 null(만료 없음). */
+export async function exchangeUnifiedCode(
+  code: string,
+  appId: string,
+  appSecret: string,
+  redirectUri: string,
+): Promise<{ accessToken: string; expiresInSeconds: number | null }> {
+  const params = new URLSearchParams({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code });
+  const response = await fetch(`${UNIFIED_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const data = await parseGraphResponse<{ access_token?: string; expires_in?: number }>(response);
+  if (!data.access_token) throw new Error("통합 로그인 토큰을 받지 못했습니다. 다시 연결해 주세요.");
+  const exp = Number(data.expires_in);
+  return { accessToken: data.access_token, expiresInSeconds: Number.isFinite(exp) && exp > 0 ? exp : null };
+}
+
+/** 이 토큰에 맡겨진 인스타 계정 전부(한 토큰이 여러 계정을 덮을 수 있음). 선택 화면 후보 모양(pageId=igUserId, pageName="")으로 돌려준다. */
+export async function findUnifiedInstagramAccounts(accessToken: string): Promise<InstagramBusinessAccount[]> {
+  const results: InstagramBusinessAccount[] = [];
+  let url: string | null = `${UNIFIED_GRAPH_BASE}/me/assigned_instagram_accounts?fields=id,username&limit=100&access_token=${encodeURIComponent(accessToken)}`;
+  for (let page = 0; url && page < 10; page++) {
+    const res: Response = await fetch(url);
+    const body: { data?: { id?: string; username?: string }[]; paging?: { next?: string } } = await parseGraphResponse(res);
+    for (const a of body.data ?? []) {
+      if (a.id) results.push({ pageId: a.id, pageName: "", igUserId: a.id, igUsername: a.username ?? "" });
+    }
+    url = typeof body.paging?.next === "string" && body.paging.next.startsWith(`${UNIFIED_GRAPH_BASE}/`) ? body.paging.next : null;
+  }
+  if (results.length === 0) {
+    throw new Error(
+      "통합 로그인으로 맡겨진 인스타그램 계정을 찾지 못했습니다. 로그인 창에서 인스타그램 계정을 골랐는지, 통합 로그인 구성에 instagram_basic·instagram_content_publish 권한이 있는지 확인해 주세요.",
+    );
+  }
+  return results;
+}
+
+// ─────────────────────────────────────────────────────────────
 // 2) instagram_login — 회원 본인 Meta 앱(BYOK) 방식 (대체/fallback 방식)
 
 const INSTAGRAM_AUTHORIZE_BASE = "https://www.instagram.com/oauth/authorize";

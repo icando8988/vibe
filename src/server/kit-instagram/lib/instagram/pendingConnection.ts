@@ -10,8 +10,18 @@ export const PENDING_INSTAGRAM_CONNECTION_COOKIE = "insta_pending_connection";
 
 export interface PendingInstagramConnection {
   accessToken: string;
-  expiresInSeconds: number;
+  /** null이면 만료 없음(통합 로그인 시스템 사용자 토큰). */
+  expiresInSeconds: number | null;
   candidates: InstagramBusinessAccount[];
+  /** 어느 콜백에서 왔는지. 없으면 facebook_login(이전 쿠키 호환). unified_login 후보는 pageId=igUserId, pageName="". */
+  authMethod?: PendingAuthMethod;
+}
+
+export type PendingAuthMethod = "facebook_login" | "unified_login";
+
+/** 쿠키의 방식 값. 모르는 값·없음은 facebook_login. */
+export function pendingAuthMethod(p: Pick<PendingInstagramConnection, "authMethod">): PendingAuthMethod {
+  return p.authMethod === "unified_login" ? "unified_login" : "facebook_login";
 }
 
 export function sealPendingConnection(userId: string, pending: PendingInstagramConnection): string | null {

@@ -7,14 +7,14 @@ import "server-only";
 // 토큰은 브라우저로 보내지 않는다. 인스타그램 API는 공개된 JPEG 이미지 주소만 받는다.
 // 2026-10-19 insta_auto_poster `client.ts`의 게시 부분을 그대로 옮겨 독립 파일로 만듦(동작 변경 없음).
 
-export type InstagramAuthMethod = "facebook_login" | "instagram_login";
+export type InstagramAuthMethod = "facebook_login" | "instagram_login" | "unified_login";
 
 const FACEBOOK_GRAPH_BASE = "https://graph.facebook.com/v21.0";
 const INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v25.0";
 
-/** 연동 방식에 맞는 Graph API host를 반환한다. */
+/** 연동 방식에 맞는 Graph API host를 반환한다. Instagram 로그인만 graph.instagram.com, Facebook 로그인·통합 로그인(unified_login, 2026-12-05)은 graph.facebook.com. */
 export function graphBaseFor(method: InstagramAuthMethod): string {
-  return method === "facebook_login" ? FACEBOOK_GRAPH_BASE : INSTAGRAM_GRAPH_BASE;
+  return method === "instagram_login" ? INSTAGRAM_GRAPH_BASE : FACEBOOK_GRAPH_BASE;
 }
 
 async function parseGraphResponse<T>(response: Response): Promise<T> {

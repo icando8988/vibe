@@ -9,9 +9,9 @@ import { CopyAddress } from "@/components/kit-instagram/settings/CopyAddress";
 import { Button } from "@/components/kit-instagram/ui/Button";
 import { connectInstagramAccountAction, disconnectInstagramAccountAction } from "@/server/kit-instagram/lib/actions/accounts";
 import type { ApiKeyProvider } from "@/server/kit-instagram/types/database.types";
-import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, META_APP_DOMAIN, hostOfUrl } from "@/server/kit-instagram/lib/oauthRedirect";
+import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, META_APP_DOMAIN, UNIFIED_REDIRECT_NEW, hostOfUrl } from "@/server/kit-instagram/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/server/kit-instagram/lib/deployment";
-import { FACEBOOK_INSTAGRAM_SCOPES, INSTAGRAM_LOGIN_SCOPES } from "@/server/kit-instagram/lib/instagram/client";
+import { FACEBOOK_INSTAGRAM_SCOPES, INSTAGRAM_LOGIN_SCOPES, UNIFIED_LOGIN_PUBLISH_SCOPES } from "@/server/kit-instagram/lib/instagram/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/server/kit-instagram/lib/supabase/admin";
 import { memberSchedulerState } from "@/server/kit-instagram/lib/posts/memberScheduler";
@@ -21,6 +21,7 @@ import { PhotoKeyCheckButton } from "@/components/kit-instagram/settings/PhotoKe
 const AUTH_METHOD_LABELS: Record<string, string> = {
   facebook_login: "Facebook 계정 연동",
   instagram_login: "API 키 등록 및 연동",
+  unified_login: "통합 로그인",
 };
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ const GUIDE_BY_PROVIDER: Partial<Record<ApiKeyProvider, string>> = {
   meta_app_id: INSTAGRAM_GUIDE_ID,
   meta_app_secret: INSTAGRAM_GUIDE_ID,
   facebook_app_id: INSTAGRAM_GUIDE_ID,
+  unified_config_id: INSTAGRAM_GUIDE_ID,
   facebook_app_secret: INSTAGRAM_GUIDE_ID,
 };
 /** 배포판(독립 모드)은 AIMaster 매뉴얼 버튼을 숨기므로 칸 옆 링크도 숨긴다 */
@@ -62,6 +64,8 @@ const PHOTO_KEY_HELP: Partial<Record<ApiKeyProvider, { url: string; label: strin
 };
 // Facebook 페이지 방식 전용(2026-10-16, Instagram 로그인 방식과 앱 ID가 달라 칸 분리)
 const FACEBOOK_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret"];
+// 통합 로그인 방식(주인님 12-05 결정, Meta 'API setup with Unified login'): 앱 ID·시크릿은 Facebook 방식과 같은 칸, 구성 ID만 더 받는다.
+const UNIFIED_PROVIDERS: ApiKeyProvider[] = ["unified_config_id"];
 
 // 성격별로 묶어서 어떤 키가 어떤 기능에 쓰이는지 한눈에 구분되도록 그룹핑한다.
 const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[] }[] = [
@@ -114,6 +118,8 @@ export default async function SettingsPage({
   const hasMetaKeys =
     (keyMap.has("meta_app_id") && keyMap.has("meta_app_secret")) ||
     (keyMap.has("facebook_app_id") && keyMap.has("facebook_app_secret"));
+  // 통합 로그인 단추: 앱 ID·시크릿(위와 같은 조건) + 구성 ID 등록(Backend 연결 시작 조건과 같음)
+  const hasUnifiedKeys = hasMetaKeys && keyMap.has("unified_config_id");
   // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 앱 도메인(새 주소)과 같으면 표시하지 않음
   // 사이트 주소 설정이 비었거나 틀려도 화면은 그린다(호스트를 못 뽑으면 빈 값 → 표시 안 함)
   const fbOldHost = hostOfUrl(FACEBOOK_REDIRECT_OLD());
@@ -191,6 +197,7 @@ export default async function SettingsPage({
               <p className="font-semibold text-slate-200">④ 이 화면에 넣을 앱 ID</p>
               <p className="text-slate-400">· Facebook 페이지 방식: 앱 설정 › 기본 설정 맨 위 <b>앱 ID·앱 시크릿 코드</b> → 아래 &quot;📘 Facebook 페이지 방식용&quot; 칸</p>
               <p className="text-slate-400">· Instagram 로그인 방식: ③ 화면 맨 위 <b>Instagram 앱 ID·시크릿 코드</b> → 아래 &quot;Instagram 앱 ID&quot; 칸</p>
+              <p className="text-slate-400">· 통합 로그인 방식: Facebook 페이지 방식과 같은 <b>앱 ID·앱 시크릿 코드</b> + ⑦의 <b>구성 ID</b></p>
             </li>
             <li className="bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-slate-200">⑤ 앱 역할 › 역할(또는 테스터)에 본인 인스타그램·Facebook 계정 추가</p>
@@ -203,6 +210,18 @@ export default async function SettingsPage({
               <p className="flex flex-wrap gap-1.5">{FACEBOOK_INSTAGRAM_SCOPES.split(",").map((scope) => <code key={scope} className="rounded bg-[#161922] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{scope}</code>)}</p>
               <p className="text-emerald-300">· Instagram 로그인 방식</p>
               <p className="flex flex-wrap gap-1.5">{INSTAGRAM_LOGIN_SCOPES.split(",").map((scope) => <code key={scope} className="rounded bg-[#161922] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{scope}</code>)}</p>
+              <p className="text-violet-300">· 통합 로그인 방식</p>
+              <p className="text-slate-400">권한을 연결 단추가 보내지 않고 ⑦에서 구성을 만들 때 고릅니다. 게시에 필요한 권한:</p>
+              <p className="flex flex-wrap gap-1.5">{UNIFIED_LOGIN_PUBLISH_SCOPES.map((scope) => <code key={scope} className="rounded bg-[#161922] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{scope}</code>)}</p>
+            </li>
+            {/* 통합 로그인 방식(주인님 12-05 결정). 리디렉션 URL은 실제 콜백과 같은 상수(UNIFIED_REDIRECT_NEW). */}
+            <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]" data-unified-guide>
+              <p className="font-semibold text-violet-300">
+                ⑦ 통합 로그인 방식(선택): 이용 사례 › 맞춤 설정 › API setup with Unified login › 새로운 구성 만들기 › 리디렉션 URL
+              </p>
+              <CopyAddress value={UNIFIED_REDIRECT_NEW} />
+              <p className="text-slate-400">구성을 저장한 뒤 그 구성의 로그인 URL에 있는 <b>config_id</b> 값(숫자)을 복사해 연결 관리의 &quot;인스타 통합 로그인 구성 ID&quot; 칸에 넣습니다. 구성 ID는 비밀값이 아닙니다.</p>
+              <p className="text-slate-400">Facebook 페이지가 없어도 되지만 인스타 계정이 비즈니스 포트폴리오에 연결돼 있어야 합니다.</p>
             </li>
           </ol>
         </div>
@@ -305,6 +324,26 @@ export default async function SettingsPage({
               />
             ))}
           </div>
+
+          <div className="mt-5 space-y-3 border-t border-[#262c3d] pt-4" data-unified-keys>
+            <div>
+              <h3 className="text-xs font-bold text-violet-300">🔗 통합 로그인용 (선택)</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                &quot;통합 로그인으로 연결하기&quot;를 쓸 때만 등록합니다. 앱 ID·시크릿은 위 Facebook 페이지 방식 칸 값을 함께 쓰고, 여기에는 Meta 통합 로그인 구성의 <b>config_id</b>만 넣습니다(위 ⑦).
+              </p>
+            </div>
+            {UNIFIED_PROVIDERS.map((provider) => (
+              <ApiKeyRow
+                key={provider}
+                provider={provider}
+                label={PROVIDER_LABELS[provider]}
+                maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+                helpUrl="https://developers.facebook.com/apps"
+                helpLabel="Meta App Dashboard에서 확인하기"
+                guideId={guideFor(provider)}
+              />
+            ))}
+          </div>
         </div>
 
         {/* 📷 연동 계정 그룹 */}
@@ -379,6 +418,20 @@ export default async function SettingsPage({
                         Instagram 로그인 방식으로 연결하기
                       </Button>
                     </form>
+                    {hasUnifiedKeys ? (
+                      <div className="space-y-1.5" data-unified-connect>
+                        <form action={connectInstagramAccountAction}>
+                          <input type="hidden" name="method" value="unified_login" />
+                          <Button type="submit" variant="facebook">통합 로그인으로 연결하기</Button>
+                        </form>
+                        <div className="space-y-1.5 text-xs text-slate-400">
+                          <p>통합 로그인 방식은 Meta 통합 로그인 구성의 리디렉션 URL에 아래 주소가 있어야 합니다.</p>
+                          <CopyAddress value={UNIFIED_REDIRECT_NEW} />
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400" data-unified-connect-hint>통합 로그인 구성 ID를 등록하면 &quot;통합 로그인으로 연결하기&quot; 단추가 나타납니다.</p>
+                    )}
                     {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         <form action={connectInstagramAccountAction}>
