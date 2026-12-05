@@ -238,7 +238,7 @@ export default async function DashboardPage() {
                     📸
                   </div>
                 </div>
-                <span className="text-xs font-bold text-white tracking-tight">buylife_official</span>
+                <span className="text-xs font-bold text-white tracking-tight">my_account</span>
               </div>
               <span className="text-xs text-slate-400">•••</span>
             </div>
