@@ -17,6 +17,7 @@ import { createAdminClient } from "@/server/kit-instagram/lib/supabase/admin";
 import { memberSchedulerState } from "@/server/kit-instagram/lib/posts/memberScheduler";
 import { SchedulerModePicker } from "@/components/kit-instagram/settings/SchedulerModePicker";
 import { PhotoKeyCheckButton } from "@/components/kit-instagram/settings/PhotoKeyCheckButton";
+import { META_APP_PAIR_KEYS, metaAppPairSource } from "@/server/kit-instagram/lib/metaAppPair";
 
 const AUTH_METHOD_LABELS: Record<string, string> = {
   facebook_login: "Facebook 계정 연동",
@@ -65,6 +66,8 @@ const PHOTO_KEY_HELP: Partial<Record<ApiKeyProvider, { url: string; label: strin
 // Facebook 페이지 방식 전용(2026-10-16, Instagram 로그인 방식과 앱 ID가 달라 칸 분리)
 const FACEBOOK_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret"];
 // 통합 로그인 방식(주인님 12-05 결정, Meta 'API setup with Unified login'): 앱 ID·시크릿은 Facebook 방식과 같은 칸, 구성 ID만 더 받는다.
+// Meta 앱 키 칸 네 개(Backend 쌍 판정의 이름 그대로) — 하나라도 있는데 쌍이 없으면 '함께 저장' 안내
+const META_APP_KEY_NAMES = Object.values(META_APP_PAIR_KEYS).flatMap((k) => [k.id, k.secret]);
 const UNIFIED_PROVIDERS: ApiKeyProvider[] = ["unified_config_id"];
 
 // 성격별로 묶어서 어떤 키가 어떤 기능에 쓰이는지 한눈에 구분되도록 그룹핑한다.
@@ -115,9 +118,10 @@ export default async function SettingsPage({
   // 예약 발행 실행 방식(v1.25): 운영 기본 Vercel, 설치 키트 기본 cron-job.org. 지침: 루트 docs/SCHEDULER_POLICY.md
   const scheduler = await memberSchedulerState(createAdminClient() as unknown as SupabaseClient, user.id);
   // Facebook 방식은 전용 칸 또는(이전 방식) 기존 칸, Instagram 방식은 기존 칸이 있으면 연결 버튼을 보여준다
-  const hasMetaKeys =
-    (keyMap.has("meta_app_id") && keyMap.has("meta_app_secret")) ||
-    (keyMap.has("facebook_app_id") && keyMap.has("facebook_app_secret"));
+  // 연결 단추 조건 = 서버 연결 시작·콜백과 같은 '같은 칸 쌍' 판정(Backend metaAppPairSource)
+  const hasMetaKeys = metaAppPairSource((p) => keyMap.has(p)) !== null;
+  // 쌍이 깨짐: 앱 ID나 시크릿 코드 중 하나만 저장된 상태 → 함께 저장하라는 안내
+  const metaPairBroken = !hasMetaKeys && META_APP_KEY_NAMES.some((p) => keyMap.has(p));
   // 통합 로그인 단추: 앱 ID·시크릿(위와 같은 조건) + 구성 ID 등록(Backend 연결 시작 조건과 같음)
   const hasUnifiedKeys = hasMetaKeys && keyMap.has("unified_config_id");
   // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 앱 도메인(새 주소)과 같으면 표시하지 않음
@@ -448,6 +452,10 @@ export default async function SettingsPage({
                       </div>
                     )}
                   </div>
+                ) : metaPairBroken ? (
+                  <p className="text-xs text-amber-300" data-meta-pair-hint>
+                    앱 ID와 시크릿 코드를 함께 저장해 주세요. Facebook 앱 ID·시크릿 코드, 또는 Instagram 앱 ID·시크릿 코드 중 한 묶음을 둘 다 등록하면 연결 버튼이 나타납니다.
+                  </p>
                 ) : (
                   <p className="text-xs text-slate-400">Meta 앱 ID/Secret을 등록하면 연결 버튼이 나타납니다.</p>
                 )}

@@ -27,7 +27,7 @@ type KeyState = { hasYoutubeKey: boolean; hasGeminiKey: boolean; hasOpenaiKey: b
 
 const GRADE_TONE: Record<string, string> = {
   초대박: 'bg-rose-600 text-white',
-  대박: 'bg-orange-500 text-white',
+  대박: 'bg-orange-700 text-white',
   떡상: 'bg-amber-300 text-amber-950',
   양호: 'bg-emerald-100 text-emerald-800',
   보통: 'bg-slate-100 text-slate-600',

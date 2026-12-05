@@ -489,9 +489,9 @@ export default function PostDetailPage() {
                   }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer shadow-sm ${
                     compressing
-                      ? 'bg-amber-500 text-white animate-pulse'
+                      ? 'bg-amber-700 text-white animate-pulse'
                       : copied
-                      ? 'bg-emerald-600 text-white shadow-emerald-200 font-extrabold'
+                      ? 'bg-emerald-700 text-white shadow-emerald-200 font-extrabold'
                       : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-100'
                   }`}
                 >
@@ -516,7 +516,7 @@ export default function PostDetailPage() {
                     }
                   }}
                   title="BLOG 크롬 확장으로 네이버 블로그 글쓰기 화면에 입력합니다(마지막 발행은 직접)"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-all cursor-pointer shadow-sm disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg transition-all cursor-pointer shadow-sm disabled:opacity-60"
                 >
                   {handoffState === 'sending' ? '⏳ 보내는 중...' : handoffState === 'sent' ? '✓ 네이버 입력기로 보냄' : '🧩 네이버 입력기로 보내기'}
                 </button>}

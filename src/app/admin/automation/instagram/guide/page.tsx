@@ -232,7 +232,7 @@ export default function GuidePage() {
         <div className="flex justify-end pt-1">
           <Link
             href="/admin/automation/instagram/settings"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-pink-600 hover:bg-pink-500 text-white transition-all shadow-md shadow-pink-600/20"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-pink-600 hover:bg-pink-700 text-white transition-all shadow-md shadow-pink-600/20"
           >
             <span>🔑 API 키 & 인스타그램 계정 연동 페이지로 이동</span>
             <span>→</span>

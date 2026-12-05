@@ -356,7 +356,7 @@ export default function GuidePage() {
           </div>
           <Link
             href="/admin/automation/blog/settings"
-            className="shrink-0 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-xs text-white transition-all shadow-md cursor-pointer"
+            className="shrink-0 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold text-xs text-white transition-all shadow-md cursor-pointer"
           >
             내 API 키 설정 관리 →
           </Link>

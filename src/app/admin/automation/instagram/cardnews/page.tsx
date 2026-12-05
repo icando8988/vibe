@@ -209,7 +209,7 @@ export default function DashboardPage() {
                           type="button"
                           disabled={busyId === p.id}
                           onClick={() => void remove(p.id)}
-                          className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-500 disabled:opacity-50 transition-colors"
+                          className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
                         >
                           {busyId === p.id ? "삭제 중…" : "삭제 확인"}
                         </button>
