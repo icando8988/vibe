@@ -26,12 +26,16 @@ export default async function SelectInstagramAccountPage() {
     redirect(`/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent("연결 세션을 해석하지 못했습니다. 다시 시도해주세요.")}`);
   }
 
+  // 통합 로그인(주인님 12-05 결정)은 Facebook 페이지 없이 계정을 찾는다 — 후보의 pageName이 비고 pageId가 인스타 계정 id(Backend 약속).
+  const unified = pending.authMethod === "unified_login";
+
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-2 text-2xl font-semibold text-slate-100">연결할 인스타그램 계정 선택</h1>
       <p className="mb-6 text-sm text-neutral-600">
-        Facebook 계정에서 관리 중인 페이지 중, 인스타그램 비즈니스 계정이 연결된 페이지 목록입니다.
-        게시글을 올릴 계정을 선택해주세요.
+        {unified
+          ? "통합 로그인으로 권한을 받은 인스타그램 비즈니스 계정 목록입니다. 게시글을 올릴 계정을 선택해주세요."
+          : "Facebook 계정에서 관리 중인 페이지 중, 인스타그램 비즈니스 계정이 연결된 페이지 목록입니다. 게시글을 올릴 계정을 선택해주세요."}
       </p>
 
       <div className="space-y-3">
@@ -44,7 +48,7 @@ export default async function SelectInstagramAccountPage() {
             >
               <div>
                 <p className="text-sm font-medium text-neutral-900">@{c.igUsername}</p>
-                <p className="mt-1 text-xs text-neutral-500">Facebook 페이지: {c.pageName}</p>
+                <p className="mt-1 text-xs text-neutral-500">{unified || !c.pageName ? "통합 로그인(페이지 없음)" : `Facebook 페이지: ${c.pageName}`}</p>
               </div>
               <span className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white">
                 이 계정으로 연결

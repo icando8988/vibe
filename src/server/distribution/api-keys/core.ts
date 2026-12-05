@@ -30,6 +30,8 @@ export const API_KEY_PROVIDERS = [
   "cronjob_org_api_key",
   "facebook_app_id",
   "facebook_app_secret",
+  // 인스타 통합 로그인(Unified login) 구성 ID — 비밀값 아님(Meta 문서 "config_id isn't a secret"), 다른 키와 같은 저장소에 둔다(2026-12-05)
+  "instagram_unified_config_id",
 ] as const;
 export type ApiKeyProvider = (typeof API_KEY_PROVIDERS)[number];
 
@@ -51,6 +53,7 @@ export const API_KEY_SPECS: Readonly<Record<ApiKeyProvider, ProviderSpec>> = Obj
   cronjob_org_api_key: { label: "cron-job.org API 키", usedBy: ["쓰레드 자동화", "인스타 자동화"], envName: "DISTRIBUTION_CRONJOB_ORG_API_KEY", pattern: /^[\x21-\x7e]{16,512}$/ },
   facebook_app_id: { label: "Facebook 앱 ID", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_ID", pattern: /^[0-9]{5,32}$/ },
   facebook_app_secret: { label: "Facebook 앱 시크릿 코드", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_SECRET", pattern: /^[A-Za-z0-9]{16,128}$/ },
+  instagram_unified_config_id: { label: "인스타 통합 로그인 구성 ID", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_INSTAGRAM_UNIFIED_CONFIG_ID", pattern: /^[0-9]{5,32}$/ },
 });
 
 export const API_KEY_RPC = Object.freeze({

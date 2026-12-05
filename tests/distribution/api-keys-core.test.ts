@@ -72,6 +72,7 @@ describe("상태 목록", () => {
       ["cronjob_org_api_key", "missing"],
       ["facebook_app_id", "missing"],
       ["facebook_app_secret", "missing"],
+      ["instagram_unified_config_id", "missing"],
     ]);
     const json = JSON.stringify(out);
     expect(json).not.toContain("섞여 온 값");
@@ -152,15 +153,16 @@ describe("서버 환경값 덮기", () => {
     expect(await effectiveEnv(deps({ env: base, rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "x" } }) }))).toBe(base);
   });
 
-  it("provider 목록은 계약서 5개 + 자동화 키트 10개(20261204120001과 같은 순서·같은 이름)", () => {
+  it("provider 목록은 계약서 5개 + 자동화 키트 10개 + 인스타 통합 로그인 구성 ID(20261205120000과 같은 순서·같은 이름)", () => {
     expect([...API_KEY_PROVIDERS]).toEqual([
       "openai_api_key", "threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret",
       "gemini_api_key", "perplexity_api_key", "anthropic_api_key", "apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key", "cronjob_org_api_key", "facebook_app_id", "facebook_app_secret",
+      "instagram_unified_config_id",
     ]);
   });
 
-  it("DB 제약의 provider 목록과 코드 목록이 같다", () => {
-    const sql = readFileSync("supabase/migrations/20261204120001_kit_operator_api_key_providers.sql", "utf8");
+  it("DB 제약의 provider 목록과 코드 목록이 같다(마지막으로 제약을 바꾼 migration 기준)", () => {
+    const sql = readFileSync("supabase/migrations/20261205120000_instagram_unified_login.sql", "utf8");
     const inList = [...sql.slice(sql.indexOf("check (provider in")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     expect(inList).toEqual([...API_KEY_PROVIDERS]);
   });

@@ -24,7 +24,13 @@ export interface MemberInstagramAccount {
 const PUBLISH_SCOPES: Record<string, string[]> = {
   instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish"],
+  unified_login: ["instagram_basic", "instagram_content_publish"],
 };
+
+/** 저장된 방식 값 → 게시 방식. 모르는 값은 예전처럼 instagram_login(graph.instagram.com). */
+function toAuthMethod(v: string | null | undefined): InstagramAuthMethod {
+  return v === "facebook_login" || v === "unified_login" ? v : "instagram_login";
+}
 
 export async function getMemberInstagramAccount(userId: string): Promise<MemberInstagramAccount | null> {
   const shared = await getMemberAccount(createAdminClient(), userId, "instagram");
@@ -37,7 +43,7 @@ export async function getMemberInstagramAccount(userId: string): Promise<MemberI
         igUserId: a.externalId,
         username: a.username ?? "",
         accessToken: a.accessToken,
-        authMethod: a.authMethod === "facebook_login" ? "facebook_login" : "instagram_login",
+        authMethod: toAuthMethod(a.authMethod),
         expired: expiresAt !== null && expiresAt <= Date.now(),
       };
     }
@@ -51,7 +57,7 @@ export async function getMemberInstagramAccount(userId: string): Promise<MemberI
     igUserId: data.ig_user_id,
     username: data.ig_username ?? "",
     accessToken: data.access_token,
-    authMethod: data.auth_method === "facebook_login" ? "facebook_login" : "instagram_login",
+    authMethod: toAuthMethod(data.auth_method),
     expired: expiresAt !== null && expiresAt <= Date.now(),
   };
 }

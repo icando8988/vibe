@@ -14,7 +14,7 @@ describe("인스타 연결 안내 = 실제 연결 값", () => {
     expect(CLIENT).toMatch(/export const INSTAGRAM_LOGIN_SCOPES = "instagram_business_basic,instagram_business_content_publish"/);
     expect(CLIENT).toMatch(/scope: FACEBOOK_INSTAGRAM_SCOPES/);
     expect(CLIENT).toMatch(/scope: INSTAGRAM_LOGIN_SCOPES/);
-    expect(SETTINGS).toContain('import { FACEBOOK_INSTAGRAM_SCOPES, INSTAGRAM_LOGIN_SCOPES } from "@/server/kit-instagram/lib/instagram/client";');
+    expect(SETTINGS).toMatch(/import \{ FACEBOOK_INSTAGRAM_SCOPES, INSTAGRAM_LOGIN_SCOPES(, [A-Z_]+)* \} from "@\/server\/kit-instagram\/lib\/instagram\/client";/);
     expect(SETTINGS).toContain("FACEBOOK_INSTAGRAM_SCOPES.split(\",\")");
     expect(SETTINGS).toContain("INSTAGRAM_LOGIN_SCOPES.split(\",\")");
     expect(SETTINGS).toContain("data-meta-scopes");

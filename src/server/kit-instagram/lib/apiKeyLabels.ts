@@ -11,6 +11,7 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   meta_app_secret: "Instagram 앱 시크릿 코드",
   facebook_app_id: "Facebook 앱 ID (Facebook 페이지 방식)",
   facebook_app_secret: "Facebook 앱 시크릿 코드 (Facebook 페이지 방식)",
+  unified_config_id: "통합 로그인 구성 ID (config_id)",
   cronjob_org_api_key: "cron-job.org API 키 (예약 발행 — 「내 cron-job.org」 방식에서만 필요)",
   apify: "Apify API 토큰 (인기 게시물 수집 — 해시태그·다른 계정)",
   pixabay: "Pixabay API 키 (카드뉴스 배경 무료 사진)",

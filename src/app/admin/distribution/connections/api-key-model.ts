@@ -77,7 +77,8 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
     id: "cn-keys-platform",
     title: "플랫폼 앱 키",
     note: "계정 연결에 쓰는 Meta 앱 값입니다. 시크릿 코드는 저장한 뒤 전부 가립니다.",
-    providers: ["threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret", "facebook_app_id", "facebook_app_secret"],
+    // instagram_unified_config_id: 인스타 통합 로그인 구성 ID(주인님 12-05 결정). 비밀값 아님 — SECRET_KEY_PROVIDERS에 넣지 않고 공통 미리보기 규칙 그대로.
+    providers: ["threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret", "facebook_app_id", "facebook_app_secret", "instagram_unified_config_id"],
   },
   {
     id: "cn-keys-ai",

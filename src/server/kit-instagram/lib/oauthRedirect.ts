@@ -27,6 +27,12 @@ export function FACEBOOK_REDIRECT_FOR(_mode: CallbackMode): string {
   return FACEBOOK_REDIRECT_NEW;
 }
 
+// 통합 로그인 방식(Meta "API setup with Unified login", 2026-12-05) — Meta 앱 › 통합 로그인 구성의 리디렉션 URL에 이 값을 그대로 등록한다(화면 안내와 실제 OAuth가 같은 상수).
+export const UNIFIED_REDIRECT_NEW = `${SITE_ORIGIN}${KIT_API_BASE}/instagram/callback/unified`;
+export function UNIFIED_REDIRECT_FOR(_mode: CallbackMode): string {
+  return UNIFIED_REDIRECT_NEW;
+}
+
 // Instagram 로그인 방식(BYOK)
 export const INSTAGRAM_REDIRECT_NEW = `${SITE_ORIGIN}${KIT_API_BASE}/instagram/callback/byok`;
 export function INSTAGRAM_REDIRECT_OLD(): string {

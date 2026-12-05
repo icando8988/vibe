@@ -1,9 +1,10 @@
 export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "failed";
-export type ApiKeyProvider = "openai" | "anthropic" | "gemini" | "perplexity" | "meta_app_id" | "meta_app_secret" | "facebook_app_id" | "facebook_app_secret" | "cronjob_org_api_key" | "apify" | "pixabay" | "pexels";
+export type ApiKeyProvider = "openai" | "anthropic" | "gemini" | "perplexity" | "meta_app_id" | "meta_app_secret" | "facebook_app_id" | "facebook_app_secret" | "cronjob_org_api_key" | "apify" | "pixabay" | "pexels" | "unified_config_id";
 // facebook_login: 운영자 공용 앱 + Facebook 페이지(기본/1차 방식). instagram_login: 회원 본인
 // Meta 앱(BYOK, 대체/fallback 방식). src/lib/instagram/client.ts의 graphBaseFor()가 이 값으로
 // 게시 시 사용할 Graph API host를 결정한다.
-export type InstagramAuthMethod = "facebook_login" | "instagram_login";
+// unified_login: Meta "API setup with Unified login"(비즈니스용 Facebook 로그인 구성 config_id, 시스템 사용자 토큰, 페이지 불필요, graph.facebook.com — 2026-12-05).
+export type InstagramAuthMethod = "facebook_login" | "instagram_login" | "unified_login";
 export type InstaSourceType = "http" | "rss" | "perplexity";
 export type InstaCandidateStatus = "collected" | "used";
 export type InstaPostType = "feed" | "card_news";
