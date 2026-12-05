@@ -10,11 +10,11 @@ const ok = (over: Partial<ReturnType<typeof defaultAiPreferences>> = {}): AiPref
 const key = (provider: ApiKeyStatusDto["provider"], state: ApiKeyStatusDto["state"]): ApiKeyStatusDto => ({ provider, label: provider, usedBy: [], state, registeredAt: null, updatedAt: null });
 
 describe("AI 고르기 마크업", () => {
-  it("모델 목록은 최신순, 공급자 기본값(Gemini는 3.8 Flash 고정)이 미리 골라짐, Preview는 (미리보기) 표시, 키·비밀값 없음", () => {
+  it("모델 목록은 최신순, 공급자 기본값(Gemini는 gemini-4-hydrogen)이 미리 골라짐, Preview는 (미리보기) 표시, 키·비밀값 없음", () => {
     const html = renderToStaticMarkup(h(AiModelForms, { provider: "gemini", prefs: ok(), label: "Gemini" }));
     const values = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
     expect(values.slice(0, 8)).toEqual(["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"]);
-    expect(html).toMatch(/<option value="gemini-3.8-flash" selected="">/);
+    expect(html).toMatch(/<option value="gemini-4-hydrogen" selected="">/);
     expect(html).toContain("(미리보기)");
     expect(html).toContain('name="key" value="model_gemini"');
     expect(html).toContain('name="key" value="image_model"'); // Gemini만 이미지 모델

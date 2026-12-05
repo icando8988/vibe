@@ -15,9 +15,9 @@ describe("카드뉴스 모델 목록 GPT-6.2(2026-12-05)", () => {
     ]);
   });
 
-  it("기본값은 바뀌지 않음(공급자별 기본 추천)", () => {
+  it("기본값: OpenAI·Anthropic은 그대로, Gemini는 gemini-4-hydrogen(주인님 12-05 결정)", () => {
     expect(defaultModel("openai")).toBe("gpt-4.1");
-    expect(defaultModel("gemini")).toBe("gemini-3.7-flash");
+    expect(defaultModel("gemini")).toBe("gemini-4-hydrogen");
     expect(defaultModel("anthropic")).toBe("claude-sonnet-5");
   });
 

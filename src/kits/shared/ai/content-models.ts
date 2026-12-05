@@ -12,7 +12,7 @@
  * 모델 ID·Stable·generateContent 지원을 확인했다(실호출 없음). gemini-4-carbon은 Stable이지만 generateContent 지원이 문서에 없어 넣지 않았고,
  * gemini-4-argon은 12-15 폐기(carbon으로 넘어감)라 넣지 않았다. Gemini 4는 temperature를 범위 안이면 무시하고 thinking "minimal"은 거절한다
  * (사이트 호출은 thinkingConfig를 보내지 않고 temperature는 0~1 범위). gemini-3.7-flash·3.5-flash는 AI Studio 목록에서 빠지고 API가 3.8·3.6으로
- * 넘기지만 주인님 12-05 결정("공식에 없는 모델 그대로")대로 남기고 용도에 안내만 붙인다. Gemini 기본값은 3.8 Flash 그대로(DEFAULT_CONTENT_MODEL_BY_PROVIDER).
+ * 넘기지만 주인님 12-05 결정("공식에 없는 모델 그대로")대로 남기고 용도에 안내만 붙인다. Gemini 기본값은 gemini-4-hydrogen(주인님 12-05 결정, DEFAULT_CONTENT_MODEL_BY_PROVIDER) — 저장된 회원 선택은 그대로.
  * Preview는 표시만 하고 기본값으로 쓰지 않는다. 설명에는 용도만 적고 가격·속도·성능을 단정하지 않는다.
  *
  * 공용화에서 더한 것: rank(공급자 안 출시 최신 = 1). 같은 계열 안 판 번호 기준이다. 목록은 rank 순으로 보이고,
@@ -105,9 +105,9 @@ export function getContentModels(provider: ContentProvider): ContentModelOption[
   return CONTENT_MODEL_OPTIONS.filter((model) => model.provider === provider);
 }
 
-/** 최신 모델을 목록 맨 위에 더해도 기본값을 바꾸지 않을 공급자(2026-12-05 Gemini 4 추가 — 기본값은 주인님께 따로 여쭘). */
+/** 목록 순서와 따로 정한 공급자 기본값(2026-12-05 주인님 결정: Gemini 기본 = gemini-4-hydrogen, generateContent 지원 문서 확인). */
 const DEFAULT_CONTENT_MODEL_BY_PROVIDER: Partial<Record<ContentProvider, string>> = {
-  gemini: "gemini-3.8-flash",
+  gemini: "gemini-4-hydrogen",
 };
 
 /** 공급자 기본 모델 = 위 고정값(목록에 stable로 있을 때), 없으면 가장 최신(rank 최소) stable. Preview는 기본값이 되지 않는다. */

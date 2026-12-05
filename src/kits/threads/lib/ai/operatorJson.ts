@@ -13,7 +13,11 @@ export async function generateOperatorJson(actorId: string, system: string, user
   const result = await generateContentJson({ fetch: (url, init) => fetch(url, init), timeoutMs: 60_000 }, {
     provider, apiKey: new SecretToken(key), model: prefs.models[provider], system, user, maxTokens,
   });
+  if (!result.ok && result.code === "truncated") throw new Error("AI 답이 길이 한도에서 끊겼습니다(생각이 길어짐). 다시 시도하거나 다른 모델을 골라 주세요.");
   if (!result.ok) throw new Error(`AI 생성 요청에 실패했습니다 (${result.code}).`);
+  if (result.finishReason === "MAX_TOKENS" || result.finishReason === "length" || result.finishReason === "max_tokens") {
+    throw new Error("AI 답이 길이 한도에서 잘렸습니다. 다시 시도하거나 다른 모델을 골라 주세요.");
+  }
   const parsed = parseContentJson(result.text);
   if (!parsed) throw new Error("AI 응답 JSON을 해석하지 못했습니다.");
   return parsed;

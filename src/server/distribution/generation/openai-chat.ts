@@ -45,6 +45,10 @@ export async function requestChatJson(
     maxTokens: input.maxTokens,
     temperature: 0.7,
   });
-  if (!r.ok) return { ok: false, code: r.code === "bad_model" ? "rejected" : r.code, httpStatus: r.httpStatus };
+  // 글자 없이 한도에서 끊긴 답은 잘린 답과 같게(출력 검사가 finish_length "응답이 길이 제한으로 잘림"으로 알린다)
+  if (!r.ok) {
+    if (r.code === "truncated") return { ok: true, content: "", finishReason: "length" };
+    return { ok: false, code: r.code === "bad_model" ? "rejected" : r.code, httpStatus: r.httpStatus };
+  }
   return { ok: true, content: r.text, finishReason: normalizeFinishReason(r.finishReason) };
 }

@@ -84,11 +84,12 @@ describe("모델 목록(공용 목록 사용, 블로그 기본값 유지)", () =
     expect(blogParams.openAIGenerationParams).toBe(sharedParams.openAIGenerationParams);
   });
 
-  it("기본 모델은 블로그 원본 그대로(2026-10-01 주인님 지시), 공용 기본과 다르다", () => {
+  it("기본 모델은 블로그 원본 그대로(2026-10-01 주인님 지시), Gemini만 hydrogen(12-05 주인님 결정), 공용 기본과 다르다", () => {
     expect(blogModels.DEFAULT_CONTENT_PROVIDER).toBe("openai");
     expect(blogModels.getDefaultContentModel("openai")).toBe("gpt-4.1");
     expect(blogModels.getDefaultContentModel("anthropic")).toBe("claude-haiku-4-5-20251001");
-    expect(blogModels.getDefaultContentModel("gemini")).toBe("gemini-3.5-flash");
+    expect(blogModels.getDefaultContentModel("gemini")).toBe("gemini-4-hydrogen");
+    expect(blogModels.getDefaultContentModel("gemini")).toBe(shared.getDefaultContentModel("gemini"));
     expect(shared.getDefaultContentModel("openai")).not.toBe("gpt-4.1");
   });
 
@@ -98,7 +99,8 @@ describe("모델 목록(공용 목록 사용, 블로그 기본값 유지)", () =
     ["openai", "gpt-4o", "gpt-4o"],
     ["openai", "claude-opus-5", "gpt-4.1"], // 다른 공급자 모델 → 블로그 기본
     ["anthropic", "없는모델", "claude-haiku-4-5-20251001"],
-    ["gemini", null, "gemini-3.5-flash"],
+    ["gemini", null, "gemini-4-hydrogen"],
+    ["gemini", "gemini-3.5-flash", "gemini-3.5-flash"], // 저장된 선택은 그대로
   ] as const)("resolveContentModel(%s, %s) → %s", (p, v, want) => {
     expect(blogModels.resolveContentModel(p, v)).toBe(want);
   });
