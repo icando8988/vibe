@@ -39,7 +39,8 @@ const FACEBOOK_AUTHORIZE_BASE = "https://www.facebook.com/v21.0/dialog/oauth";
 // 주의: Meta 콘솔 "필수 권한 추가" 화면엔 "instagram_content_publishing"으로 표시되지만,
 // 이건 UI 설명 라벨일 뿐이고 실제 OAuth scope 파라미터 값은 "instagram_content_publish"다
 // (ing 없음). 콘솔 표기를 그대로 썼다가 "Invalid Scope" 에러가 났던 적이 있어 남겨둔다 (shots에서 확인됨).
-const FACEBOOK_INSTAGRAM_SCOPES = [
+// 설정 화면 "한눈에 보기"가 이 값을 그대로 보여 준다(안내와 실제 요청이 같게, 2026-12-05).
+export const FACEBOOK_INSTAGRAM_SCOPES = [
   "instagram_basic",
   "instagram_content_publish",
   "pages_show_list",
@@ -135,7 +136,7 @@ const INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v25.0";
 
 // instagram_business_basic: 기본 프로필 조회. instagram_business_content_publish: 미디어
 // 컨테이너 생성 + 게시(피드/카드뉴스 게시에 필요).
-const INSTAGRAM_LOGIN_SCOPES = "instagram_business_basic,instagram_business_content_publish";
+export const INSTAGRAM_LOGIN_SCOPES = "instagram_business_basic,instagram_business_content_publish";
 
 export function getInstagramAuthorizeUrl(state: string, appId: string, redirectUri: string): string {
   const params = new URLSearchParams({

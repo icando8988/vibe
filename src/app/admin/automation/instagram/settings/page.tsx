@@ -11,6 +11,7 @@ import { connectInstagramAccountAction, disconnectInstagramAccountAction } from 
 import type { ApiKeyProvider } from "@/server/kit-instagram/types/database.types";
 import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, META_APP_DOMAIN, hostOfUrl } from "@/server/kit-instagram/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/server/kit-instagram/lib/deployment";
+import { FACEBOOK_INSTAGRAM_SCOPES, INSTAGRAM_LOGIN_SCOPES } from "@/server/kit-instagram/lib/instagram/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/server/kit-instagram/lib/supabase/admin";
 import { memberSchedulerState } from "@/server/kit-instagram/lib/posts/memberScheduler";
@@ -181,7 +182,7 @@ export default async function SettingsPage({
             </li>
             <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-emerald-300">
-                ③ Instagram 로그인 방식: 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 › 4. Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI
+                ③ Instagram 로그인 방식: 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 › Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI
               </p>
               <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />
               {INSTAGRAM_REDIRECT_OLD() !== INSTAGRAM_REDIRECT_NEW && <CopyAddress value={INSTAGRAM_REDIRECT_OLD()} />}
@@ -194,6 +195,14 @@ export default async function SettingsPage({
             <li className="bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-slate-200">⑤ 앱 역할 › 역할(또는 테스터)에 본인 인스타그램·Facebook 계정 추가</p>
               <p className="text-slate-400 mt-0.5">앱이 개발 모드이면 등록된 계정만 연결할 수 있습니다.</p>
+            </li>
+            {/* 연결 단추가 Meta에 실제로 요청하는 권한(client.ts 상수 그대로, 2026-12-05) */}
+            <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]" data-meta-scopes>
+              <p className="font-semibold text-slate-200">⑥ 연결할 때 요청하는 권한(허용 화면에서 모두 허용)</p>
+              <p className="text-blue-300">· Facebook 페이지 방식</p>
+              <p className="flex flex-wrap gap-1.5">{FACEBOOK_INSTAGRAM_SCOPES.split(",").map((scope) => <code key={scope} className="rounded bg-[#161922] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{scope}</code>)}</p>
+              <p className="text-emerald-300">· Instagram 로그인 방식</p>
+              <p className="flex flex-wrap gap-1.5">{INSTAGRAM_LOGIN_SCOPES.split(",").map((scope) => <code key={scope} className="rounded bg-[#161922] px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{scope}</code>)}</p>
             </li>
           </ol>
         </div>
@@ -254,12 +263,12 @@ export default async function SettingsPage({
             <p>
               Meta 앱 대시보드 › <b>이용 사례</b> › <b>맞춤 설정</b> › (Instagram API) › <b>Instagram 로그인이 포함된 API 설정</b> 화면 맨 위의 <b>Instagram 앱 ID</b>와 <b>Instagram 앱 시크릿 코드</b>(표시 버튼)를 넣어주세요.
             </p>
-            <p>새 콜백 주소는 같은 화면의 &quot;4. Instagram 비즈니스 로그인 설정&quot;에 추가합니다.</p>
+            <p>새 콜백 주소는 같은 화면의 &quot;Instagram 비즈니스 로그인 설정&quot;에 추가합니다.</p>
             <p className="text-rose-300 font-medium">맨 위 앱 ID를 넣으면 연결할 때 Instagram 화면에 &quot;Invalid platform app&quot; 오류가 납니다.</p>
             <p>
               이 칸은 <b>Instagram 로그인 방식</b> 전용입니다.
               <br />
-              <b>Facebook 페이지로 연결하기</b> 방식은 아래 &quot;Facebook 앱 ID / 시크릿&quot; 칸(맨 위 앱 ID·앱 시크릿 코드)을 따로 등록해 쓰세요.
+              <b>Facebook 페이지로 연결하기</b> 방식은 아래 &quot;Facebook 앱 ID·Facebook 앱 시크릿 코드 (Facebook 페이지 방식)&quot; 칸(맨 위 앱 ID·앱 시크릿 코드)을 따로 등록해 쓰세요.
             </p>
           </div>
 
