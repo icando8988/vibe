@@ -12,7 +12,8 @@ export default async function ExtensionConnectPage({ searchParams }: { searchPar
   const access = await checkProgramAccessApi()
   if (!access.allowed) {
     if (access.status === 401) redirect(`/login?returnTo=${encodeURIComponent(`/admin/automation/blog/extension-connect${auto ? '?from=extension' : ''}`)}`)
-    redirect('https://www.buylife.xyz/programs/ai-auto-blog')
+    // 로그인했지만 승인된 관리자가 아니면 다른 블로그 화면(requireProgramAccess)과 같이 관리 홈으로 보낸다(사이트 밖 buylife 이동 없음).
+    redirect('/admin')
   }
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
