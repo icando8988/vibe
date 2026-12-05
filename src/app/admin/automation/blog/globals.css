@@ -297,17 +297,18 @@
 /* ==========================================================================
    ⬇ 사이드바 3D 확장 프로그램 다운로드 버튼 (.nav-download) (2026-10-25 주인님 지시)
    ========================================================================== */
+/* 흰 글자 대비 4.5 이상(2026-12-05 IT12master msg_69193a00f51e): 원본 #08c963→#009b4d(2.2~3.6)를 #047857→#065f46(5.5~7.6)으로, 올렸을 때는 밝아지지 않고 한 단계 더 짙게. */
 .kit-blog .nav-download {
   margin: 6px 0 8px;
   padding: 12px 14px;
-  border: 1px solid #008a44;
+  border: 1px solid #065f46;
   border-radius: 12px;
-  background: linear-gradient(180deg, #08c963 0%, #009b4d 100%);
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
   color: #ffffff !important;
   font-size: 13.5px;
   font-weight: 800;
   text-align: center;
-  box-shadow: 0 5px 0 #007338, 0 9px 18px rgba(0, 155, 77, 0.28);
+  box-shadow: 0 5px 0 #064e3b, 0 9px 18px rgba(0, 155, 77, 0.28);
   transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
   display: block;
   text-decoration: none !important;
@@ -315,13 +316,13 @@
 }
 .kit-blog .nav-download:hover {
   color: #ffffff !important;
-  background: linear-gradient(180deg, #0bd46a 0%, #00a352 100%);
+  background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
   transform: translateY(-1.5px);
-  box-shadow: 0 6.5px 0 #007338, 0 12px 22px rgba(0, 155, 77, 0.35);
+  box-shadow: 0 6.5px 0 #064e3b, 0 12px 22px rgba(0, 155, 77, 0.35);
 }
 .kit-blog .nav-download:active {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 #007338, 0 3px 8px rgba(0, 155, 77, 0.25);
+  box-shadow: 0 1px 0 #064e3b, 0 3px 8px rgba(0, 155, 77, 0.25);
 }
 
 /* ==========================================================================
@@ -433,28 +434,29 @@
   align-items: center;
   gap: 8px;
 }
+/* 흰 글자 대비 4.5 이상(2026-12-05 IT12master msg_69193a00f51e): 원본 #10b981→#059669(2.5~3.8)를 한 단계씩 짙게, 올렸을 때도 밝아지지 않고 한 단계 더 짙게. */
 .kit-blog .guide-3d-download-btn {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   padding: 13px 22px;
   border-radius: 14px;
-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-  border: 1px solid #34d399;
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  border: 1px solid #10b981;
   color: #ffffff !important;
   text-decoration: none !important;
-  box-shadow: 0 5.5px 0 #047857, 0 12px 22px rgba(5, 150, 105, 0.45);
+  box-shadow: 0 5.5px 0 #064e3b, 0 12px 22px rgba(5, 150, 105, 0.45);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
   cursor: pointer;
 }
 .kit-blog .guide-3d-download-btn:hover {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
   transform: translateY(-2px);
-  box-shadow: 0 7.5px 0 #047857, 0 16px 26px rgba(5, 150, 105, 0.55);
+  box-shadow: 0 7.5px 0 #064e3b, 0 16px 26px rgba(5, 150, 105, 0.55);
 }
 .kit-blog .guide-3d-download-btn:active {
   transform: translateY(4px);
-  box-shadow: 0 1.5px 0 #047857, 0 4px 10px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 1.5px 0 #064e3b, 0 4px 10px rgba(5, 150, 105, 0.35);
 }
 .kit-blog .guide-3d-download-btn .btn-icon {
   font-size: 1.5rem;
@@ -515,27 +517,28 @@
 /* ==========================================================================
    네이버 스마트 그린 저널 스타일 3D 엠보싱 버튼 (.btn-3d-green, .btn-3d-blue)
    ========================================================================== */
+/* 흰 글자 대비 4.5 이상(2026-12-05 IT12master msg_69193a00f51e): 원본 #10b981→#059669(2.5~3.8)를 #047857→#065f46(5.5~7.6)으로, 아래 두께 그림자도 한 단계 짙게. */
 .kit-blog .btn-3d-green {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #ffffff !important;
   font-weight: 800;
-  box-shadow: 0 5px 0 #065f46, 0 8px 16px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 5px 0 #064e3b, 0 8px 16px rgba(5, 150, 105, 0.35);
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   text-decoration: none !important;
 }
 .kit-blog .btn-3d-green:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  box-shadow: 0 7px 0 #065f46, 0 12px 20px rgba(5, 150, 105, 0.45);
+  box-shadow: 0 7px 0 #064e3b, 0 12px 20px rgba(5, 150, 105, 0.45);
 }
 .kit-blog .btn-3d-green:active:not(:disabled) {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 #065f46, 0 3px 6px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 1px 0 #064e3b, 0 3px 6px rgba(5, 150, 105, 0.25);
 }
 
 .kit-blog .btn-3d-blue {
