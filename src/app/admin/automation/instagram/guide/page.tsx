@@ -174,7 +174,7 @@ export default function GuidePage() {
               인스타그램 계정이 본인의 Facebook 비즈니스 페이지와 연결되어 있을 때 사용하는 가장 안정적인 공식 방식입니다.
             </p>
             <div className="text-xs text-slate-300 space-y-1.5 bg-[#161922] p-3 rounded-lg border border-[#262c3d]">
-              <p><strong>1. 입력할 키</strong>: Meta 앱 설정 › 기본 설정의 <strong>앱 ID / 앱 시크릿</strong></p>
+              <p><strong>1. 입력할 키</strong>: Meta 앱 설정 › 기본 설정의 <strong>앱 ID / 앱 시크릿 코드</strong> → 설정 화면 &quot;Facebook 앱 ID·Facebook 앱 시크릿 코드 (Facebook 페이지 방식)&quot; 칸</p>
               <p><strong>2. Meta에 등록할 콜백 주소</strong> (유효한 OAuth 리디렉션 URI):</p>
               <div className="flex items-center justify-between gap-2 bg-[#0d0f17] p-2 rounded border border-[#262c3d] font-mono text-[11px] text-slate-300">
                 <span className="truncate">{FACEBOOK_REDIRECT_NEW}</span>
@@ -195,8 +195,8 @@ export default function GuidePage() {
               Facebook 페이지 없이 인스타그램 계정만으로 직접 연동할 때 사용합니다. (Meta 대시보드 내 Instagram 전용 앱 ID 사용)
             </p>
             <div className="text-xs text-slate-300 space-y-1.5 bg-[#161922] p-3 rounded-lg border border-[#262c3d]">
-              <p><strong>1. 입력할 키</strong>: 앱 대시보드 › Instagram 로그인 › <strong>Instagram 앱 ID / 시크릿</strong> (맨 위 앱 ID와 다름)</p>
-              <p><strong>2. Meta에 등록할 콜백 주소</strong> (Instagram 비즈니스 로그인 리디렉션 URI):</p>
+              <p><strong>1. 입력할 키</strong>: 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 화면 맨 위의 <strong>Instagram 앱 ID / Instagram 앱 시크릿 코드</strong> (맨 위 앱 ID와 다름) → 설정 화면 &quot;Instagram 앱 ID·Instagram 앱 시크릿 코드&quot; 칸</p>
+              <p><strong>2. Meta에 등록할 콜백 주소</strong> (Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI):</p>
               <div className="flex items-center justify-between gap-2 bg-[#0d0f17] p-2 rounded border border-[#262c3d] font-mono text-[11px] text-slate-300">
                 <span className="truncate">{INSTAGRAM_REDIRECT_NEW}</span>
                 <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />
@@ -272,14 +272,14 @@ export default function GuidePage() {
           <div className="p-4 rounded-lg bg-[#0d0f17] border border-[#262c3d] space-y-2">
             <h4 className="font-bold text-pink-300 text-xs">Q. 연결할 때 &apos;차단된 URL&apos; 또는 &apos;리디렉션 URI 화이트리스트에 없음&apos;이 떠요.</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Meta 앱 대시보드의 <strong>유효한 OAuth 리디렉션 URI</strong>에 위의 주소(<code>{FACEBOOK_REDIRECT_NEW}</code>)가 오타 없이 정확히 추가되어 저장되었는지 확인해 주세요.
+              Meta 앱 대시보드의 <strong>유효한 OAuth 리디렉션 URI</strong>에 위의 주소(<code>{FACEBOOK_REDIRECT_NEW}</code>)가 오타 없이 정확히 추가되어 저장되었는지 확인해 주세요. Instagram 로그인 방식(초록 버튼)이면 Instagram 비즈니스 로그인 설정의 OAuth 리디렉션 URI에 <code>{INSTAGRAM_REDIRECT_NEW}</code>가 있어야 합니다.
             </p>
           </div>
 
           <div className="p-4 rounded-lg bg-[#0d0f17] border border-[#262c3d] space-y-2">
             <h4 className="font-bold text-pink-300 text-xs">Q. Instagram 로그인 방식에서 &apos;Invalid platform app&apos; 오류가 발생해요.</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              앱 대시보드 맨 위의 일반 앱 ID가 아닌, <strong>이용 사례 › Instagram API › Instagram 로그인이 포함된 API 설정</strong> 화면의 15~16자리 Instagram 앱 ID를 넣었는지 확인해 주세요.
+              앱 대시보드 맨 위의 일반 앱 ID가 아닌, <strong>이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정</strong> 화면의 15~16자리 Instagram 앱 ID를 넣었는지 확인해 주세요.
             </p>
           </div>
 
