@@ -9,7 +9,7 @@ import { CopyAddress } from "@/components/kit-instagram/settings/CopyAddress";
 import { Button } from "@/components/kit-instagram/ui/Button";
 import { connectInstagramAccountAction, disconnectInstagramAccountAction } from "@/server/kit-instagram/lib/actions/accounts";
 import type { ApiKeyProvider } from "@/server/kit-instagram/types/database.types";
-import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, SITE_ORIGIN } from "@/server/kit-instagram/lib/oauthRedirect";
+import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, META_APP_DOMAIN } from "@/server/kit-instagram/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/server/kit-instagram/lib/deployment";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/server/kit-instagram/lib/supabase/admin";
@@ -115,9 +115,9 @@ export default async function SettingsPage({
   const hasMetaKeys =
     (keyMap.has("meta_app_id") && keyMap.has("meta_app_secret")) ||
     (keyMap.has("facebook_app_id") && keyMap.has("facebook_app_secret"));
-  // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 새 주소와 같으면 표시하지 않음
+  // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 앱 도메인(새 주소)과 같으면 표시하지 않음
   const fbOldHost = new URL(FACEBOOK_REDIRECT_OLD()).host;
-  const oldHost = fbOldHost.endsWith("buylife.xyz") ? null : fbOldHost;
+  const oldHost = fbOldHost === META_APP_DOMAIN ? null : fbOldHost;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -163,7 +163,7 @@ export default async function SettingsPage({
           <ol className="space-y-3.5 text-xs text-slate-200">
             <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-slate-200">① 앱 설정 › 기본 설정 › 앱 도메인</p>
-              <CopyAddress value={IS_STANDALONE ? new URL(SITE_ORIGIN).host : "buylife.xyz"} />
+              <CopyAddress value={META_APP_DOMAIN} />
               {oldHost && <CopyAddress value={oldHost} />}
             </li>
             <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">

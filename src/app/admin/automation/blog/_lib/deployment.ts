@@ -17,11 +17,14 @@ export const APP_TITLE = "블로그 포스팅 자동화";
 /** 독립 운영 사이트 주소(끝 / 없이). 예: https://my-blog.vercel.app */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/$/, "");
 
-/** 화면에 보이는 운영자(브랜드) 이름. AIMaster 운영에서는 "AIMaster", 독립 운영에서는 수강생이 정한 이름(비우면 표시 안 함). */
-export const BRAND_NAME = IS_STANDALONE ? (process.env.NEXT_PUBLIC_BRAND_NAME ?? "").trim() : "AIMaster";
+/** 화면에 보이는 운영자(브랜드) 이름 — 사이트 관리자 화면이라 표시하지 않는다(2026-12-05, 인스타 이식과 같음). */
+export const BRAND_NAME = "";
 
-/** 메인 사이트 주소. 독립 운영에서는 쓰지 않는다(빈 문자열 — 호출부가 링크를 숨긴다). */
-export const MAIN_SITE_URL = "https://www.buylife.xyz";
+/** 메인 사이트 주소 — 사이트 안에는 'AIMaster 다른 프로그램' 목록이 없어 비운다(빈 문자열 — 호출부가 링크를 숨긴다, 2026-12-05). */
+export const MAIN_SITE_URL = "";
+
+/** 설정 화면 「📖 연동 매뉴얼」 팝업이 여는 공개 매뉴얼 게시판 주소(키트 권리자 BUYLIFE). 인스타 설정 매뉴얼 단추와 같은 곳. */
+export const GUIDE_SITE_URL = "https://www.buylife.xyz";
 
 /** 브라우저 탭 제목: "프로그램 이름 | 브랜드" (브랜드가 비면 프로그램 이름만) */
 export function brandTitle(title: string): string {

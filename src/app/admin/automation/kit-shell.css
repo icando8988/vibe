@@ -1,0 +1,8 @@
+/*
+ * 자동화 키트 화면(쓰레드·인스타·블로그)에서는 사이트 꼬리말을 숨긴다 — 원본 키트 화면에는 꼬리말이 없다(2026-12-05 원본 되돌리기, IT12master msg_8043da0a09cd 3항).
+ * 키트 감싸개(.kit-blog·.kit-instagram·.kit-threads)가 화면에 있을 때만 적용한다: 화면을 옮겨 다닌 뒤 이 CSS가 남아 있어도
+ * 다른 관리자·공개 화면의 꼬리말은 그대로 보인다. 관리자 머리줄은 건드리지 않는다.
+ */
+body:has(.kit-blog, .kit-instagram, .kit-threads) > .ds-footer {
+  display: none;
+}

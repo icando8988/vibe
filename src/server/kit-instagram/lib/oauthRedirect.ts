@@ -3,6 +3,9 @@ import { KIT_API_BASE, SITE_URL } from "./deployment";
 // 사이트에는 옛 주소가 없으므로 사이트 주소(NEXT_PUBLIC_SITE_URL) 하나만 쓴다. old/new 갈래와 함수 이름은 부르는 쪽을 위해 남긴다(둘 다 같은 값).
 export const SITE_ORIGIN = SITE_URL;
 
+/** Meta 앱 설정 › 기본 설정 › 앱 도메인 — 아래 리디렉션 주소와 같은 사이트 주소의 호스트(화면 안내와 실제 OAuth가 같은 값을 쓰게, 2026-12-05). */
+export const META_APP_DOMAIN = SITE_ORIGIN ? new URL(SITE_ORIGIN).host : "";
+
 export type CallbackMode = "old" | "new";
 
 // Facebook 로그인 방식

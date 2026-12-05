@@ -25,7 +25,7 @@ import {
   AlignJustify,
   Link as LinkIcon,
   Image as ImageIcon,
-  SquarePlay as YoutubeIcon, // lucide 1.x에서 브랜드 아이콘 Youtube가 빠져 비슷한 재생 아이콘으로 바꿈(2026-12-04 이식)
+  createLucideIcon,
   Table as TableIcon,
   Highlighter,
   Minus,
@@ -41,6 +41,12 @@ import {
   Baseline,
   Sparkles,
 } from 'lucide-react'
+
+// lucide 1.x에서 브랜드 아이콘 Youtube가 빠졌다 — 원본 키트(lucide-react 0.563.0, ISC)의 youtube 아이콘 그림을 그대로 옮겨 같은 모양으로 그린다(2026-12-05).
+const YoutubeIcon = createLucideIcon('youtube', [
+  ['path', { d: 'M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17', key: '1q2vi4' }],
+  ['path', { d: 'm10 15 5-3-5-3z', key: '1jp15x' }],
+])
 
 // kakao_auto_poster의 components/ui/RichTextEditor.tsx(Tiptap 기반, 이미지 업로드+YouTube
 // 삽입)를 검토한 뒤 그대로 옮겨왔다(사용자 요청, 2026-09-16). blog는 이미지를 Supabase

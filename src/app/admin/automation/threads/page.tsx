@@ -170,8 +170,8 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* 상태 통계 5개 카드 */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      {/* 상태 통계 6개 카드 — 원본 5개에 '결과 확인 필요'(publish_unknown, 게시 재시도 0 결정 12-04)를 더해 6칸: 1400 이상 한 줄, 640~1399 3칸×2(그보다 좁은 화면에서 6칸이면 '결과 확인 필요'가 낱말 중간에서 꺾임 — 1024·1280 실측. 기준은 rem으로 써야 sm(40rem) 규칙 뒤에 놓여 이긴다 — px로 쓰면 앞에 놓여 3칸에 밀림), 휴대폰 2칸×3 */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 min-[87.5rem]:grid-cols-6">
         {(Object.keys(counts) as PostStatus[]).map((status) => (
           <div key={status} className="rounded-xl border border-neutral-800 bg-[#1f1f1f] p-4">
             <div className="text-2xl font-bold text-white tracking-tight">{counts[status]}</div>
