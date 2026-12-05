@@ -12,9 +12,9 @@ import { NANO_BANANA_MODEL_CONFIGS } from "@/kits/shared/ai/nano-banana-config";
 /**
  * Gemini 4 추가(IT12master msg_2c02859e27be, CC-BACKEND-01 2026-12-05).
  * 공식 문서에서 generateContent 지원이 확인된 hydrogen·neon만 넣고, carbon(문서에 generateContent 없음)·argon(12-15 폐기)은 넣지 않는다.
- * 기본값·저장값은 바꾸지 않는다(Gemini 기본 3.8 Flash, 카드뉴스 기본 3.7 Flash).
+ * 기본값은 주인님 12-05 결정대로 gemini-4-hydrogen(공용·카드뉴스), 저장된 회원 선택은 그대로.
  */
-describe("공용 목록: Gemini 4 맨 위, 기본값 그대로", () => {
+describe("공용 목록: Gemini 4 맨 위, Gemini 기본값 hydrogen", () => {
   const gemini = getContentModels("gemini");
   it("맨 위 두 칸이 gemini-4-hydrogen·gemini-4-neon(Stable, generateContent)", () => {
     expect(gemini.slice(0, 2).map((m) => [m.value, m.lifecycle, m.endpoint, m.rank])).toEqual([
@@ -35,28 +35,31 @@ describe("공용 목록: Gemini 4 맨 위, 기본값 그대로", () => {
     expect(findContentModel("gemini-3.7-flash")?.purpose).toContain("3.8 Flash로 넘어감");
     expect(findContentModel("gemini-3.5-flash")?.purpose).toContain("3.6 Flash로 넘어감");
   });
-  it("기본값은 그대로: Gemini 3.8 Flash, 다른 공급자도 예전과 같음", () => {
-    expect(getDefaultContentModel("gemini")).toBe("gemini-3.8-flash");
+  it("Gemini 기본값 gemini-4-hydrogen, 다른 공급자는 예전과 같음, 저장값은 그대로", () => {
+    expect(getDefaultContentModel("gemini")).toBe("gemini-4-hydrogen");
     expect(getDefaultContentModel("openai")).toBe("gpt-6.2-astra");
     expect(getDefaultContentModel("anthropic")).toBe(getContentModels("anthropic").find((m) => m.lifecycle === "stable")?.value);
     // 저장값이 없거나 모르는 값이면 기본값, 저장된 값은 그대로(새 모델 포함)
-    expect(resolveContentModel("gemini", undefined)).toBe("gemini-3.8-flash");
-    expect(resolveContentModel("gemini", "gemini-4-carbon")).toBe("gemini-3.8-flash");
+    expect(resolveContentModel("gemini", undefined)).toBe("gemini-4-hydrogen");
+    expect(resolveContentModel("gemini", "gemini-4-carbon")).toBe("gemini-4-hydrogen");
+    expect(resolveContentModel("gemini", "gemini-3.8-flash")).toBe("gemini-3.8-flash");
     expect(resolveContentModel("gemini", "gemini-3.7-flash")).toBe("gemini-3.7-flash");
     expect(resolveContentModel("gemini", "gemini-4-hydrogen")).toBe("gemini-4-hydrogen");
     expect(resolveContentModel("gemini", "gemini-2.5-flash")).toBe("gemini-3.8-flash");
   });
 });
 
-describe("카드뉴스 목록: Gemini 4 맨 위, 기본값 그대로", () => {
+describe("카드뉴스 목록: Gemini 4 맨 위, Gemini 기본값 hydrogen", () => {
   const engine = AI_ENGINES.find((e) => e.provider === "gemini")!;
   it("맨 위 두 칸이 hydrogen·neon, carbon 없음", () => {
     expect(engine.models.slice(0, 3).map((m) => m.value)).toEqual(["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.7-flash"]);
     expect(engine.models.every((m) => m.value !== "gemini-4-carbon" && m.value !== "gemini-4-argon")).toBe(true);
     expect(engine.models.find((m) => m.value === "gemini-3.7-flash")?.label).toContain("3.8로 넘어감");
   });
-  it("기본값 gemini-3.7-flash 그대로(맨 위 stable이 아님)", () => {
-    expect(defaultModel("gemini")).toBe("gemini-3.7-flash");
+  it("기본값 gemini-4-hydrogen, 이름에 기본 추천 표시", () => {
+    expect(defaultModel("gemini")).toBe("gemini-4-hydrogen");
+    expect(engine.models[0]?.label).toContain("기본 추천");
+    expect(engine.models.filter((m) => m.label.includes("기본 추천"))).toHaveLength(1);
   });
 });
 

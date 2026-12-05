@@ -32,11 +32,12 @@ export {
 // 독립 운영(수강생 설치 키트)은 Gemini 키 하나로 글과 이미지를 모두 만들 수 있게 Gemini를 기본으로 한다(2026-10-30).
 export const DEFAULT_CONTENT_PROVIDER: ContentProvider = IS_STANDALONE ? 'gemini' : 'openai'
 
-/** 플랫폼을 바꾸면 그 플랫폼의 이 모델로 즉시 바뀐다(Preview 모델은 기본값으로 쓰지 않는다). */
+/** 플랫폼을 바꾸면 그 플랫폼의 이 모델로 즉시 바뀐다(Preview 모델은 기본값으로 쓰지 않는다).
+ *  Gemini는 2026-12-05 주인님 결정으로 gemini-4-hydrogen(공용·카드뉴스와 같음, 3.5 Flash는 API가 3.6으로 넘기는 모델). 저장된 선택은 그대로. */
 const DEFAULT_MODEL_BY_PROVIDER: Record<ContentProvider, string> = {
   openai: 'gpt-4.1',
   anthropic: 'claude-haiku-4-5-20251001',
-  gemini: 'gemini-3.5-flash',
+  gemini: 'gemini-4-hydrogen',
 }
 
 export function getDefaultContentModel(provider: ContentProvider) {

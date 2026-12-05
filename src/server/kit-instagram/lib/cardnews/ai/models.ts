@@ -5,7 +5,7 @@
 // 모델 ID·"Latest"·Chat Completions 지원 확인(주인님 12-05 지시). 목록 맨 위에 최신순으로 두되 기본값은 그대로(DEFAULT_MODEL).
 // 공식 목록에 안 보이는 gpt-6-sol은 저장된 선택이 깨지지 않게 그대로 둔다.
 // 2026-12-05 추가: gemini-4-hydrogen·gemini-4-neon — Google 공식 문서(aistudio.google.com/docs/models·whats-new-gemini-4-*)에서 Stable·generateContent 지원 확인.
-// gemini-4-carbon은 generateContent 지원이 문서에 없어 넣지 않음. 3.7 Flash는 API가 3.8로 넘기지만 기본값은 그대로(DEFAULT_MODEL, 주인님께 따로 여쭘).
+// gemini-4-carbon은 generateContent 지원이 문서에 없어 넣지 않음. Gemini 기본값은 gemini-4-hydrogen(주인님 12-05 결정, DEFAULT_MODEL). 3.7 Flash는 API가 3.8로 넘김.
 
 export type AiProvider = "gemini" | "openai" | "anthropic";
 
@@ -30,9 +30,9 @@ export const AI_ENGINES: AiEngine[] = [
     label: "Google Gemini",
     watchesVideo: true,
     models: [
-      { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (최신 · 일반 작업)", lifecycle: "stable" },
+      { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (기본 추천 · 최신)", lifecycle: "stable" },
       { value: "gemini-4-neon", label: "Gemini 4 Neon (최신 · 유료 등급 키만)", lifecycle: "stable" },
-      { value: "gemini-3.7-flash", label: "Gemini 3.7 Flash (기본 추천 · 지금은 3.8로 넘어감)", lifecycle: "stable" },
+      { value: "gemini-3.7-flash", label: "Gemini 3.7 Flash (지금은 3.8로 넘어감)", lifecycle: "stable" },
       { value: "gemini-3.8-flash", label: "Gemini 3.8 Flash", lifecycle: "stable" },
       { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (빠르고 저렴)", lifecycle: "stable" },
       { value: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (Preview)", lifecycle: "preview" },
@@ -73,7 +73,7 @@ export function isKnownModel(provider: string, model: string): boolean {
 
 /** 공급자를 바꿀 때 고르는 모델("기본 추천"). 목록 순서(최신순)와 따로 둔다 — 새 모델을 맨 위에 넣어도 기본값은 바뀌지 않는다. */
 const DEFAULT_MODEL: Record<AiProvider, string> = {
-  gemini: "gemini-3.7-flash",
+  gemini: "gemini-4-hydrogen",
   openai: "gpt-4.1",
   anthropic: "claude-sonnet-5",
 };

@@ -27,7 +27,16 @@ export type AiHttpDeps = {
   timeoutMs?: number;
 };
 
-export type AiErrorCode = "timeout" | "network" | "rate_limited" | "auth" | "rejected" | "http_5xx" | "bad_response" | "bad_model";
+/** truncated: 답 길이 한도(maxOutputTokens)에서 끊겨 글자가 하나도 없음(생각 단계에서 한도를 다 씀). */
+export type AiErrorCode = "timeout" | "network" | "rate_limited" | "auth" | "rejected" | "http_5xx" | "bad_response" | "bad_model" | "truncated";
+
+/**
+ * Gemini 답 길이 한도 최소값. 공식 문서(aistudio.google.com/docs/thinking "Token limits and max_output_tokens", 2026-12-05 확인):
+ * 한도는 "생각 토큰을 포함한" 최대치이고 낮으면 답이 잘리거나 비어 온다. docs/long-decode는 32K보다 낮은 기존 앱은 32,768로 올리라고 권한다.
+ * Gemini 4는 기본으로 생각하고(hydrogen·neon high) 3.8 Flash도 생각한다(medium). 한도는 상한일 뿐이라 올려도 답이 길어지지 않는다
+ * (OpenAI 추론형 최소 4,000과 같은 방식, 길이는 각 호출의 출력 검사가 다시 막는다).
+ */
+export const GEMINI_MIN_OUTPUT_TOKENS = 32_768;
 
 export type ContentJsonResult =
   | { ok: true; text: string; finishReason: string | null; endpoint: "chat-completions" | "responses" | "messages" | "generate-content" }
@@ -107,7 +116,7 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: user }] }],
         systemInstruction: { parts: [{ text: system }] },
-        generationConfig: { responseMimeType: "application/json", ...(input.maxTokens ? { maxOutputTokens: input.maxTokens } : {}) },
+        generationConfig: { responseMimeType: "application/json", ...(input.maxTokens ? { maxOutputTokens: Math.max(input.maxTokens, GEMINI_MIN_OUTPUT_TOKENS) } : {}) },
       }),
     });
     if (!r.ok) return { ok: false, code: r.code, httpStatus: null };
@@ -115,7 +124,8 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
     const data = r.body as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: unknown }[] } | null;
     const c = data?.candidates?.[0];
     const text = textOrNull(c?.content?.parts?.map((p) => p.text ?? "").join(""));
-    if (!text) return { ok: false, code: "bad_response", httpStatus: r.status };
+    // 생각만 하다 한도에 걸리면 글자 없이 MAX_TOKENS로 끝난다 — 형식 오류가 아니라 잘림으로 알린다
+    if (!text) return { ok: false, code: c?.finishReason === "MAX_TOKENS" ? "truncated" : "bad_response", httpStatus: r.status };
     return { ok: true, text, finishReason: typeof c?.finishReason === "string" ? c.finishReason : null, endpoint: "generate-content" };
   }
 

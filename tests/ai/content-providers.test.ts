@@ -46,7 +46,7 @@ describe("모델 목록", () => {
   it("기본값은 맨 위 stable, Preview는 절대 기본값이 아님", () => {
     expect(getDefaultContentModel("openai")).toBe("gpt-6.2-astra");
     expect(getDefaultContentModel("anthropic")).toBe("claude-fable-5");
-    expect(getDefaultContentModel("gemini")).toBe("gemini-3.8-flash");
+    expect(getDefaultContentModel("gemini")).toBe("gemini-4-hydrogen"); // 주인님 12-05 결정(맨 위 stable과 같음)
     for (const p of CONTENT_PROVIDERS) expect(CONTENT_MODEL_OPTIONS.find((m) => m.value === getDefaultContentModel(p))?.lifecycle).toBe("stable");
   });
 

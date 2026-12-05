@@ -20,6 +20,7 @@ const REASON: Record<AiErrorCode, string> = {
   http_5xx: '공급사 서버 오류입니다',
   bad_response: '응답 형식이 올바르지 않습니다',
   bad_model: '모델 이름이 올바르지 않습니다',
+  truncated: '답이 길이 한도에서 끊겼습니다(생각이 길어짐). 다시 시도하거나 다른 모델을 골라 주세요',
 }
 
 export async function generateContentJson(params: {
