@@ -97,6 +97,8 @@ export function CardnewsPostsSection() {
                 {(p.status === "failed" || p.status === "scheduled") && p.error_message && (
                   <span className={`w-full ${p.status === "failed" ? "text-red-400" : "text-amber-400"}`}>{p.error_message}</span>
                 )}
+                {/* 게시됨 안내(이미 올라감 확인·주소 확인 못함 등, 2026-12-05) */}
+                {p.status === "published" && p.error_message && <span className="w-full text-slate-400">ℹ️ {p.error_message}</span>}
               </li>
             ))}
           </ul>

@@ -66,6 +66,9 @@ export async function fetchRecentMedia(userId: string): Promise<RecentMedia[] | 
 }
 
 /** 게시된 기록에 남기는 안내 — 응답은 실패였지만 인스타에 이미 올라간 것을 확인해 다시 올리지 않은 경우(v1.23, 게시됨 기록의 error_message는 원래 비어 있어 안내 칸으로 쓴다) */
+/** 게시는 됐는데 글 주소만 못 받은 경우의 안내(2026-12-05) — 게시됨 기록의 안내 칸(error_message)에 남긴다 */
+export const NO_PERMALINK_NOTE = "인스타그램에 게시됐지만 글 주소를 확인하지 못했습니다. 다시 올리지 말고 인스타그램 앱에서 확인해 주세요.";
+
 export const ALREADY_POSTED_NOTE = "응답이 늦었지만 인스타그램에 이미 올라간 것을 확인해 다시 올리지 않았습니다.";
 
 export interface PostRecordInput {
@@ -156,7 +159,7 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
       results.push({ id: post.id, status: "retry" });
       continue;
     }
-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
+    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: out.permalink ? null : NO_PERMALINK_NOTE } : { status: "failed", error_message: out.error });
     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
   }

@@ -128,6 +128,17 @@ async function getPermalink(params: { graphBase: string; accessToken: string; me
   return data.permalink;
 }
 
+// 2026-12-05(Tester 참고 → CC-BACKEND-01): media_publish가 미디어 id를 돌려준 뒤에는 글이 이미 인스타에 올라간 것이다.
+// 그 뒤 글 주소 조회만 실패하면(연결 끊김·네트워크 등) 예전에는 전체를 실패로 보고해, 다시 올리면 같은 글이 두 번 올라갈 수 있었다.
+// 이제 게시는 성공으로 두고 주소만 빈 값("")으로 돌려준다 — 받는 쪽은 빈 주소면 링크를 숨기고 "주소 확인 못 함" 안내를 남긴다.
+async function permalinkOrEmpty(params: { graphBase: string; accessToken: string; mediaId: string }): Promise<string> {
+  try {
+    return (await getPermalink(params)) || "";
+  } catch {
+    return "";
+  }
+}
+
 export interface PublishInstagramPostInput {
   /** 이식: 게시하는 회원(관리자) id — 운영 게시 스위치 확인용(필수) */
   actorId: string;
@@ -140,6 +151,7 @@ export interface PublishInstagramPostInput {
 
 export interface PublishInstagramPostResult {
   mediaId: string;
+  /** 게시 뒤 주소 조회가 실패하면 ""(게시는 성공) */
   permalink: string;
 }
 
@@ -150,7 +162,7 @@ export async function publishInstagramPost(input: PublishInstagramPostInput): Pr
   const creationId = await createImageContainer(input);
   await waitForContainerReady({ graphBase: input.graphBase, accessToken: input.accessToken, creationId });
   const mediaId = await publishContainer({ graphBase: input.graphBase, accessToken: input.accessToken, igUserId: input.igUserId, creationId });
-  const permalink = await getPermalink({ graphBase: input.graphBase, accessToken: input.accessToken, mediaId });
+  const permalink = await permalinkOrEmpty({ graphBase: input.graphBase, accessToken: input.accessToken, mediaId });
   return { mediaId, permalink };
 }
 
@@ -199,6 +211,6 @@ export async function publishInstagramCarousel(input: PublishInstagramCarouselIn
   const parentId = await createCarouselParentContainer({ graphBase: input.graphBase, accessToken: input.accessToken, igUserId: input.igUserId, childrenIds, caption: input.caption });
   await waitForContainerReady({ graphBase: input.graphBase, accessToken: input.accessToken, creationId: parentId });
   const mediaId = await publishContainer({ graphBase: input.graphBase, accessToken: input.accessToken, igUserId: input.igUserId, creationId: parentId });
-  const permalink = await getPermalink({ graphBase: input.graphBase, accessToken: input.accessToken, mediaId });
+  const permalink = await permalinkOrEmpty({ graphBase: input.graphBase, accessToken: input.accessToken, mediaId });
   return { mediaId, permalink };
 }

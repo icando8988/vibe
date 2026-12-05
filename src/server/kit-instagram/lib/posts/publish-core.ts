@@ -64,7 +64,7 @@ export async function publishPost(params: PublishPostParams): Promise<PublishPos
     const done = {
       status: "published" as const,
       ig_media_id: mediaId,
-      ig_permalink: permalink,
+      ig_permalink: permalink || null, // 게시 뒤 주소 조회만 실패하면 빈 값 → null(게시는 성공)
       error_message: null,
     };
     // 2026-10-22 게시한 시각(대시보드 7일 그래프 기준). 설치 키트 DB에 published_at 칸이 아직 없으면(업그레이드 SQL 전)

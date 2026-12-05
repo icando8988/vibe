@@ -126,7 +126,7 @@ export function InstagramPublishPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "처리하지 못했습니다.");
-      setDone(mode === "now" ? (data.alreadyPosted ? `응답이 늦었지만 @${data.username} 계정에 이미 올라간 것을 확인했습니다. 다시 게시하지 않아도 됩니다.` : `@${data.username} 계정에 게시했습니다.`) : `${formatKst(data.scheduledAt)}에 @${data.username} 계정으로 게시되도록 예약했습니다(예약 시각 후 5분 안에, 「내 cron-job.org」 방식은 1분 안에 올라갑니다).`);
+      setDone(mode === "now" ? (data.alreadyPosted ? `응답이 늦었지만 @${data.username} 계정에 이미 올라간 것을 확인했습니다. 다시 게시하지 않아도 됩니다.` : data.permalinkMissing ? `@${data.username} 계정에 게시했습니다. 글 주소만 확인하지 못했으니 다시 올리지 말고 인스타그램 앱에서 확인해 주세요.` : `@${data.username} 계정에 게시했습니다.`) : `${formatKst(data.scheduledAt)}에 @${data.username} 계정으로 게시되도록 예약했습니다(예약 시각 후 5분 안에, 「내 cron-job.org」 방식은 1분 안에 올라갑니다).`);
       setAgree(false);
       void loadPosts();
     } catch (e) {
