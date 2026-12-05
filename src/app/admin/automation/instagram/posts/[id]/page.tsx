@@ -85,6 +85,14 @@ export default async function PostDetailPage({
         </div>
       )}
 
+      {/* 게시는 됐는데 글 주소만 못 받은 경우(2026-12-05) — 다시 올리면 같은 글이 두 번 올라간다 */}
+      {post.status === "published" && !post.ig_permalink && (
+        <div className="mb-6 rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-800">
+          <p className="font-medium">인스타그램에 게시되었습니다.</p>
+          <p className="mt-1">글 주소만 확인하지 못했습니다. 다시 올리지 말고 인스타그램 앱에서 확인해 주세요.</p>
+        </div>
+      )}
+
       {post.status === "scheduled" && post.scheduled_at && (
         <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
           예약 게시 시각: {new Date(post.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}

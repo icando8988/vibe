@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorize } from "@/server/kit-instagram/lib/cardnews/apiGuard";
 import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/server/kit-instagram/lib/cardnews/instagram/memberAccount";
-import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, ownProjectId, publishPaths, removeImages, removeImagesKeepThumb, validPaths } from "@/server/kit-instagram/lib/cardnews/instagram/posts";
+import { ALREADY_POSTED_NOTE, NO_PERMALINK_NOTE, fetchRecentMedia, insertPost, ownProjectId, publishPaths, removeImages, removeImagesKeepThumb, validPaths } from "@/server/kit-instagram/lib/cardnews/instagram/posts";
 import { FIRST_ATTEMPT_MARGIN_MS, findSameRecentPost, isTransientPublishError } from "@/server/kit-instagram/lib/cardnews/schedule";
 
 export const dynamic = "force-dynamic";
@@ -37,12 +37,13 @@ export async function POST(request: Request) {
     const projectId = await ownProjectId(userId, body.projectId);
     const title = typeof body.title === "string" ? body.title : "";
     await insertPost({ userId, projectId, title, paths, caption }, out.ok
-      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
+      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : out.permalink ? null : NO_PERMALINK_NOTE }
       : { status: "failed", error_message: out.error })
       .then(() => { keepThumb = out.ok; })
       .catch((e) => console.error("insta post record error:", String(e?.message ?? "").slice(0, 200)));
     if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
-    return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted });
+    // permalinkMissing: 게시는 됐는데 주소만 못 받음(2026-12-05) — 화면이 "다시 올리지 말고 앱에서 확인" 안내에 쓸 수 있다
+    return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted, permalinkMissing: !out.permalink });
   } finally {
     await (keepThumb ? removeImagesKeepThumb : removeImages)(paths);
   }
