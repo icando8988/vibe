@@ -188,7 +188,7 @@ export default async function DashboardPage() {
           <h2 className="text-xs font-bold text-white">다가오는 예약 게시</h2>
         </div>
         {upcoming.length === 0 ? (
-          <p className="p-4 text-xs text-neutral-500">예약된 게시글이 없습니다.</p>
+          <p className="p-4 text-xs text-neutral-400">예약된 게시글이 없습니다.</p>
         ) : (
           <ul className="divide-y divide-neutral-800/80">
             {upcoming.map((post) => (

@@ -33,7 +33,7 @@ export default async function PostDetailPage({
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-neutral-900">게시글 결과</h1>
+        <h1 className="text-2xl font-semibold text-neutral-100">게시글 결과</h1>
         <StatusBadge status={post.status} />
       </div>
 

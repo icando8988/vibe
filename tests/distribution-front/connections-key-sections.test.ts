@@ -10,7 +10,7 @@ vi.mock("@/app/admin/distribution/connections/api-key-actions", () => ({ saveApi
 const serverEffectiveEnv = vi.fn();
 vi.mock("@/server/distribution/api-keys/service", () => ({ serverEffectiveEnv: () => serverEffectiveEnv() }));
 
-const { KEY_SECTIONS, SECRET_KEY_PROVIDERS, FULL_MASK, maskKeyValue } = await import("@/app/admin/distribution/connections/api-key-model");
+const { KEY_SECTIONS, HIDDEN_KEY_PROVIDERS, SECRET_KEY_PROVIDERS, FULL_MASK, maskKeyValue } = await import("@/app/admin/distribution/connections/api-key-model");
 const { keyPreviews } = await import("@/app/admin/distribution/connections/api-key-preview");
 const { KeyRow } = await import("@/app/admin/distribution/connections/key-row");
 import { API_KEY_PROVIDERS, API_KEY_SPECS, type ApiKeyListResult, type ApiKeyStatusDto } from "@/server/distribution/api-keys/core";
@@ -21,10 +21,16 @@ const ok = (keys: ApiKeyStatusDto[], storage: "ready" | "not_ready" = "ready"): 
 beforeEach(() => serverEffectiveEnv.mockReset());
 
 describe("섹션 구성", () => {
-  it("모든 키가 정확히 한 섹션에 한 번 들어간다", () => {
+  it("숨긴 키(Pexels)를 뺀 모든 키가 정확히 한 섹션에 한 번 들어간다", () => {
     const all = KEY_SECTIONS.flatMap((s) => s.providers);
     expect(new Set(all).size).toBe(all.length);
-    expect([...all].sort()).toEqual([...API_KEY_PROVIDERS].sort());
+    expect([...all, ...HIDDEN_KEY_PROVIDERS].sort()).toEqual([...API_KEY_PROVIDERS].sort());
+  });
+  it("Pexels는 화면에서 뺐다(주인님 12-05) — 키 종류에는 남고 어느 섹션에도 없다", () => {
+    expect(HIDDEN_KEY_PROVIDERS).toEqual(["pexels_api_key"]);
+    expect(API_KEY_PROVIDERS).toContain("pexels_api_key");
+    expect(KEY_SECTIONS.flatMap((s) => s.providers)).not.toContain("pexels_api_key");
+    expect(KEY_SECTIONS[2]?.providers).toEqual(["apify_api_key", "youtube_api_key", "pixabay_api_key"]);
   });
   it("섹션 순서: 플랫폼 앱 키 → AI 키 → 수집·사진 키 → 예약", () => {
     expect(KEY_SECTIONS.map((s) => s.title)).toEqual(["플랫폼 앱 키", "AI 키", "수집·사진 키", "예약"]);

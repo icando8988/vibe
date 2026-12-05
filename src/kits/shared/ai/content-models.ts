@@ -7,6 +7,12 @@
  * 2026-12-05 추가: gpt-6.2-astra·gpt-6.2-sol — OpenAI 공식 문서 developers.openai.com/api/docs/models(Flagship)와 모델별 페이지에서
  * 모델 ID·"Latest" 표시·Chat Completions와 Responses 지원을 확인했다(주인님 12-05 지시). 그때 공식 목록에 gpt-6.1-sol·gpt-6-astra는
  * 보이지 않았지만(gpt-6.1-terra는 있음) 저장된 선택이 깨지지 않게 그대로 둔다.
+ * 2026-12-05 추가: gemini-4-hydrogen·gemini-4-neon — Google 공식 문서 aistudio.google.com/docs/models·latest-model·deprecations와
+ * whats-new-gemini-4-hydrogen("across both GenerateContent and the Interactions API")·whats-new-gemini-4-neon(같은 문구, 유료 등급만)에서
+ * 모델 ID·Stable·generateContent 지원을 확인했다(실호출 없음). gemini-4-carbon은 Stable이지만 generateContent 지원이 문서에 없어 넣지 않았고,
+ * gemini-4-argon은 12-15 폐기(carbon으로 넘어감)라 넣지 않았다. Gemini 4는 temperature를 범위 안이면 무시하고 thinking "minimal"은 거절한다
+ * (사이트 호출은 thinkingConfig를 보내지 않고 temperature는 0~1 범위). gemini-3.7-flash·3.5-flash는 AI Studio 목록에서 빠지고 API가 3.8·3.6으로
+ * 넘기지만 주인님 12-05 결정("공식에 없는 모델 그대로")대로 남기고 용도에 안내만 붙인다. Gemini 기본값은 3.8 Flash 그대로(DEFAULT_CONTENT_MODEL_BY_PROVIDER).
  * Preview는 표시만 하고 기본값으로 쓰지 않는다. 설명에는 용도만 적고 가격·속도·성능을 단정하지 않는다.
  *
  * 공용화에서 더한 것: rank(공급자 안 출시 최신 = 1). 같은 계열 안 판 번호 기준이다. 목록은 rank 순으로 보이고,
@@ -68,12 +74,14 @@ const OPTIONS: ContentModelOption[] = [
   { provider: "anthropic", value: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5", purpose: "짧은 글·가벼운 작업", category: "text", lifecycle: "stable", endpoint: "messages", rank: 4 },
 
   // Google Gemini
-  { provider: "gemini", value: "gemini-3.8-flash", name: "Gemini 3.8 Flash", purpose: "일반 블로그 글 · 최신 Flash", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 1 },
-  { provider: "gemini", value: "gemini-3.7-flash", name: "Gemini 3.7 Flash", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 2 },
-  { provider: "gemini", value: "gemini-3.6-flash", name: "Gemini 3.6 Flash", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 3 },
-  { provider: "gemini", value: "gemini-3.5-flash", name: "Gemini 3.5 Flash", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 4 },
-  { provider: "gemini", value: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", purpose: "짧은 글·가벼운 작업", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 5 },
-  { provider: "gemini", value: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro Preview", purpose: "분석형 장문 · 미리보기 모델", category: "reasoning", lifecycle: "preview", endpoint: "generate-content", rank: 6 },
+  { provider: "gemini", value: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", purpose: "추론형 · 일반 작업(Google 권장 시작 모델)", category: "reasoning", lifecycle: "stable", endpoint: "generate-content", rank: 1 },
+  { provider: "gemini", value: "gemini-4-neon", name: "Gemini 4 Neon", purpose: "추론형 · 빠른 최상위 품질 · 유료 등급 키만", category: "reasoning", lifecycle: "stable", endpoint: "generate-content", rank: 2 },
+  { provider: "gemini", value: "gemini-3.8-flash", name: "Gemini 3.8 Flash", purpose: "일반 블로그 글 · 최신 Flash", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 3 },
+  { provider: "gemini", value: "gemini-3.7-flash", name: "Gemini 3.7 Flash", purpose: "일반 블로그 글 · 지금은 3.8 Flash로 넘어감", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 4 },
+  { provider: "gemini", value: "gemini-3.6-flash", name: "Gemini 3.6 Flash", purpose: "일반 블로그 글", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 5 },
+  { provider: "gemini", value: "gemini-3.5-flash", name: "Gemini 3.5 Flash", purpose: "일반 블로그 글 · 지금은 3.6 Flash로 넘어감", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 6 },
+  { provider: "gemini", value: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", purpose: "짧은 글·가벼운 작업", category: "text", lifecycle: "stable", endpoint: "generate-content", rank: 7 },
+  { provider: "gemini", value: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro Preview", purpose: "분석형 장문 · 미리보기 모델", category: "reasoning", lifecycle: "preview", endpoint: "generate-content", rank: 8 },
 ];
 
 /** 공급자 순서(openai·anthropic·gemini) 안에서 rank 오름차순으로 고정한 목록. */
@@ -97,9 +105,17 @@ export function getContentModels(provider: ContentProvider): ContentModelOption[
   return CONTENT_MODEL_OPTIONS.filter((model) => model.provider === provider);
 }
 
-/** 공급자 기본 모델 = 가장 최신(rank 최소) stable. Preview는 기본값이 되지 않는다. */
+/** 최신 모델을 목록 맨 위에 더해도 기본값을 바꾸지 않을 공급자(2026-12-05 Gemini 4 추가 — 기본값은 주인님께 따로 여쭘). */
+const DEFAULT_CONTENT_MODEL_BY_PROVIDER: Partial<Record<ContentProvider, string>> = {
+  gemini: "gemini-3.8-flash",
+};
+
+/** 공급자 기본 모델 = 위 고정값(목록에 stable로 있을 때), 없으면 가장 최신(rank 최소) stable. Preview는 기본값이 되지 않는다. */
 export function getDefaultContentModel(provider: ContentProvider): string {
-  const first = getContentModels(provider).find((m) => m.lifecycle === "stable");
+  const models = getContentModels(provider);
+  const pinned = DEFAULT_CONTENT_MODEL_BY_PROVIDER[provider];
+  if (pinned && models.some((m) => m.value === pinned && m.lifecycle === "stable")) return pinned;
+  const first = models.find((m) => m.lifecycle === "stable");
   if (!first) throw new Error(`no stable model for ${provider}`);
   return first.value;
 }

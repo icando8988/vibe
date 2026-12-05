@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
-/** v1.30: 등록한 Pixabay·Pexels 키가 실제로 되는지 검색 1회(무료)로 확인한다. 키 값은 서버에서만 읽는다(INSTA v1.65와 같은 방식). */
-export function PhotoKeyCheckButton({ provider }: { provider: "pixabay" | "pexels" }) {
+/** v1.30: 등록한 Pixabay 키가 실제로 되는지 검색 1회(무료)로 확인한다. 키 값은 서버에서만 읽는다(INSTA v1.65와 같은 방식). */
+// 사이트판: Pexels는 쓰지 않는다(주인님 12-05). Pixabay만 확인한다.
+export function PhotoKeyCheckButton({ provider }: { provider: "pixabay" }) {
   const [state, setState] = useState<{ busy: boolean; ok?: boolean; message?: string }>({ busy: false });
-  const name = provider === "pixabay" ? "Pixabay" : "Pexels";
+  const name = "Pixabay";
 
   const check = async () => {
     setState({ busy: true });

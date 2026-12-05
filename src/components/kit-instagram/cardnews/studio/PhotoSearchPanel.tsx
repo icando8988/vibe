@@ -2,20 +2,19 @@
 
 import { useState } from "react";
 import { Camera, Loader2, Search } from "lucide-react";
-import { PHOTO_PROVIDERS, type Photo, type PhotoProvider } from "@/server/kit-instagram/lib/cardnews/photoSearch";
+import type { Photo, PhotoProvider } from "@/server/kit-instagram/lib/cardnews/photoSearch";
 import { toEnglishKeywords } from "@/server/kit-instagram/lib/cardnews/photoKeywords";
 import type { RatioId } from "@/server/kit-instagram/lib/cardnews/presets";
-import { BTN_GHOST, ErrorNote, INPUT, SELECT } from "@/components/kit-instagram/cardnews/studio/ui";
+import { BTN_GHOST, ErrorNote, INPUT } from "@/components/kit-instagram/cardnews/studio/ui";
 
-// 공용 입력 클래스의 w-full이 좁은 칸 너비(w-28)를 덮어써서 한 줄 배치가 깨지므로 너비만 빼고 쓴다.
-const NARROW_SELECT = SELECT.replace("w-full ", "");
+// 공용 입력 클래스의 w-full이 한 줄 배치를 깨므로 너비만 빼고 쓴다.
 const FLEX_INPUT = INPUT.replace("w-full ", "");
 
-/** 페이지 카드 안의 「📷 무료 사진 검색」(v1.63) — 회원 본인 Pixabay·Pexels 키, 고르면 그 장의 배경이 된다. */
+/** 페이지 카드 안의 「📷 무료 사진 검색」(v1.63) — 회원 본인 Pixabay 키(사이트판은 Pexels를 쓰지 않는다, 주인님 12-05), 고르면 그 장의 배경이 된다. */
 // target "feed"(v1.65): 피드 새 글 「직접 첨부」용 — 서버가 insta-post-images에 JPEG로 저장한다.
 export function PhotoSearchPanel({ defaultQuery, ratio, disabled, onPicked, target, buttonLabel = "무료 사진 검색" }: { defaultQuery: string; ratio: RatioId; disabled?: boolean; onPicked: (url: string) => void; target?: "feed"; buttonLabel?: string }) {
   const [open, setOpen] = useState(false);
-  const [provider, setProvider] = useState<PhotoProvider>("pixabay");
+  const provider: PhotoProvider = "pixabay"; // 제공처가 하나뿐이라 고르는 칸 없음
   const [query, setQuery] = useState(defaultQuery.slice(0, 100));
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [busy, setBusy] = useState<"search" | string | null>(null);
@@ -80,13 +79,6 @@ export function PhotoSearchPanel({ defaultQuery, ratio, disabled, onPicked, targ
   return (
     <div className="space-y-2 rounded-xl border border-[#262c3d] bg-[#0d0f17] p-2.5" data-photo-search>
       <div className="flex gap-1.5">
-        <select aria-label="사진 제공처" className={`${NARROW_SELECT} w-24 shrink-0 px-2 py-1.5 text-xs`} value={provider} onChange={(e) => setProvider(e.target.value as PhotoProvider)}>
-          {PHOTO_PROVIDERS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
         <input aria-label="사진 검색어" className={`${FLEX_INPUT} min-w-0 flex-1 px-2.5 py-1.5 text-xs`} value={query} maxLength={100} placeholder="예: 커피, office, 바다" onChange={(e) => { setQuery(e.target.value); setKoreanBefore(""); }} onKeyDown={(e) => {
           // v1.66: 피드 새 글 양식 안에 놓이면 Enter가 「게시물 생성하기」까지 제출하므로 막는다(회원 키 AI 생성·즉시 게시 방지)
           if (e.key !== "Enter") return;
@@ -100,7 +92,7 @@ export function PhotoSearchPanel({ defaultQuery, ratio, disabled, onPicked, targ
           {busy === "search" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <p className="text-[11px] text-slate-500">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어 검색어가 결과가 더 많습니다.</p>
+      <p className="text-[11px] text-slate-500">본인 Pixabay 키로 검색합니다(무료). 영어 검색어가 결과가 더 많습니다.</p>
       {translateNote && <p className="text-[11px] text-amber-300">{translateNote}</p>}
       {error && <ErrorNote message={error.message} needKey={error.needKey} />}
       {photos && photos.length === 0 && <p className="text-xs text-slate-400">검색 결과가 없습니다. 다른 검색어로 찾아보세요.</p>}
