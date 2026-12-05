@@ -1,4 +1,5 @@
-import { resolveApiKey } from "@/server/kit-instagram/lib/apiKeys";
+import { resolveMetaAppPair } from "@/server/kit-instagram/lib/apiKeys";
+import { META_APP_PAIR_MISSING } from "@/server/kit-instagram/lib/metaAppPair";
 import { NextRequest, NextResponse } from "next/server";
 import { SITE_ORIGIN, FACEBOOK_REDIRECT_FOR } from "@/server/kit-instagram/lib/oauthRedirect";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
@@ -51,20 +52,14 @@ export async function GET(request: NextRequest) {
 
   try {
     // 회원 본인 Meta 앱 키만 사용한다(운영자 공용 앱 없음).
-    // Facebook 페이지 방식: Facebook 앱 전용 칸(2026-10-16) 우선, 둘 다 비어 있으면 같은 회원의 기존 칸 값(기존 연결 유지).
     // 인증 요청에 쓴 앱 ID와 같은 쌍을 써야 하므로 ID/시크릿을 같은 칸 묶음에서 고른다.
-    const [fbId, fbSecret, metaId, metaSecret] = await Promise.all([
-      resolveApiKey(supabase, user.id, "facebook_app_id"),
-      resolveApiKey(supabase, user.id, "facebook_app_secret"),
-      resolveApiKey(supabase, user.id, "meta_app_id"),
-      resolveApiKey(supabase, user.id, "meta_app_secret"),
-    ]);
-    const [appId, appSecret] = fbId ? [fbId, fbSecret] : [metaId, metaSecret];
-    if (!appId || !appSecret) {
-      return NextResponse.redirect(`${siteUrl}/admin/automation/instagram/settings?error=connect_failed`);
+    // 연결 시작과 같은 "같은 칸 쌍"(ID·시크릿 둘 다 있는 쌍, Facebook 앱 우선 — metaAppPair.ts, 2026-12-05)
+    const pair = await resolveMetaAppPair(supabase, user.id);
+    if (!pair) {
+      return NextResponse.redirect(`${siteUrl}/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent(META_APP_PAIR_MISSING)}`);
     }
-    const shortLived = await exchangeFacebookCode(code, appId, appSecret, redirectUri);
-    const longLived = await exchangeForLongLivedFacebookToken(shortLived, appId, appSecret);
+    const shortLived = await exchangeFacebookCode(code, pair.appId, pair.appSecret, redirectUri);
+    const longLived = await exchangeForLongLivedFacebookToken(shortLived, pair.appId, pair.appSecret);
     const candidates = await findInstagramBusinessAccounts(longLived.accessToken);
 
     // Meta가 fb_exchange_token 응답에 expires_in을 안 주거나 이상한 값을 준 경우를 대비한 방어 코드.

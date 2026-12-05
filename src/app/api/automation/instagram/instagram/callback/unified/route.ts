@@ -1,4 +1,5 @@
-import { resolveApiKey } from "@/server/kit-instagram/lib/apiKeys";
+import { resolveMetaAppPair } from "@/server/kit-instagram/lib/apiKeys";
+import { META_APP_PAIR_MISSING } from "@/server/kit-instagram/lib/metaAppPair";
 import { NextRequest, NextResponse } from "next/server";
 import { SITE_ORIGIN, UNIFIED_REDIRECT_NEW } from "@/server/kit-instagram/lib/oauthRedirect";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
@@ -38,17 +39,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [fbId, fbSecret, metaId, metaSecret] = await Promise.all([
-      resolveApiKey(supabase, user.id, "facebook_app_id"),
-      resolveApiKey(supabase, user.id, "facebook_app_secret"),
-      resolveApiKey(supabase, user.id, "meta_app_id"),
-      resolveApiKey(supabase, user.id, "meta_app_secret"),
-    ]);
-    const [appId, appSecret] = fbId ? [fbId, fbSecret] : [metaId, metaSecret];
-    if (!appId || !appSecret) {
-      return NextResponse.redirect(`${siteUrl}/admin/automation/instagram/settings?error=connect_failed`);
+    // 연결 시작과 같은 "같은 칸 쌍"(ID·시크릿 둘 다 있는 쌍, Facebook 앱 우선 — metaAppPair.ts, 2026-12-05)
+    const pair = await resolveMetaAppPair(supabase, user.id);
+    if (!pair) {
+      return NextResponse.redirect(`${siteUrl}/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent(META_APP_PAIR_MISSING)}`);
     }
-    const token = await exchangeUnifiedCode(code, appId, appSecret, UNIFIED_REDIRECT_NEW);
+    const token = await exchangeUnifiedCode(code, pair.appId, pair.appSecret, UNIFIED_REDIRECT_NEW);
     const candidates = await findUnifiedInstagramAccounts(token.accessToken);
 
     const pending: PendingInstagramConnection = {
