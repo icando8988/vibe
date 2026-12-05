@@ -130,7 +130,7 @@ export function ConsoleShell({
           <aside className="dc-sidebar">
             <p className="dc-brand">
               콘텐츠 배포
-              <small>원문 하나에서 세 채널로</small>
+              <small>원문 하나에서 여러 채널로</small>
             </p>
             <nav aria-label="콘텐츠 배포 메뉴">
               <NavGroups section={section} isRoot={isRoot} />

@@ -17,7 +17,6 @@ import type { GenerationChoice, GenerationConfigResult } from "./config";
 import { requestChatJson, type GenerationHttpDeps } from "./openai-chat";
 import { parseGeneratedOutput } from "./output";
 import { buildMessages, CHANNEL_LIMITS } from "./prompts";
-import { isOpenChannel } from "@/lib/distribution/types";
 import { GENERATION_CHANNELS, GENERATION_PROMPT_VERSION, type AcquireGenerationQuota, type GenerateDraftOutcome, type GenerationChannel } from "./types";
 
 export type GenerateDraftDeps = {
@@ -61,8 +60,7 @@ export async function generateChannelDraft(deps: GenerateDraftDeps, form: Form):
   const expectedVersion = form.get("expectedContentVersionId");
   const errors: FieldError[] = [];
   if (!isUuid(contentId)) errors.push({ field: "contentId", rule: "uuid" });
-  // Instagram 생성은 2026-12-06 삭제(새 초안을 만들 수 없음) — OPEN_CHANNELS만 받는다
-  if (typeof channel !== "string" || !(GENERATION_CHANNELS as readonly string[]).includes(channel) || !isOpenChannel(channel)) errors.push({ field: "channel", rule: "channel" });
+  if (typeof channel !== "string" || !(GENERATION_CHANNELS as readonly string[]).includes(channel)) errors.push({ field: "channel", rule: "channel" });
   if (!isUuid(expectedVersion)) errors.push({ field: "expectedContentVersionId", rule: "uuid" });
   if (form.get("confirmGenerate") !== "on") errors.push({ field: "confirmGenerate", rule: "required" });
   if (errors.length || !isUuid(contentId) || !isUuid(expectedVersion)) return { status: "invalid", errors };
@@ -122,7 +120,6 @@ export async function generateChannelDraft(deps: GenerateDraftDeps, form: Form):
     draft: {
       channel: ch,
       body,
-      hashtags: parsed.hashtags,
       length: [...body].length,
       warnings: parsed.warnings,
       provider: cfg.config.provider,

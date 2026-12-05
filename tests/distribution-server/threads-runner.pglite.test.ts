@@ -18,7 +18,7 @@ import { decideApproval } from "@/server/distribution/approval-service";
 import { parseKeyring, type KeyringResult } from "@/server/distribution/connections/crypto";
 import { saveNewConnection } from "@/server/distribution/connections/service";
 import { appendDraftRevision, createChannelDraft, createContent } from "@/server/distribution/content-service";
-import { handleThreadsRun, THREADS_RUNNER_ENV, type ThreadsRunnerDeps } from "@/server/distribution/live/threads-runner";
+import { handleThreadsRun, THREADS_RUNNER_ENV, THREADS_RUNNER_LIMITS, type ThreadsRunnerDeps } from "@/server/distribution/live/threads-runner";
 import { composeThreadsWorkerDeps } from "@/server/distribution/live/threads-runtime";
 import { getContentDetail } from "@/server/distribution/read";
 import type { ThreadsHttpDeps } from "@/server/distribution/threads/types";
@@ -95,9 +95,11 @@ function provider(opts: { publish?: "ok" | "hang" } = {}) {
     }
     return json(200, { permalink: `https://www.threads.net/@vibe/post/P${seqNo}` });
   };
-  return { fetch, ops };
+  return { fetch, ops, hang: opts.publish === "hang" };
 }
 
+const HANG_TIMEOUT_MS = 50;
+const composedTimeouts: (number | undefined)[] = [];
 /** 실제 runner 조립. RPC 호출을 함수 이름별로 센다(선점 RPC 횟수 = 호출당 claim 시도 수). */
 function runner(p: ReturnType<typeof provider>) {
   const rpcCalls: string[] = [];
@@ -111,7 +113,10 @@ function runner(p: ReturnType<typeof provider>) {
   const d: ThreadsRunnerDeps = {
     buildWorkerDeps: () => {
       builds += 1;
-      return composeThreadsWorkerDeps({ getClient: () => counted, getKeyring: keyring, fetch: p.fetch });
+      const w = composeThreadsWorkerDeps({ getClient: () => counted, getKeyring: keyring, fetch: p.fetch });
+      composedTimeouts.push(w.http?.timeoutMs);
+      // 응답 없음 시험만 제한 시간을 짧게(실제 조립 값은 위에 기록해 시험에서 5초 단언) — 흐름은 그대로, 5초 실제 대기만 없앰
+      return p.hang && w.http ? { ...w, http: { ...w.http, timeoutMs: HANG_TIMEOUT_MS } } : w;
     },
   };
   return { deps: d, rpcCalls, builds: () => builds };
@@ -223,10 +228,13 @@ describe.skipIf(!PROJECT)("PGlite 왕복: Threads live 수동 실행 진입점",
     expect(attempts[0]?.n).toBe("1");
   });
 
-  it("애매한 publish(응답 없음 → 5초 timeout): 503 unknown, 다시 보내지 않음 — 다음 호출 idle·publish 누계 1", async () => {
+  it("애매한 publish(응답 없음 → 제한 시간, 실제 조립 값 5초): 503 unknown, 다시 보내지 않음 — 다음 호출 idle·publish 누계 1", async () => {
     const id = await liveJob("응답유실");
     const p = provider({ publish: "hang" });
+    composedTimeouts.length = 0;
     const out = await call(runner(p));
+    expect(composedTimeouts).toEqual([THREADS_RUNNER_LIMITS.providerTimeoutMs]);
+    expect(THREADS_RUNNER_LIMITS.providerTimeoutMs).toBe(5_000);
     expect(out).toEqual({ http: 503, body: { status: "unknown", jobId: id, code: "THREADS_PUBLISH_TIMEOUT" } });
     expect(p.ops).toEqual(["create", "status", "publish"]);
     const j = await jobRow(id);

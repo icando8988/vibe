@@ -13,7 +13,7 @@ import { CONTENT_PROVIDERS } from "@/kits/shared/ai/content-models";
 type DistributionDenyReason = Extract<ActorResult, { ok: false }>["reason"];
 import type { FieldError } from "../validation";
 
-export const GENERATION_CHANNELS = ["blog", "threads", "instagram"] as const;
+export const GENERATION_CHANNELS = ["blog", "threads"] as const;
 export type GenerationChannel = (typeof GENERATION_CHANNELS)[number];
 
 /** 생성 공급자. 키트들이 공통으로 지원하는 OpenAI chat completions 하나만 연결한다. */
@@ -34,10 +34,8 @@ export type GenerateDraftForm = {
 /** 채널 공통 제안. body는 그대로 리비전 body 입력란에 넣을 수 있는 텍스트다. */
 export type GeneratedDraft = {
   channel: GenerationChannel;
-  /** 리비전 body 후보(Instagram은 캡션 + 해시태그 줄을 합친 값) */
+  /** 리비전 body 후보 */
   body: string;
-  /** Instagram만: 해시태그(‘#’ 포함, 중복 없음). 다른 채널은 빈 배열 */
-  hashtags: string[];
   /** 글자 수(코드포인트) */
   length: number;
   /** 사람 검토 시 볼 경고 코드(예: 원문에 링크가 있었으나 채널 초안에서 빠짐) */
@@ -53,7 +51,7 @@ export type GeneratedDraft = {
   requiresHumanReview: true;
 };
 
-export type GenerationWarning = "link_removed" | "hashtags_trimmed";
+export type GenerationWarning = "link_removed";
 
 /** appendDraftRevision에 그대로 넘길 수 있는 필드(초안 id·기대 번호·보존 값은 화면이 기존 상세에서 채운다). */
 export type DraftRevisionPrefill = {
@@ -88,4 +86,4 @@ export type GenerationConfigMissing = "enabled_flag" | "api_key" | "model" | "ht
 /** 사용량 한도 확인·차감(공급자 호출 직전 1회). 저장소(DB 등)는 런타임이 정한다. */
 export type GenerationQuotaResult = { ok: true } | { ok: false; retryAfterSeconds: number | null };
 export type AcquireGenerationQuota = (input: { actorId: string; channel: GenerationChannel | "common"; model: string }) => Promise<GenerationQuotaResult>;
-export type OutputInvalidReason = "not_json" | "missing_body" | "empty" | "too_long" | "control_chars" | "bad_hashtags" | "finish_length";
+export type OutputInvalidReason = "not_json" | "missing_body" | "empty" | "too_long" | "control_chars" | "finish_length";

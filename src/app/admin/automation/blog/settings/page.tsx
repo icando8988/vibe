@@ -37,7 +37,7 @@ export default function SettingsPage() {
               동작합니다.
             </p>
           </div>
-          <Link className="inline-flex rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white" href="/admin/distribution/connections#cn-keys">
+          <Link className="max-sm:min-h-[44px] max-sm:items-center inline-flex rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white" href="/admin/distribution/connections#cn-keys">
             공용 AI 키 설정 열기
           </Link>
         </section>

@@ -70,8 +70,11 @@ describe("2. 받는 쪽", () => {
   const posts = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/posts.ts", "utf8");
   const route = readFileSync("src/app/api/automation/instagram/cardnews/instagram/publish/route.ts", "utf8");
   const core = readFileSync("src/server/kit-instagram/lib/posts/publish-core.ts", "utf8");
-  it("안내 문구: 게시됨·다시 올리지 말 것·앱에서 확인", async () => {
-    const { NO_PERMALINK_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+  it("안내 문구: 게시됨·다시 올리지 말 것·앱에서 확인", () => {
+    // 상수 하나를 보려고 posts.ts를 import하면 DB·게시 모듈까지 끌려와 전체 실행 때 5초를 넘긴다 → 소스 글자에서 읽는다
+    const m = posts.match(/^export const NO_PERMALINK_NOTE = "([^"]+)";$/m);
+    expect(m).not.toBeNull();
+    const NO_PERMALINK_NOTE = m![1]!;
     expect(NO_PERMALINK_NOTE).toContain("게시됐지만 글 주소를 확인하지 못했습니다");
     expect(NO_PERMALINK_NOTE).toContain("다시 올리지 말고");
   });

@@ -12,7 +12,7 @@ export default function InfoPage({ title, children }: InfoPageProps) {
     <div className="flex flex-col min-h-screen">
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[var(--border)]">
         <div className="max-w-[1200px] mx-auto px-6 h-[60px] flex items-center justify-between gap-4">
-          <Link href="/" className="text-xl font-black text-indigo-600 tracking-tight flex-shrink-0 no-underline">
+          <Link href="/" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xl font-black text-indigo-600 tracking-tight flex-shrink-0 no-underline">
             {APP_TITLE}
           </Link>
           <div className="flex items-center gap-4">

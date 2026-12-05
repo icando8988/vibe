@@ -6,7 +6,7 @@
  * DB가 최종 보장(경합 포함)이며 이 함수는 친절한 사전 판정이다 — existing이 완전한 목록일 때만 정확하다.
  */
 import { dFail, dOk, type DResult } from "./result";
-import { isOpenChannel, PUBLISH_MODES, type Channel, type JobStatus, type PublishJob, type PublishMode } from "./types";
+import { isChannel, PUBLISH_MODES, type Channel, type JobStatus, type PublishJob, type PublishMode } from "./types";
 
 /**
  * 로컬 ID 형식(기존). 미리보기('local-preview')·로컬 테스트('c1', 'c-why') 같은 일반 문자열을 허용한다.
@@ -60,8 +60,7 @@ export function makeIdempotencyKey(
   if (!Number.isSafeInteger(contentVersion) || contentVersion < 1 || (idFormat === "db" && contentVersion > PG_INT_MAX)) {
     return dFail("INVALID_INPUT", "콘텐츠 버전은 1 이상의 정수여야 합니다.");
   }
-  // 새 게시 작업 키만 만든다 — Instagram은 2026-12-06 삭제(OPEN_CHANNELS 밖이면 지원하지 않는 채널)
-  if (!isOpenChannel(channel)) return dFail("INVALID_INPUT", "지원하지 않는 채널입니다.");
+  if (!isChannel(channel)) return dFail("INVALID_INPUT", "지원하지 않는 채널입니다."); // Instagram 2026-12-06 삭제
   if (!(PUBLISH_MODES as readonly string[]).includes(mode)) return dFail("INVALID_INPUT", "모드가 올바르지 않습니다.");
   // 모드별로 키를 분리해 모의 실행이 실제 게시 중복 판정을 막지 않게 한다(형식은 M2 키와 같다).
   const key = `pub:${contentId}:v${contentVersion}:${channel}:${mode}`;

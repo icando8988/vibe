@@ -121,7 +121,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
               </Link>
 
               <div className="pt-2 pb-1">
-                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                   작업 파이프라인
                 </p>
               </div>
@@ -157,7 +157,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
               })}
 
               <div className="pt-3 pb-1 border-t border-neutral-800/80 mt-2">
-                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                   도움말 & 설정
                 </p>
               </div>
@@ -243,7 +243,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
             </Link>
 
             <div className="pt-2 pb-1">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
                 작업 파이프라인
               </p>
             </div>
@@ -291,7 +291,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
 
           {/* 유틸리티 메뉴 */}
           <div className="mt-6 border-t border-neutral-800/80 pt-3">
-            <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
               도움말 &amp; 설정
             </p>
             <div className="space-y-1">

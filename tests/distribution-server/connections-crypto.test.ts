@@ -168,6 +168,13 @@ describe("저장 서비스(mock RPC)", () => {
     const d = (data: unknown) => ({ resolveActor: allowed, getClient: () => mock(data).c, getKeyring: () => parseKeyring(`v1:${key()}`) });
     expect((await saveNewConnection(d(meta({ ciphertext: "AAAA" })), input, NOW)).status).toBe("bad_response");
     expect((await listConnections(d([meta({ nonce: "x" })]))).status).toBe("bad_response");
+    // 옛 instagram 연결 행(2026-12-06 삭제)은 건너뛰고 Threads 행은 그대로, 모르는 채널 값은 여전히 bad_response
+    const oldIg = meta({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", channel: "instagram", provider_account_id: "17841400000000001" });
+    const mixed = await listConnections(d([meta(), oldIg]));
+    expect(mixed.status === "ok" && mixed.connections.map((x) => [x.id, x.channel])).toEqual([[CONN, "threads"]]);
+    const onlyOld = await listConnections(d([oldIg]));
+    expect(onlyOld.status === "ok" && onlyOld.connections).toEqual([]);
+    expect((await listConnections(d([meta(), meta({ channel: "facebook" })]))).status).toBe("bad_response");
     expect(toConnectionDto(meta({ tag: "x" }))).toBeNull();
     expect(toConnectionDto(meta())).toMatchObject({ id: CONN, status: "connected", keyVersion: 1 });
   });

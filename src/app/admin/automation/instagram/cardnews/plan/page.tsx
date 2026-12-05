@@ -135,7 +135,7 @@ export default function PlanPage() {
                   key={n}
                   type="button"
                   onClick={() => patchPlan({ pageCount: n })}
-                  className={`flex-1 rounded-lg py-1.5 text-sm font-bold ${plan.pageCount === n ? "bg-violet-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+                  className={`flex-1 rounded-lg py-1.5 max-sm:min-h-[44px] text-sm font-bold ${plan.pageCount === n ? "bg-violet-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
                 >
                   {n}
                 </button>

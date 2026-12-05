@@ -7,7 +7,8 @@ import { inspect } from "node:util";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import type { ActorResult } from "@/server/distribution/actor-core";
-import { APP_MEDIA_POLICY, PLATFORM_LIMITS } from "@/server/distribution/media/policy";
+import * as policy from "@/server/distribution/media/policy";
+const { APP_MEDIA_POLICY } = policy;
 import { processImageBytes, sha256Hex, sniffFormat } from "@/server/distribution/media/process";
 import { createAndProcessFromBytes, issuePublishUrl, processControlledUpload, type MediaAssetDto } from "@/server/distribution/media/service";
 import { SignedUrl, type MediaStorage } from "@/server/distribution/media/storage";
@@ -59,11 +60,12 @@ describe("sharp 변환(실제 합성 fixture)", () => {
     expect([m.width, m.height, m.orientation ?? 1, !!m.exif]).toEqual([800, 900, 1, false]);
     expect(r.variant.bytes.includes(Buffer.from("private"))).toBe(false);
   });
-  it("큰 이미지는 폭 1440으로 축소(앱 정책), 플랫폼 상한과 구분", async () => {
+  it("큰 이미지는 폭 1440으로 축소(앱 정책, 숫자 그대로)", async () => {
     const r = await processImageBytes(await jpeg(3000, 2000));
     expect(r.ok && [r.variant.width, r.variant.height]).toEqual([1440, 960]);
-    expect(APP_MEDIA_POLICY.maxOutputBytes).toBeLessThan(PLATFORM_LIMITS.instagram.maxBytes);
-    expect(APP_MEDIA_POLICY.outputMaxWidth).toBe(PLATFORM_LIMITS.instagram.maxWidth);
+    expect(APP_MEDIA_POLICY.maxOutputBytes).toBe(7 * 1024 * 1024);
+    expect(APP_MEDIA_POLICY.outputMaxWidth).toBe(1440);
+    expect("PLATFORM_LIMITS" in policy).toBe(false); // Instagram 상한 표는 2026-12-06 삭제
   });
   it("거부: 빈 입력·과대·미지원·손상·형식 불일치·애니메이션·픽셀 상한·너무 작음·비율", async () => {
     expect(await processImageBytes(Buffer.alloc(0))).toMatchObject({ ok: false, code: "EMPTY_INPUT" });

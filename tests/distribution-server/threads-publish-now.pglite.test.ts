@@ -16,6 +16,7 @@ import { saveNewConnection } from "@/server/distribution/connections/service";
 import { appendDraftRevision, createChannelDraft, createContent } from "@/server/distribution/content-service";
 import { listJobs } from "@/server/distribution/jobs-read";
 import { composeThreadsWorkerDeps } from "@/server/distribution/live/threads-runtime";
+import { THREADS_RUNNER_LIMITS } from "@/server/distribution/live/threads-runner";
 import { runThreadsLiveOnce } from "@/server/distribution/live/threads-worker";
 import { getContentDetail } from "@/server/distribution/read";
 import { getLiveControls, setLiveControl } from "@/server/distribution/runtime-controls";
@@ -91,8 +92,10 @@ function provider(opts: { publish?: "ok" | "hang" } = {}) {
     }
     return json(200, { permalink: `https://www.threads.net/@vibe/post/Q${seqNo}` });
   };
-  return { fetch, ops };
+  return { fetch, ops, hang: opts.publish === "hang" };
 }
+/** 응답 없음 시험만 쓰는 짧은 제한 시간 — 실제 조립 값(5초)은 runWorker에서 단언한 뒤 바꿔 넣는다(흐름은 그대로, 5초 실제 대기만 없앰) */
+const HANG_TIMEOUT_MS = 50;
 
 function publishDeps(p: ReturnType<typeof provider>, app = true): PublishDeps {
   return {
@@ -103,15 +106,20 @@ function publishDeps(p: ReturnType<typeof provider>, app = true): PublishDeps {
     readControls: () => getLiveControls(deps()),
     readContent: (id) => getContentDetail(readSourceOf(db, ADMIN), id),
     listJobs: (id) => listJobs(readSourceOf(db, ADMIN), { contentId: id }),
-    runWorker: () =>
-      runThreadsLiveOnce({
-        ...composeThreadsWorkerDeps({ getClient: () => rpc, getKeyring: keyring, fetch: p.fetch }),
+    runWorker: () => {
+      const w = composeThreadsWorkerDeps({ getClient: () => rpc, getKeyring: keyring, fetch: p.fetch });
+      expect(w.http?.timeoutMs).toBe(THREADS_RUNNER_LIMITS.providerTimeoutMs);
+      expect(THREADS_RUNNER_LIMITS.providerTimeoutMs).toBe(5_000);
+      return runThreadsLiveOnce({
+        ...w,
+        http: p.hang && w.http ? { ...w.http, timeoutMs: HANG_TIMEOUT_MS } : w.http,
         liveEnabled: app,
         leaseSeconds: 120,
         pollIntervalMs: 0,
         maxPolls: 6,
         sleep: async () => {},
-      }),
+      });
+    },
   };
 }
 

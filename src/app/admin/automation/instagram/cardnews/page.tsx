@@ -91,7 +91,7 @@ export default function DashboardPage() {
         {imageKeyMissing && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-300 flex items-center justify-between">
             <span>⚠️ 배경 이미지를 생성하려면 Gemini API 키가 필요합니다. 본인 키를 등록해주세요.</span>
-            <Link href="/admin/automation/instagram/cardnews/settings" className="font-bold underline text-amber-400 hover:text-amber-300 ml-2">
+            <Link href="/admin/automation/instagram/cardnews/settings" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] font-bold underline text-amber-400 hover:text-amber-300 ml-2">
               API 키 등록하기 →
             </Link>
           </div>
@@ -132,7 +132,7 @@ export default function DashboardPage() {
             return (
               <div key={item.step} className="rounded-xl bg-[#0d0f17] p-3 border border-[#1f2433] space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase">{item.step}</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">{item.step}</span>
                   <Icon className={`w-3.5 h-3.5 ${item.color}`} />
                 </div>
                 <p className="text-xs font-bold text-slate-200">{item.title}</p>
@@ -169,7 +169,7 @@ export default function DashboardPage() {
               <Layers size={24} />
             </div>
             <p className="text-sm font-medium text-slate-300">아직 저장된 카드뉴스 프로젝트가 없습니다.</p>
-            <p className="text-xs text-slate-500">지금 바로 첫 번째 카드뉴스를 만들어보세요!</p>
+            <p className="text-xs text-slate-400">지금 바로 첫 번째 카드뉴스를 만들어보세요!</p>
             <button type="button" onClick={start} className={`${BTN_PRIMARY} mt-2`}>
               <Plus size={15} /> 첫 카드뉴스 만들기
             </button>
@@ -243,7 +243,7 @@ export default function DashboardPage() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-[11px] text-slate-500">
+        <p className="mt-4 text-[11px] text-slate-400">
           💡 프로젝트를 삭제하면 해당 프로젝트에 사용된 배경 이미지 파일도 스토리지에서 함께 정리됩니다.
         </p>
       </Card>

@@ -15,6 +15,8 @@ interface ApiKeyRowProps {
   signupLabel?: string;
   /** 메인 사이트 매뉴얼 글(platform_guides.id) — 있으면 이 항목 옆에 「📖 발급 방법」 링크(2026-11-13 전체 점검) */
   guideId?: string;
+  /** 같은 묶음 위 상자에 바로가기 줄이 이미 있을 때 숨김(12-06 주인님 "위에 하나만 남겨") */
+  hideLinks?: boolean;
 }
 
 const GUIDE_BASE_URL = "https://www.buylife.xyz/guides/";
@@ -85,6 +87,7 @@ export function ApiKeyRow({
   signupUrl,
   signupLabel,
   guideId,
+  hideLinks = false,
 }: ApiKeyRowProps) {
   const platform = PLATFORM_LINKS[provider];
   const finalKeyUrl = helpUrl || platform?.keyUrl;
@@ -102,6 +105,7 @@ export function ApiKeyRow({
         </div>
 
         {/* 2단 퀵액션 버튼 세트 (키 발급 바로가기 + 플랫폼 가입) */}
+        {!hideLinks && (
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {finalKeyUrl && (
             <a
@@ -137,6 +141,7 @@ export function ApiKeyRow({
             </a>
           )}
         </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -149,7 +154,7 @@ export function ApiKeyRow({
         )}
         <Link
           href={KEY_SETTINGS_HREF}
-          className="px-3 py-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 rounded-md transition-colors"
+          className="px-3 py-1.5 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xs font-semibold text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 rounded-md transition-colors"
         >
           {maskedValue ? "연결 관리에서 바꾸기·지우기" : "연결 관리에서 등록하기"}
         </Link>

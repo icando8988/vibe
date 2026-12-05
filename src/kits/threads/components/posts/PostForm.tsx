@@ -682,7 +682,7 @@ export function PostForm({
               key={option.value}
               className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${
                 publishMode === option.value
-                  ? "border-neutral-900 bg-neutral-900 text-white"
+                  ? "border-white bg-white text-neutral-900"
                   : "border-neutral-300 text-neutral-300"
               }`}
             >

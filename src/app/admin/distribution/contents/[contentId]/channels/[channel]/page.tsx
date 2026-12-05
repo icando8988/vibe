@@ -5,7 +5,7 @@ import { DraftGenerationPanel } from "@/components/distribution-console/draft-ge
 import { denyUnlessDistributionAdmin } from "@/components/distribution-console/guard";
 import { CHANNEL_INFO, CHANNELS, isChannel, isWellFormedId } from "@/components/distribution-console/readiness";
 import { MEDIA_REASON_FIELD_LABELS } from "@/components/distribution-console/media-labels";
-import { IdLine, InvalidParam, ModeTable } from "@/components/distribution-console/states";
+import { IdLine, InvalidParam } from "@/components/distribution-console/states";
 import { ReadStateNotice, WriteNoticeView } from "@/components/distribution-console/write-notice-view";
 import { ThreadsPublishPanel } from "@/components/distribution-console/threads-publish-panel";
 import { jobHref, publishNotice } from "@/components/distribution-console/threads-publish-model";
@@ -200,10 +200,7 @@ export default async function ChannelDraftPage({
         </>
       )}
 
-      <section aria-labelledby="draft-modes" className="dc-block">
-        <h2 id="draft-modes">실행 방식</h2>
-        <ModeTable channel={channel} />
-      </section>
+      {/* '실행 방식' 표(미검증 상태 안내)는 뺐다 — 12-06 주인님 "실제 동작하는것 아니면 필요없는 기능이야 삭제해"(연결 화면과 같은 원칙). */}
     </ConsoleShell>
   );
 }

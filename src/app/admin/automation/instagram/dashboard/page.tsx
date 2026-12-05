@@ -90,7 +90,7 @@ export default async function DashboardPage() {
           <form action={dispatchScheduledPostsAction}>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0d1017] px-4 py-2.5 text-xs font-bold text-slate-200 hover:border-pink-500/50 hover:text-white transition-all shadow-sm"
+              className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0d1017] px-4 py-2.5 text-xs font-bold text-slate-200 hover:border-pink-500/50 hover:text-white transition-all shadow-sm"
             >
               <span>⚡ 예약 게시 즉시 실행</span>
             </button>
@@ -311,7 +311,7 @@ export default async function DashboardPage() {
             </div>
             <Link
               href="/admin/automation/instagram/candidates"
-              className="btn-3d-insta-sunset px-5 py-2 text-xs text-white"
+              className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] btn-3d-insta-sunset px-5 py-2 text-xs text-white"
             >
               소재 발굴 및 글 쓰기 →
             </Link>
@@ -351,7 +351,7 @@ export default async function DashboardPage() {
         </div>
 
         {upcoming.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500">
+          <div className="p-8 text-center text-xs text-slate-400">
             <p>현재 예약된 게시글이 없습니다.</p>
             <p className="mt-1">새 게시글을 작성하고 원하는 시각에 예약해 보세요!</p>
           </div>

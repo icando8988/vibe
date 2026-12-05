@@ -14,7 +14,7 @@ export function CategoryManager({ categories }: { categories: ThreadsCategory[] 
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 hover:bg-indigo-100"
+          className="max-sm:min-h-[44px] rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
         >
           ⚙️ 카테고리 추가·수정·삭제
         </button>

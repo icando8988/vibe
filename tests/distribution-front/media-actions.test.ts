@@ -42,14 +42,14 @@ beforeEach(() => {
 describe("권리 결정 action", () => {
   it("렌더 version·채널·KST 유효기한을 그대로 넘기고 성공 시 redirect", async () => {
     svc.decideRights.mockResolvedValue(okAsset);
-    await expect(decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "4", decision: "approved", allowedChannels: ["instagram", "threads"], validUntil: "2026-12-01T09:00", note: "자체 촬영" }))).rejects.toThrow(`REDIRECT /admin/distribution/media/${ID}?notice=saved`);
+    await expect(decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "4", decision: "approved", allowedChannels: ["blog", "threads"], validUntil: "2026-12-01T09:00", note: "자체 촬영" }))).rejects.toThrow(`REDIRECT /admin/distribution/media/${ID}?notice=saved`);
     expect(svc.decideRights).toHaveBeenCalledWith({ tag: "metadata-deps" }, {
-      assetId: ID, expectedVersion: 4, decision: "approved", allowedChannels: ["instagram", "threads"], validUntil: "2026-12-01T00:00:00.000Z", note: "자체 촬영",
+      assetId: ID, expectedVersion: 4, decision: "approved", allowedChannels: ["blog", "threads"], validUntil: "2026-12-01T00:00:00.000Z", note: "자체 촬영",
     });
   });
   it("철회·반려는 채널·기한을 보내지 않음, 잘못된 KST 형식은 서비스 호출 전 거절", async () => {
     svc.decideRights.mockResolvedValue(okAsset);
-    await expect(decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "5", decision: "revoked", allowedChannels: "instagram" }))).rejects.toThrow("REDIRECT");
+    await expect(decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "5", decision: "revoked", allowedChannels: "threads" }))).rejects.toThrow("REDIRECT");
     expect(svc.decideRights.mock.calls[0]?.[1]).toMatchObject({ decision: "revoked", allowedChannels: undefined, validUntil: undefined });
     svc.decideRights.mockClear();
     expect(await decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "5", decision: "approved", validUntil: "내일" }))).toEqual({ notice: "invalid", fields: ["validUntil"], seq: 4 });
@@ -69,7 +69,7 @@ describe("권리 결정 action", () => {
     for (const [r, want] of cases) {
       svc.decideRights.mockReset();
       svc.decideRights.mockResolvedValue(r);
-      expect(await decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "4", decision: "approved", allowedChannels: "instagram" }))).toEqual({ ...want, seq: 4 });
+      expect(await decideMediaRightsAction(prev, fd({ assetId: ID, expectedVersion: "4", decision: "approved", allowedChannels: "threads" }))).toEqual({ ...want, seq: 4 });
       expect(svc.decideRights).toHaveBeenCalledTimes(1);
     }
     expect(redirect).not.toHaveBeenCalled();

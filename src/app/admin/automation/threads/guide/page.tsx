@@ -260,13 +260,13 @@ export default function GuidePage() {
         <div className="flex gap-2.5 shrink-0">
           <Link
             href="/admin/automation/threads/posts/new"
-            className="rounded-lg bg-gradient-to-r from-amber-700 to-amber-800 px-4 py-2 text-xs font-bold text-white hover:from-amber-800 hover:to-amber-900 transition-all shadow-sm"
+            className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] rounded-lg bg-gradient-to-r from-amber-700 to-amber-800 px-4 py-2 text-xs font-bold text-white hover:from-amber-800 hover:to-amber-900 transition-all shadow-sm"
           >
             📝 새 게시글 작성
           </Link>
           <Link
             href="/admin/automation/threads"
-            className="rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-700 transition-colors"
+            className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2 text-xs font-medium text-neutral-200 hover:bg-neutral-700 transition-colors"
           >
             대시보드로 가기
           </Link>

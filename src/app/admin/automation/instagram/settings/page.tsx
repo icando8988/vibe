@@ -189,7 +189,7 @@ export default async function SettingsPage({
             </li>
             <li className="space-y-1 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-slate-200">③ 이 화면에 넣을 앱 ID</p>
-              <p className="text-slate-400">· Facebook 페이지 방식: 앱 설정 › 기본 설정 맨 위 <b>앱 ID·앱 시크릿 코드</b> → 아래 &quot;📘 Facebook 앱 ID·시크릿 코드&quot; 칸</p>
+              <p className="text-slate-400">· Facebook 페이지 방식: 앱 설정 › 기본 설정 맨 위 <b>앱 ID·앱 시크릿 코드</b> → 아래 &quot;API 키 등록 및 연동&quot; 칸</p>
               <p className="text-slate-400">· 통합 로그인 방식: Facebook 페이지 방식과 같은 <b>앱 ID·앱 시크릿 코드</b> + ⑥의 <b>구성 ID</b></p>
             </li>
             <li className="bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
@@ -257,13 +257,7 @@ export default async function SettingsPage({
           </div>
 
           <div className="space-y-3">
-            <div>
-              <h3 className="text-xs font-bold text-blue-300">📘 Facebook 앱 ID·시크릿 코드</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Meta 앱 대시보드 › 앱 설정 › 기본 설정의 <b>앱 ID</b>와 <b>앱 시크릿 코드</b>(화면 맨 위 값)를 넣으세요.
-              </p>
-            </div>
-            {FACEBOOK_PROVIDERS.map((provider) => (
+            {FACEBOOK_PROVIDERS.map((provider, i) => (
               <ApiKeyRow
                 key={provider}
                 provider={provider}
@@ -272,6 +266,7 @@ export default async function SettingsPage({
                 helpUrl="https://developers.facebook.com/apps"
                 helpLabel="Meta App Dashboard에서 확인하기"
                 guideId={guideFor(provider)}
+                hideLinks={i > 0}
               />
             ))}
           </div>
@@ -293,6 +288,7 @@ export default async function SettingsPage({
                 helpUrl="https://developers.facebook.com/apps"
                 helpLabel="Meta App Dashboard에서 확인하기"
                 guideId={guideFor(provider)}
+                hideLinks
               />
             ))}
           </div>

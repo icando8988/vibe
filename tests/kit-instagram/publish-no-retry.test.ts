@@ -43,9 +43,17 @@ const common = { actorId: "admin-1", graphBase: BASE, accessToken: "t", igUserId
 describe("media_publish는 시간 초과여도 다시 보내지 않는다", () => {
   it("피드 1장: 컨테이너 만들기는 Timeout 뒤 재시도해 성공, 게시는 Timeout이면 1번만 보내고 실패", async () => {
     mediaTimeoutsLeft = 1;
+    // 재시도 전 대기(1,500ms)는 실제로 기다리지 않고 요청한 시간만 기록한다
+    const waits: (number | undefined)[] = [];
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms?: number) => {
+      waits.push(ms);
+      queueMicrotask(fn);
+      return 0;
+    }) as unknown as typeof setTimeout);
     await expect(publishInstagramPost({ ...common, imageUrl: "https://img.example/a.jpg" })).rejects.toThrow("Timeout");
     expect(count("/media")).toBe(2);
     expect(count("/media_publish")).toBe(1);
+    expect(waits).toEqual([1_500]);
   });
 
   it("캐러셀(카드뉴스) 2장: 게시는 Timeout이면 1번만 보내고 실패", async () => {

@@ -177,7 +177,7 @@ describe("생성 성공(채널별)", () => {
     const out = await generateChannelDraft(deps({ http: p.http }), okForm("threads"));
     expect(out).toMatchObject({
       status: "ok",
-      draft: { channel: "threads", body: "출발 준비 이야기를 나눕니다.", hashtags: [], provider: "openai", model: "gpt-4o-mini", promptVersion: "vibe-draft-gen-v1", sourceContentVersionId: VID, sourceContentHash: HASH, requiresHumanReview: true, generatedAt: "2026-11-18T12:00:00.000Z", warnings: ["link_removed"] },
+      draft: { channel: "threads", body: "출발 준비 이야기를 나눕니다.", provider: "openai", model: "gpt-4o-mini", promptVersion: "vibe-draft-gen-v1", sourceContentVersionId: VID, sourceContentHash: HASH, requiresHumanReview: true, generatedAt: "2026-11-18T12:00:00.000Z", warnings: ["link_removed"] },
       prefill: { body: "출발 준비 이야기를 나눕니다.", expectedContentVersionId: VID },
     });
     expect(p.calls).toHaveLength(1);
@@ -265,30 +265,27 @@ describe("출력 검사(저장 후보로 내지 않음)", () => {
       expect(out).toEqual({ status: "output_invalid", reasons });
     }
   });
-  it("Instagram 해시태그 형식 오류 → bad_hashtags, 30개 초과는 잘라내고 경고", () => {
-    expect(parseGeneratedOutput("instagram", JSON.stringify({ body: "x", hashtags: ["태그"] }), { finishReason: "stop", sourceBody: "" })).toEqual({ ok: false, reasons: ["bad_hashtags"] });
-    const many = Array.from({ length: 35 }, (_, i) => `#t${i}`);
-    const r = parseGeneratedOutput("instagram", JSON.stringify({ body: "x", hashtags: many }), { finishReason: "stop", sourceBody: "" });
-    expect(r).toMatchObject({ ok: true, warnings: ["hashtags_trimmed"] });
-    expect(r.ok && r.hashtags).toHaveLength(30);
-  });
-  it("Instagram 캡션+해시태그 2,200자 초과 → too_long", () => {
-    const r = parseGeneratedOutput("instagram", JSON.stringify({ body: "가".repeat(2190), hashtags: ["#abcdefghij"] }), { finishReason: "stop", sourceBody: "" });
-    expect(r).toEqual({ ok: false, reasons: ["too_long"] });
+  it("Instagram 해시태그 갈래 삭제(2026-12-06): 응답에 hashtags가 와도 무시하고 본문만, 결과에 hashtags 필드 없음", () => {
+    const r = parseGeneratedOutput("threads", JSON.stringify({ body: "x", hashtags: ["태그", "#a"] }), { finishReason: "stop", sourceBody: "" });
+    expect(r).toEqual({ ok: true, body: "x", warnings: [] });
+    const blog = parseGeneratedOutput("blog", JSON.stringify({ body: "본문", hashtags: Array.from({ length: 35 }, (_, i) => `#t${i}`) }), { finishReason: "stop", sourceBody: "" });
+    expect(blog).toEqual({ ok: true, body: "본문", warnings: [] });
   });
 });
 
 describe("지시문·경계(소스)", () => {
   it("채널마다 다른 규칙, 원문은 system이 아니라 user 메시지에만", () => {
     const src = { title: "제목 SECRET_MARK", body: "본문 SECRET_MARK" };
-    for (const ch of ["blog", "threads", "instagram"] as const) {
+    for (const ch of ["blog", "threads"] as const) {
       const m = buildMessages(ch, src);
       expect(m.map((x) => x.role)).toEqual(["system", "user"]);
       expect(m[0]!.content).not.toContain("SECRET_MARK");
       expect(m[1]!.content).toContain("SECRET_MARK");
     }
     expect(buildMessages("threads", src)[0]!.content).toContain("500자");
-    expect(buildMessages("instagram", src)[0]!.content).toContain("hashtags");
+    // Instagram 캡션·해시태그 규칙은 2026-12-06 삭제
+    for (const ch of ["blog", "threads"] as const) expect(buildMessages(ch, src)[0]!.content).not.toMatch(/Instagram|hashtags|#태그/);
+    expect(Object.keys(CHANNEL_LIMITS)).toEqual(["blog", "threads"]);
   });
   it("생성 모듈은 기본 fetch·process.env·저장/승인/작업 RPC·키트 경로를 쓰지 않는다", () => {
     const dir = "src/server/distribution/generation";

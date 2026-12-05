@@ -14,7 +14,7 @@
 import type { ActorResult } from "../actor-core";
 import { mapDistributionDbError, unavailableError, type MappedDbError } from "../errors";
 import { isUuid } from "../validation";
-import { isOpenChannel } from "@/lib/distribution/types";
+import { isChannel } from "@/lib/distribution/types";
 import type { RpcClient } from "../write-runner";
 import { APP_MEDIA_POLICY, MEDIA_BUCKET } from "./policy";
 import { processImageBytes, type ProcessFailure } from "./process";
@@ -221,7 +221,7 @@ export async function decideRights(
   if (!["approved", "rejected", "revoked"].includes(input.decision as string)) return { status: "invalid", field: "decision" };
   const approved = input.decision === "approved";
   const ch = input.allowedChannels;
-  if (approved && (!Array.isArray(ch) || ch.length < 1 || ch.some((c) => !isOpenChannel(c)))) return { status: "invalid", field: "allowedChannels" }; // Instagram 2026-12-06 삭제
+  if (approved && (!Array.isArray(ch) || ch.length < 1 || ch.some((c) => !isChannel(c)))) return { status: "invalid", field: "allowedChannels" };
   const vu = input.validUntil;
   if (vu !== undefined && vu !== null && (typeof vu !== "string" || Number.isNaN(Date.parse(vu)))) return { status: "invalid", field: "validUntil" };
   const b = await begin({ ...deps, storage: null }, false);
@@ -276,7 +276,7 @@ export async function issuePublishUrl(
 ): Promise<PublishUrlResult> {
   const p = input.pinned;
   if (!isUuid(p?.assetId) || !isUuid(p?.variantId) || typeof p.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(p.sha256)) return { status: "invalid", field: "pinned" };
-  if (!isOpenChannel(input.channel)) return { status: "invalid", field: "channel" };
+  if (!isChannel(input.channel)) return { status: "invalid", field: "channel" };
   const ttl = input.ttlSeconds ?? APP_MEDIA_POLICY.signedUrlTtlSeconds;
   if (!Number.isInteger(ttl) || ttl < 60 || ttl > APP_MEDIA_POLICY.signedUrlMaxTtlSeconds) return { status: "invalid", field: "ttlSeconds" };
   const b = await begin(deps, true);

@@ -1,16 +1,10 @@
 /**
  * 미디어 처리 정책 — AUTOPOST-M4-MEDIA-022.
- * 플랫폼 상한(공식 문서, INSTAGRAM-PORT-021에서 대조 — developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media):
- *   JPEG만(MPO/JPS 불가), 파일 ≤ 8MB, 비율 4:5(0.8) ~ 1.91:1, 폭 320 ~ 1440, sRGB.
- * 앱 상한(보수적, 플랫폼보다 좁게 둔 우리 정책):
+ * 앱 상한(보수적으로 정한 우리 정책. 처음 기준은 Instagram 게시 규격이었으나 그 채널은 2026-12-06 삭제 — 숫자는 그대로 둔다):
  *   입력 ≤ 20MB, 입력 픽셀 ≤ 4천만(압축 폭탄 방지), 입력 형식 JPEG·PNG·WEBP 정지 이미지만(애니메이션 거부),
  *   출력 JPEG 품질 88, 출력 ≤ 7MB(플랫폼 8MB보다 여유), 폭은 1440으로 축소·320 미만 거부, 비율은 자동 자르기 없이 범위 밖이면 거부.
  *   sharp 처리 시간 제한 10초. 게시용 서명 URL 기본 TTL 600초(최대 900초 — DB도 60~900만 허용).
  */
-export const PLATFORM_LIMITS = Object.freeze({
-  instagram: { format: "jpeg", maxBytes: 8 * 1024 * 1024, minAspect: 0.8, maxAspect: 1.91, minWidth: 320, maxWidth: 1440 },
-});
-
 export const APP_MEDIA_POLICY = Object.freeze({
   maxInputBytes: 20 * 1024 * 1024,
   maxInputPixels: 40_000_000,

@@ -208,7 +208,7 @@ export async function updatePostAction(
   }
 
   revalidatePath("/admin/automation/threads/posts");
-  revalidatePath(`/posts/${postId}`);
+  revalidatePath(`/admin/automation/threads/posts/${postId}`);
   redirect(`/admin/automation/threads/posts/${postId}`);
 }
 
@@ -261,7 +261,7 @@ export async function publishNowAction(formData: FormData) {
   }
 
   revalidatePath("/admin/automation/threads/posts");
-  revalidatePath(`/posts/${postId}`);
+  revalidatePath(`/admin/automation/threads/posts/${postId}`);
   redirect(`/admin/automation/threads/posts/${postId}`);
 }
 
@@ -299,6 +299,6 @@ export async function dispatchScheduledPostsAction() {
   await dispatchScheduledPostsForUser(supabase, user.id);
 
   revalidatePath("/admin/automation/threads/posts");
-  revalidatePath("/dashboard");
+  revalidatePath("/admin/automation/threads");
   redirect("/admin/automation/threads/posts");
 }

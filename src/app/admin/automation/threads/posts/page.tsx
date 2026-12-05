@@ -66,10 +66,10 @@ export default async function PostsPage({
         {FILTERS.map((filter) => (
           <Link
             key={filter.value}
-            href={filter.value === "all" ? "/admin/automation/threads/posts" : `/posts?status=${filter.value}`}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+            href={filter.value === "all" ? "/admin/automation/threads/posts" : `/admin/automation/threads/posts?status=${filter.value}`}
+            className={`rounded-full px-3 py-1.5 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xs font-medium ${
               (status ?? "all") === filter.value
-                ? "bg-neutral-900 text-white"
+                ? "bg-white text-neutral-900 ring-2 ring-white ring-offset-2 ring-offset-neutral-900"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
             }`}
           >

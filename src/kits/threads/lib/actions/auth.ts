@@ -10,7 +10,7 @@ export interface AuthActionState {
 
 /** "/"로 시작하는 내부 경로만 허용해서, 조작된 redirect 값으로 외부 사이트로 보내지는 것을 막는다. */
 function sanitizeRedirect(path: string | null): string {
-  if (!path || !path.startsWith("/") || path.startsWith("//")) return "/dashboard";
+  if (!path || !path.startsWith("/") || path.startsWith("//")) return "/admin/automation/threads";
   return path;
 }
 

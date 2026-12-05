@@ -17,8 +17,8 @@ describe("꺼진 단추 공통 규칙", () => {
   const d = src("src/styles/design.css");
   const g = src("src/app/globals.css");
   it("한 규칙으로 콘솔·배포 화면 모두", () => {
-    expect(d).toContain(":is(.dc-console, .ds-distribution) .ds-button.ds-button:disabled { opacity: 1; cursor: not-allowed; color: var(--ds-muted); background: #eef1f6; border: 2px dashed var(--ds-muted); box-shadow: none; }");
-    expect(d).toContain(":is(.dc-console, .ds-distribution) .ds-button.ds-button:disabled { color: GrayText; border-color: GrayText; }");
+    expect(d).toContain(":is(.dc-console, .ds-distribution, body:has(.ds-header--admin)) .ds-button.ds-button:disabled:not(:is(.kit-blog, .kit-instagram, .kit-threads) *) { opacity: 1; cursor: not-allowed; color: var(--ds-muted); background: #eef1f6; border: 2px dashed var(--ds-muted); box-shadow: none; }");
+    expect(d).toContain(":is(.dc-console, .ds-distribution, body:has(.ds-header--admin)) .ds-button.ds-button:disabled:not(:is(.kit-blog, .kit-instagram, .kit-threads) *) { color: GrayText; border-color: GrayText; }");
   });
   it("반투명 옛 규칙 없음", () => {
     expect(d).not.toContain(".ds-distribution .ds-button:disabled { opacity: .7");
