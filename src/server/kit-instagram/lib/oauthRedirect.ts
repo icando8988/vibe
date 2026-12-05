@@ -4,7 +4,17 @@ import { KIT_API_BASE, SITE_URL } from "./deployment";
 export const SITE_ORIGIN = SITE_URL;
 
 /** Meta 앱 설정 › 기본 설정 › 앱 도메인 — 아래 리디렉션 주소와 같은 사이트 주소의 호스트(화면 안내와 실제 OAuth가 같은 값을 쓰게, 2026-12-05). */
-export const META_APP_DOMAIN = SITE_ORIGIN ? new URL(SITE_ORIGIN).host : "";
+export const META_APP_DOMAIN = hostOfUrl(SITE_ORIGIN);
+
+/** 주소 글에서 호스트만 뽑는다. 비었거나 형식이 틀리면(예: https:// 빠짐) 빈 값 — 이 파일을 부르는 콜백·예약 게시가 불러오는 순간 멈추지 않게(2026-12-05). */
+export function hostOfUrl(value: string): string {
+  if (!value) return "";
+  try {
+    return new URL(value).host;
+  } catch {
+    return "";
+  }
+}
 
 export type CallbackMode = "old" | "new";
 
