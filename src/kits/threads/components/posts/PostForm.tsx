@@ -436,7 +436,7 @@ export function PostForm({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="block text-xs font-medium text-neutral-500">참고 웹페이지 링크 (선택)</label>
-            <span className="text-[11px] text-neutral-400">최대 3개</span>
+            <span className="text-[11px] text-neutral-600">최대 3개</span>
           </div>
           <div className="space-y-1.5">
             {referenceUrls.map((url, idx) => (

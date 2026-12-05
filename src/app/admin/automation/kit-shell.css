@@ -17,3 +17,19 @@ body:has(.kit-blog, .kit-instagram, .kit-threads) > .ds-footer {
   color: inherit;
   text-decoration: inherit;
 }
+
+/*
+ * 키트 단추는 원본처럼 투명 바탕·글자색·글꼴을 물려받고 브라우저 기본 테두리·안쪽 여백이 없다(2026-12-05 IT12master msg_ac26c071d9b8).
+ * 원본 키트의 Tailwind 기본 초기화(preflight) 중 단추 부분과 같은 값이다 — 사이트용 kit-tailwind.css는 초기화를 빼서
+ * 바탕 클래스 없는 단추가 브라우저 기본 회색 바탕·검정 글자로 남았다.
+ * 선택자 전체를 :where()로 감싸 특이도 (0,0,0): bg-*·text-*·border·rounded·p-* 같은 키트 클래스(0,1,0)가 있으면 클래스가 이긴다.
+ * (:is()는 안의 input[type=…] 특이도 (0,1,1)을 따라가 클래스를 이기므로 쓰지 않는다.) 키트 밖 사이트 단추는 대상 아님.
+ */
+:where(.kit-blog, .kit-instagram, .kit-threads) :where(button, input[type="button"], input[type="submit"], input[type="reset"]) {
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: 0 solid;
+  border-radius: 0;
+  padding: 0;
+}

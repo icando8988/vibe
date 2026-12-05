@@ -69,7 +69,7 @@ export default async function CandidatesPage() {
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold text-neutral-100">게시글 주제 수집 및 분류</h1>
-          <Link href="/admin/automation/threads/posts/new" className="text-sm font-medium text-neutral-600 hover:text-neutral-900 hover:underline">
+          <Link href="/admin/automation/threads/posts/new" className="text-sm font-medium text-neutral-400 hover:text-neutral-200 hover:underline">
             수집 없이 바로 글쓰기 →
           </Link>
         </div>
