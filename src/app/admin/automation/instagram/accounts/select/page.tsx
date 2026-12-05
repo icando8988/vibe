@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/kit-instagram/lib/auth";
 import { confirmInstagramAccountAction } from "@/server/kit-instagram/lib/actions/accounts";
-import { PENDING_INSTAGRAM_CONNECTION_COOKIE, type PendingInstagramConnection } from "@/server/kit-instagram/lib/instagram/pendingConnection";
+import { PENDING_INSTAGRAM_CONNECTION_COOKIE, openPendingConnection } from "@/server/kit-instagram/lib/instagram/pendingConnection";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -10,7 +10,7 @@ export const fetchCache = "force-no-store";
 // Facebook OAuth 콜백에서 넘어오는 페이지 선택 화면. Make의 "연결할 페이지/프로필 선택" 단계와
 // 동일한 역할 — 여러 Facebook 페이지를 관리하는 경우 어떤 인스타그램 계정으로 연결할지 직접 고른다.
 export default async function SelectInstagramAccountPage() {
-  await requireUser();
+  const user = await requireUser();
 
   const cookieStore = await cookies();
   const raw = cookieStore.get(PENDING_INSTAGRAM_CONNECTION_COOKIE)?.value;
@@ -19,10 +19,10 @@ export default async function SelectInstagramAccountPage() {
     redirect(`/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent("연결 세션이 만료되었습니다. 다시 시도해주세요.")}`);
   }
 
-  let pending: PendingInstagramConnection;
-  try {
-    pending = JSON.parse(raw);
-  } catch {
+  // 콜백은 쿠키를 봉투(sealPendingConnection, 회원 id에 묶임)로 넣는다. JSON.parse로 바로 읽으면 늘 실패해
+  // Facebook 방식 연결이 마지막 단계에서 막혔다(2026-12-05). 선택 확정(confirmInstagramAccountAction)과 같은 함수로 연다.
+  const pending = openPendingConnection(user.id, raw);
+  if (!pending) {
     redirect(`/admin/automation/instagram/settings?error=connect_failed&reason=${encodeURIComponent("연결 세션을 해석하지 못했습니다. 다시 시도해주세요.")}`);
   }
 
