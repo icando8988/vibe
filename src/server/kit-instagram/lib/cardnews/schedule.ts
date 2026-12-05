@@ -25,7 +25,8 @@ export const RETRY_DELAY_MS = 10 * 60 * 1000;
 
 /** 다시 시도할 만한 일시 오류인가 — 인스타 서버 지연·미디어 처리 지연·네트워크 끊김·5xx. 연결 만료·권한·형식 오류는 다시 해도 같으므로 제외 */
 export function isTransientPublishError(message: string): boolean {
-  if (/만료|권한|연결된 인스타그램 계정이 없|permission|expired|invalid|OAuth/i.test(message)) return false;
+  // 연결 끊김(InstagramConnectionLostError 문구 "연결이 끊겼습니다", 2026-12-05)도 다시 시도하지 않는다
+  if (/만료|권한|끊겼|연결된 인스타그램 계정이 없|permission|expired|invalid|OAuth/i.test(message)) return false;
   return /timeout|timed out|너무 오래|fetch failed|network|ECONNRESET|ETIMEDOUT|socket|\((5\d\d)\)|temporarily|unavailable|try again|잠시 후/i.test(message);
 }
 

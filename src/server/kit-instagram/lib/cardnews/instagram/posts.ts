@@ -3,7 +3,7 @@ import { createAdminClient } from "@/server/kit-instagram/lib/cardnews/supabase/
 import { checkProgramAccess } from "@/server/kit-instagram/lib/cardnews/programAccess";
 import { THIS_PROGRAM_SLUG } from "@/server/kit-instagram/lib/cardnews/access";
 import { getMemberInstagramAccount } from "./memberAccount";
-import { graphBaseFor, publishInstagramCarousel, publishInstagramPost } from "@/server/kit-instagram/lib/instagram/publish";
+import { InstagramConnectionLostError, graphBaseFor, publishInstagramCarousel, publishInstagramPost } from "@/server/kit-instagram/lib/instagram/publish";
 import { exemptInFilter, loadRetentionExemptIds } from "@/server/kit-instagram/lib/retentionExempt";
 import { findSameRecentPost, isTooLate, isTransientPublishError, RETRY_DELAY_MS, TOO_LATE_MESSAGE, type RecentMedia } from "@/server/kit-instagram/lib/cardnews/schedule";
 
@@ -43,6 +43,8 @@ export async function publishPaths(userId: string, paths: string[], caption: str
     const result = imageUrls.length === 1 ? await publishInstagramPost({ ...base, imageUrl: imageUrls[0]! }) : await publishInstagramCarousel({ ...base, imageUrls });
     return { ok: true, permalink: result.permalink, username: account.username };
   } catch (err) {
+    // 연결 끊김·권한 빠짐: 다시 연결 안내 + 연결 단추(needConnect) — 재시도 없음
+    if (err instanceof InstagramConnectionLostError) return { ok: false, error: err.message, needConnect: true };
     const msg = String((err as Error)?.message ?? "").split(account.accessToken).join("***").slice(0, 300);
     return { ok: false, error: `인스타그램 게시에 실패했습니다. ${msg}` };
   }
