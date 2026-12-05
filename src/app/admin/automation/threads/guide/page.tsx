@@ -221,7 +221,7 @@ export default function GuidePage() {
             </h4>
             <p className="text-xs text-neutral-400 leading-relaxed pl-4">
               캡션 작성에는 속도와 문해력이 우수한 GPT-4.1 또는 Claude 3.5 Sonnet을 추천하며,
-              이미지 생성에는 본인의 Google Gemini API 키를 연동하여 비용 부담 없이 고품질 나노바나나 이미지를 생성할 수 있습니다.
+              이미지 생성에는 공용 키 저장소에 연결한 Google Gemini API 키로 비용 부담 없이 고품질 나노바나나 이미지를 생성할 수 있습니다.
             </p>
           </div>
 
@@ -231,7 +231,7 @@ export default function GuidePage() {
               <span>예약된 게시글은 어떤 주기로 실행되나요?</span>
             </h4>
             <p className="text-xs text-neutral-400 leading-relaxed pl-4">
-              실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다. 기본인 「내 cron-job.org」(본인 무료 계정, API 키 한 줄 등록)는 1분마다 확인하고,
+              실행 방식은 설정 → ⏰ 예약 발행에서 고릅니다. 기본인 「내 cron-job.org」(관리자가 사이트 키 저장소에 연결한 무료 계정)는 1분마다 확인하고,
               「관리자 선택: Vercel 예약 호출」은 사이트에서 켜 두었을 때 키 없이 5분마다 확인해 예약 시각 후 5분 안에 발행합니다. cron-job.org 작업은 예약하면 자동으로 켜지고 남은 예약이 없으면 자동으로 멈추며,
               게시글 관리 화면에서 전체 일시정지·재개할 수 있습니다. 예약 시각이 24시간 넘게 지난 글은 자동으로 올리지 않습니다.
             </p>
