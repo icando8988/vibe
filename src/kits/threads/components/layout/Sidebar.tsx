@@ -7,7 +7,8 @@ import { signOutAction } from "@/kits/threads/lib/actions/auth";
 import { APP_VERSION } from "@/kits/threads/lib/version";
 import { IS_STANDALONE } from "@/kits/threads/lib/deployment";
 
-const OVERVIEW_ITEM = { href: "/admin/automation/threads", icon: "🔍", label: "글감 모으기" };
+// 원본 "/dashboard" 자리. 사이트에서는 키트 첫 주소가 대시보드라, 아래 강조는 앞부분 일치 대신 주소가 같을 때만 켠다(모든 하위 화면이 이 주소로 시작하므로).
+const OVERVIEW_ITEM = { href: "/admin/automation/threads", icon: "🏠", label: "대시보드" };
 
 const FLOW_STEPS = [
   {
@@ -27,7 +28,6 @@ const FLOW_STEPS = [
 ];
 
 const UTILITY_ITEMS = [
-  { href: "/admin/automation/threads/overview", icon: "🏠", label: "대시보드" },
   { href: "/admin/automation/threads/guide", icon: "📖", label: "연동 & 사용 매뉴얼" },
   { href: "/admin/automation/threads/settings", icon: "🔑", label: "API키등록·플랫폼연동" },
 ];
@@ -111,7 +111,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                 href={OVERVIEW_ITEM.href}
                 onClick={closeMobile}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  pathname?.startsWith(OVERVIEW_ITEM.href)
+                  pathname === OVERVIEW_ITEM.href
                     ? "bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30"
                     : "text-neutral-300 hover:bg-neutral-800/80 hover:text-white"
                 }`}
@@ -233,7 +233,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
             <Link
               href={OVERVIEW_ITEM.href}
               className={`mb-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                pathname?.startsWith(OVERVIEW_ITEM.href)
+                pathname === OVERVIEW_ITEM.href
                   ? "bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shadow-xs"
                   : "text-neutral-300 hover:bg-neutral-800/80 hover:text-white"
               }`}

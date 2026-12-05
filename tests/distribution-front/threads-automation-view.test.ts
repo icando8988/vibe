@@ -108,14 +108,3 @@ describe("화면", () => {
     expect(render(ok([]), true, collectNotice("collect_done", "2"))).toMatch(/role="status"[^]*새 글감 2건/);
   });
 });
-
-describe("page 연결(Backend T1 서버 cb68aa34)", () => {
-  it("상태 함수·서버 동작·결과 안내(count·dup)를 화면 부품에 넘긴다", async () => {
-    const { readFileSync } = await import("node:fs");
-    const page = readFileSync("src/app/admin/automation/threads/page.tsx", "utf8");
-    expect(page).toContain("getThreadsAutomationStatus()");
-    expect(page).toContain("collectNotice(params.notice, params.count, params.dup)");
-    expect(page).toContain("collectAction={collectTopicsAction}");
-    expect(page).not.toContain("AutomationPreparing");
-  });
-});
