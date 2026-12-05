@@ -375,7 +375,7 @@ export default function GuidePage() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/admin/automation/instagram/candidates"
-            className="rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-90 transition-opacity"
+            className="rounded-xl bg-gradient-to-r from-pink-700 via-rose-700 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-90 transition-opacity"
           >
             📸 주제 수집하러 가기
           </Link>

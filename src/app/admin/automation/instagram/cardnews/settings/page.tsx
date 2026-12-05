@@ -95,7 +95,7 @@ function KeyCard({ provider, title, description, placeholder, required, guideId,
           <button
             type="submit"
             disabled={submitting || !value.trim()}
-            className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:opacity-90 disabled:opacity-50"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-rose-700 via-pink-700 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:opacity-90 disabled:opacity-50"
           >
             {submitting ? "저장 중..." : "저장"}
           </button>

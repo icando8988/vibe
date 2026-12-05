@@ -32,13 +32,14 @@
 }
 
 /* 91. 인스타 네온 선셋 3D 엠보싱 버튼 표준 규격 (DESIGN.md 규격) */
+/* 흰 글자 대비 4.5 이상(2026-12-05 IT12master msg_0a18accc5183): 원본 #e1306c→#fd1d1d(4.34·3.91)를 같은 분홍·빨강 계열 #c2185b→#c81e1e(5.9·5.7)로, 올렸을 때도 밝아지지 않고 #b0164f→#b91c1c(6.8·6.5). */
 .kit-instagram .btn-3d,
 .kit-instagram .btn-3d-insta-sunset {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, #e1306c 0%, #fd1d1d 100%);
+  background: linear-gradient(135deg, #c2185b 0%, #c81e1e 100%);
   color: #ffffff !important;
   font-weight: 800;
   border-radius: 0.75rem;
@@ -49,7 +50,7 @@
 }
 .kit-instagram .btn-3d:hover:not(:disabled),
 .kit-instagram .btn-3d-insta-sunset:hover:not(:disabled) {
-  background: linear-gradient(135deg, #d82b67 0%, #ea1414 100%);
+  background: linear-gradient(135deg, #b0164f 0%, #b91c1c 100%);
   border-bottom-color: #8b0a3a;
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(225, 48, 108, 0.5);

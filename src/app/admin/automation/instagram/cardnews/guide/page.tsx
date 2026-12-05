@@ -32,7 +32,7 @@ export default function GuidePage() {
         <div className="absolute -right-10 -bottom-10 w-60 h-60 bg-gradient-to-tr from-pink-500/10 via-purple-500/10 to-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-pink-500 via-purple-500 to-amber-500 text-white shadow-lg shadow-pink-500/30">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-pink-700 via-purple-600 to-amber-700 text-white shadow-lg shadow-pink-500/30">
             <Layers className="w-8 h-8 animate-pulse" />
           </div>
           <div className="space-y-1.5 flex-1">
@@ -352,7 +352,7 @@ export default function GuidePage() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/admin/automation/instagram/cardnews/plan"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-amber-500 text-white font-bold text-sm shadow-lg shadow-pink-500/25 hover:opacity-95 transition-opacity"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-700 via-purple-600 to-amber-700 text-white font-bold text-sm shadow-lg shadow-pink-500/25 hover:opacity-95 transition-opacity"
           >
             <Sparkles size={16} />
             <span>새 카드뉴스 만들기</span>
