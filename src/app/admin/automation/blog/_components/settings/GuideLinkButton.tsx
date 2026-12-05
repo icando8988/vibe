@@ -1,6 +1,6 @@
 "use client";
 
-import { MAIN_SITE_URL } from "@/app/admin/automation/blog/_lib/deployment";
+import { GUIDE_SITE_URL } from "@/app/admin/automation/blog/_lib/deployment";
 
 /**
  * 루트 AIMaster의 공개 매뉴얼 게시판(app/(main)/guides/[id])을 팝업창으로 띄운다
@@ -10,10 +10,10 @@ import { MAIN_SITE_URL } from "@/app/admin/automation/blog/_lib/deployment";
  */
 export function GuideLinkButton({ guideId, label }: { guideId: string; label: string }) {
   // 독립 운영(수강생 설치 키트)에는 메인 사이트 매뉴얼이 없다 — 키 발급 방법은 KIT/PLATFORMS.md로 안내한다.
-  if (!MAIN_SITE_URL) return null;
+  if (!GUIDE_SITE_URL) return null;
   const openGuide = () => {
     window.open(
-      `${MAIN_SITE_URL}/guides/${guideId}`,
+      `${GUIDE_SITE_URL}/guides/${guideId}`,
       "platform-guide-popup",
       "width=720,height=860,scrollbars=yes,resizable=yes",
     );

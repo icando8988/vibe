@@ -37,7 +37,7 @@ const FLOW_STEPS = [
 ];
 
 const UTILITY_ITEMS = [
-  { href: `${BASE_PATH}/settings`, icon: "🔑", label: "API키·확장 설정" },
+  { href: `${BASE_PATH}/settings`, icon: "🔑", label: "API키등록·플랫폼연동" },
   { href: `${BASE_PATH}/guide`, icon: "📖", label: "연동 & 사용 매뉴얼" },
 ];
 
