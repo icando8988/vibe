@@ -169,6 +169,7 @@ describe("5. 소스 지킴", () => {
   it("평문 키 표(user_api_keys)·AIMaster 표(programs·notices·usage_logs)를 읽지 않는다", () => {
     for (const f of files) expect(code(f), rel(f)).not.toMatch(/\.from\("(user_api_keys|programs|notices|usage_logs|subscriptions|user_program_access)"\)/);
   });
+  // 소스 전체를 훑는 시험이라 시험 여러 개를 함께 돌리는 부하에서 기본 5초를 넘겨 가끔 실패(단독 약 1초). 검사 내용은 그대로, 이 시험만 제한 시간 20초(2026-12-05, 지휘자 배정 msg_3886e9330f15).
   it("토큰·비밀번호 표는 저장 함수에서만 다룬다", () => {
     const allowed: Record<string, string> = {
       insta_accounts: "src/server/kit-instagram/lib/instagram/accountStore.ts",
@@ -178,7 +179,7 @@ describe("5. 소스 지킴", () => {
     for (const f of files.filter((p) => code(p).includes('.from("insta_member_platform_accounts")'))) {
       expect(["src/server/kit-instagram/lib/memberIntegrations.ts", "src/server/kit-instagram/lib/instagram/memberAccount.ts"]).toContain(rel(f));
     }
-  });
+  }, 20_000);
   it("저장 함수는 봉투를 씌워 저장한다", () => {
     const store = readFileSync(join(root, "src/server/kit-instagram/lib/instagram/accountStore.ts"), "utf8");
     expect(store).toContain("access_token: sealed");
