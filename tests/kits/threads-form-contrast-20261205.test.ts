@@ -39,9 +39,9 @@ describe("새 글·수정 폼(PostForm) 칸 이름·게시 방식", () => {
       expect(line).not.toContain("text-neutral-700");
     }
   });
-  it("고르지 않은 게시 방식 단추 글은 neutral-300, 고른 단추·테두리는 그대로", () => {
+  it("고르지 않은 게시 방식 단추 글은 neutral-300, 고른 단추는 흰 바탕(12-06 고른 상태 수정)", () => {
     expect(f).toContain(': "border-neutral-300 text-neutral-300"');
-    expect(f).toContain('? "border-neutral-900 bg-neutral-900 text-white"');
+    expect(f).toContain('? "border-white bg-white text-neutral-900"');
   });
   it("어두운 바탕 위 경고 2곳(계정 없음·업로드 오류)은 red-400, 흰 카드 안 오류 글은 그대로", () => {
     expect(f).toContain('<p className="mt-2 text-xs text-red-400">');

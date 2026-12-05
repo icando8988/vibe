@@ -112,7 +112,7 @@ export type RevisionDto = {
 
 export type DraftDto = {
   id: string;
-  channel: "blog" | "threads" | "instagram";
+  channel: "blog" | "threads";
   archived: boolean;
   currentRevisionNo: number;
   revision: RevisionDto | null;
@@ -128,7 +128,7 @@ export type ContentDetailDto = {
   current: ContentVersionDto | null;
   versions: ContentVersionDto[];
   contentApproval: ApprovalState;
-  drafts: Partial<Record<"blog" | "threads" | "instagram", DraftDto>>;
+  drafts: Partial<Record<"blog" | "threads", DraftDto>>; // 옛 instagram 초안 행은 읽을 때 건너뜀(2026-12-06)
 };
 
 const isStr = (v: unknown): v is string => typeof v === "string";

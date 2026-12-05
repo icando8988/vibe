@@ -71,7 +71,7 @@ export default function GuidePage() {
             </div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
+              className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
             >
               <span>← 메인 콘솔로 복귀</span>
             </Link>
@@ -93,7 +93,7 @@ export default function GuidePage() {
             </Link>
             <Link
               href="/admin/automation/blog/candidates"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 px-5 py-2.5 text-xs sm:text-sm font-bold text-slate-700 transition-all"
+              className="max-sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 px-5 py-2.5 text-xs sm:text-sm font-bold text-slate-700 transition-all"
             >
               <span>🔍 글감·토픽 수집하기</span>
             </Link>
@@ -212,7 +212,7 @@ export default function GuidePage() {
           {/* STEP 4 */}
           <div className="guide-card p-5 border-t-4 border-t-emerald-500">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+              <span className="text-[11px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                 STEP 04
               </span>
               <span className="text-xl">🚀</span>
@@ -223,7 +223,7 @@ export default function GuidePage() {
                 ? "크롬 확장 프로그램을 통해 네이버 블로그 스마트에디터 ONE 또는 티스토리 에디터로 이미지와 서식을 1초 만에 원클릭 자동 입력합니다."
                 : "만든 글은 게시글 관리(보관함)에서 고치고 정리합니다. 「본문 복사하기」를 누른 뒤 내 블로그 글쓰기 화면에 Ctrl+V로 붙여 넣으면 이미지까지 함께 들어갑니다."}
             </p>
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
               <span>권장 메뉴:</span>
               <Link href={EXTENSION_ENABLED ? "/admin/automation/blog/settings" : "/admin/automation/blog"} className="underline hover:text-emerald-800 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 {EXTENSION_ENABLED ? "확장 프로그램 연동" : "게시글 관리"}
@@ -278,7 +278,7 @@ export default function GuidePage() {
                 <td data-label="필요 API 키" className="p-4 font-semibold text-slate-500">Anthropic API 키</td>
               </tr>
               <tr className="hover:bg-slate-50/50">
-                <td data-label="구분" className="p-4 font-bold text-emerald-600 bg-emerald-50/30">이미지 엔진</td>
+                <td data-label="구분" className="p-4 font-bold text-emerald-700 bg-emerald-50/30">이미지 엔진</td>
                 <td data-label="엔진 명칭" className="p-4 font-black text-slate-900">NanoBanana 2K / 4K / Pro</td>
                 <td data-label="핵심 강점 및 스타일" className="p-4">본문 맥락 맞춤 고해상도 생성, 불필요한 가짜 텍스트 배제, 실사/일러스트</td>
                 <td data-label="추천 블로그 분야" className="p-4">모든 블로그 섹션별 맞춤 삽화</td>
@@ -320,13 +320,13 @@ export default function GuidePage() {
             </p>
           </div>
           <div className="p-4 rounded-xl bg-white border border-slate-200">
-            <div className="text-base font-black text-emerald-600 mb-1">04. 첫 3문장의 강력한 훅(Hook)</div>
+            <div className="text-base font-black text-emerald-700 mb-1">04. 첫 3문장의 강력한 훅(Hook)</div>
             <p className="text-xs text-slate-600 leading-relaxed">
               독자의 문제 상황에 깊이 공감하고, 이 글을 끝까지 읽었을 때 얻을 수 있는 명확한 이점을 서두에 제시합니다.
             </p>
           </div>
           <div className="p-4 rounded-xl bg-white border border-slate-200">
-            <div className="text-base font-black text-amber-600 mb-1">05. 불릿 포인트 & 요약 박스</div>
+            <div className="text-base font-black text-amber-700 mb-1">05. 불릿 포인트 & 요약 박스</div>
             <p className="text-xs text-slate-600 leading-relaxed">
               모바일 스크롤 환경에 맞춰 핵심 결론을 체크리스트나 인용구 상자로 정리해 가독성을 극대화합니다.
             </p>
@@ -356,7 +356,7 @@ export default function GuidePage() {
           </div>
           <Link
             href="/admin/automation/blog/settings"
-            className="shrink-0 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold text-xs text-white transition-all shadow-md cursor-pointer"
+            className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] shrink-0 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold text-xs text-white transition-all shadow-md cursor-pointer"
           >
             내 API 키 설정 관리 →
           </Link>
@@ -395,7 +395,7 @@ export default function GuidePage() {
                       {faq.q}
                     </span>
                   </div>
-                  <span className="text-slate-400 font-bold text-base shrink-0">
+                  <span className="text-slate-500 font-bold text-base shrink-0">
                     {isOpen ? "−" : "+"}
                   </span>
                 </button>

@@ -119,7 +119,7 @@ export function ExtensionSettings() {
             href={EXTENSION_ARCHIVE}
             download
             onClick={markDownloadStarted}
-            className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-indigo-700"
+            className="max-sm:min-h-[44px] max-sm:items-center inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white no-underline hover:bg-indigo-700"
           >
             {isUpdate ? `최신 버전(${EXTENSION_VERSION}) 다시 다운로드` : downloaded || isInstalled ? 'ZIP 다시 다운로드' : `확장 프로그램 다운로드 (${EXTENSION_VERSION})`}
           </a>
@@ -166,13 +166,13 @@ export function ExtensionSettings() {
             value={label}
             onChange={(event) => setLabel(event.target.value)}
             placeholder="토큰 이름 (선택, 예: 사무실 PC)"
-            className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+            className="max-sm:min-h-[44px] flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
           />
           <button
             type="button"
             onClick={issue}
             disabled={busy}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+            className="max-sm:min-h-[44px] rounded-lg bg-zinc-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
           >
             {busy ? '발급 중...' : '새 토큰 발급'}
           </button>

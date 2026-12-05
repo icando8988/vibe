@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusNotice } from "../status-notice";
-import { CAPABILITY_FEATURES, CAPABILITY_LABEL, CHANNELS, CHANNEL_INFO, currentCapabilities, modeAvailability, type ConsoleChannel } from "./readiness";
+import { CHANNELS, CHANNEL_INFO, type ConsoleChannel } from "./readiness";
 import type { JobStatus } from "@/lib/distribution/types";
 
 /**
@@ -87,63 +87,6 @@ export function ChannelCards({ hrefFor }: { hrefFor?: (channel: ConsoleChannel) 
         );
       })}
     </ul>
-  );
-}
-
-/** 채널별 모드 허용·실행 가능 상태 표. */
-export function ModeTable({ channel }: { channel: ConsoleChannel }) {
-  const rows = modeAvailability(channel);
-  return (
-    <div className="dc-table-wrap">
-      <table className="dc-table">
-        <caption>{CHANNEL_INFO[channel].label} 실행 방식</caption>
-        <thead>
-          <tr>
-            <th scope="col">방식</th>
-            <th scope="col">이 채널 제공</th>
-            <th scope="col">현재 상태</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.mode}>
-              <th scope="row">{r.label}</th>
-              <td>{r.allowed ? "제공" : "제공 안 함"}</td>
-              <td>{r.state}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** 채널별 기능 준비도 표(현재 전부 미검증). */
-export function CapabilityTable({ channel }: { channel: ConsoleChannel }) {
-  const caps = currentCapabilities(channel);
-  return (
-    <div className="dc-table-wrap">
-      <table className="dc-table">
-        <caption>{CHANNEL_INFO[channel].label} 기능 준비도</caption>
-        <thead>
-          <tr>
-            <th scope="col">기능</th>
-            <th scope="col">상태</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CAPABILITY_FEATURES.map(([key, label]) => (
-            <tr key={key}>
-              <th scope="row">{label}</th>
-              <td>{CAPABILITY_LABEL[caps[key]]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="ds-muted">
-        이 표는 기능 검증 상태만 보여 줍니다. 계정 연결 여부는 이 표로 판단하지 않고 각 채널의 연결 화면에서 확인합니다. 문서 검토나 모의 실행만으로 &lsquo;지원 확인&rsquo;으로 바꾸지 않습니다.
-      </p>
-    </div>
   );
 }
 

@@ -71,7 +71,7 @@ describe("작업 생성", () => {
   it("다른 채널·dry-run은 별도 키", () => {
     const first = newJob();
     // REGRESSION-004: blog는 live 불가(M2 CHANNEL_MODES). Instagram 채널은 2026-12-06 삭제 → 새 작업 거부, "다른 채널은 별도 키"는 blog dry-run으로.
-    expect(code(createJob({ id: "j2", content, draft: draft({ channel: "instagram" }), mode: "live", scheduledAt: null, now: NOW, existing: [first] }))).toBe("INVALID_INPUT");
+    expect(code(createJob({ id: "j2", content, draft: draft({ channel: "instagram" as never }), mode: "live", scheduledAt: null, now: NOW, existing: [first] }))).toBe("INVALID_INPUT");
     expect(code(createJob({ id: "j2b", content, draft: draft({ channel: "blog" }), mode: "dry_run", scheduledAt: null, now: NOW, existing: [first] }))).toBe("OK");
     expect(code(createJob({ id: "j3", content, draft: draft(), mode: "dry_run", scheduledAt: null, now: NOW, existing: [first] }))).toBe("OK");
   });
@@ -180,7 +180,7 @@ describe("부분 성공 요약", () => {
   const j = (channel: PublishJob["channel"], status: PublishJob["status"], mode: PublishJob["mode"] = "live"): PublishJob => ({ ...base, channel, status, mode });
 
   it("일부만 게시 → partial, unknown 하나라도 있으면 needs_reconcile", () => {
-    expect(summarizeBatch([j("blog", "published"), j("threads", "failed"), j("instagram", "published")]).overall).toBe("partial");
+    expect(summarizeBatch([j("blog", "published"), j("threads", "failed")]).overall).toBe("partial");
     expect(summarizeBatch([j("blog", "published"), j("threads", "unknown")]).overall).toBe("needs_reconcile");
     expect(summarizeBatch([j("blog", "published"), j("threads", "published")]).overall).toBe("all_published");
     expect(summarizeBatch([j("blog", "failed")]).overall).toBe("none_published");

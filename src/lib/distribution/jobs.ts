@@ -11,7 +11,7 @@ import { checkDuplicate, makeIdempotencyKey, type IdempotencyIdFormat } from "./
 import { dFail, dOk, type DResult } from "./result";
 import { MANUAL_METHOD_NOTE_MAX, isDbShapedEvidenceUrl, isValidExternalId, manualEvidenceHostAllowed } from "./evidence-rules";
 import { CONFIRMED_ABSENT_CODE, classifyFailure, effectiveRetryPolicy } from "./retry-policy";
-import { CHANNEL_MODES } from "./types";
+import { CHANNEL_MODES, isChannel } from "./types";
 import type { ChannelDraft, ContentItem, JobStatus, PublishJob, PublishMode, PublishResult } from "./types";
 
 export { CONFIRMED_ABSENT_CODE, classifyFailure, effectiveRetryPolicy, type ClassifiedFailure } from "./retry-policy";
@@ -122,6 +122,7 @@ export function createJob(input: CreateJobInput): DResult<PublishJob> {
   if (draft.text.trim().length === 0 && draft.mediaRefs.length === 0) {
     return dFail("INVALID_INPUT", "본문이나 미디어가 있어야 합니다.");
   }
+  if (!isChannel(draft.channel)) return dFail("INVALID_INPUT", "지원하지 않는 채널입니다."); // Instagram 2026-12-06 삭제
   const allowedModes: readonly string[] = CHANNEL_MODES[draft.channel] ?? [];
   if (!allowedModes.includes(mode)) {
     return dFail("MODE_MISMATCH", `${draft.channel} 채널은 ${mode} 모드를 쓸 수 없습니다(허용: ${allowedModes.join(", ")}).`);

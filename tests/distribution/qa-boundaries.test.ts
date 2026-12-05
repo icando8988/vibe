@@ -76,7 +76,7 @@ describe("D3 같은 콘텐츠·채널의 다른 버전 동시 게시 방지", ()
   it("v1을 취소하면 v2 생성 가능, 다른 채널·dry-run은 영향 없음", () => {
     const v1 = job();
     expect(code(createJob({ id: "j2", content: content(2), draft: draft(2), mode: "live", scheduledAt: null, now: NOW, existing: [must(cancelJob(v1))] }))).toBe("OK");
-    expect(code(createJob({ id: "j3", content: content(2), draft: draft(2, "instagram"), mode: "live", scheduledAt: null, now: NOW, existing: [v1] }))).toBe("INVALID_INPUT"); // Instagram 2026-12-06 삭제
+    expect(code(createJob({ id: "j3", content: content(2), draft: draft(2, "instagram" as never), mode: "live", scheduledAt: null, now: NOW, existing: [v1] }))).toBe("INVALID_INPUT"); // Instagram 2026-12-06 삭제
     expect(code(createJob({ id: "j3b", content: content(2), draft: draft(2, "blog"), mode: "dry_run", scheduledAt: null, now: NOW, existing: [v1] }))).toBe("OK");
     expect(code(createJob({ id: "j4", content: content(2), draft: draft(2), mode: "dry_run", scheduledAt: null, now: NOW, existing: [v1] }))).toBe("OK");
   });

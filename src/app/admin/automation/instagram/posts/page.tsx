@@ -77,7 +77,7 @@ export default async function PostsPage({
           <Link
             key={filter.value}
             href={filter.value === "all" ? "/admin/automation/instagram/posts" : `/admin/automation/instagram/posts?status=${filter.value}`}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+            className={`rounded-full px-3.5 py-1.5 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xs font-bold transition-all ${
               (status ?? "all") === filter.value
                 ? "border border-pink-500/50 bg-gradient-to-r from-pink-500/20 via-rose-500/20 to-purple-600/20 text-pink-300 shadow-sm"
                 : "border border-slate-800 bg-[#131822] text-slate-400 hover:text-slate-200 hover:border-slate-700"
@@ -92,7 +92,7 @@ export default async function PostsPage({
         {!posts || posts.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">
             <p className="text-sm text-slate-400 font-medium">등록된 게시글이 없습니다.</p>
-            <p className="mt-1.5 text-slate-500">새 게시글을 작성하고 인스타그램에 자동 발행해 보세요!</p>
+            <p className="mt-1.5 text-slate-400">새 게시글을 작성하고 인스타그램에 자동 발행해 보세요!</p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-800/80">

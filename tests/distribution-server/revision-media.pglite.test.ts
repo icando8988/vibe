@@ -59,7 +59,7 @@ async function setup() {
     if (x.status !== "ok" || !x.data?.drafts.threads?.revision) throw new Error("no revision");
     return x.data.drafts.threads.revision;
   };
-  return { rev, detail, current, contentId: c.data.contentId };
+  return { rev, detail, current, contentId: c.data.contentId, draftId: dr.data.draftId };
 }
 const tokenOf = (o: Awaited<ReturnType<typeof appendDraftRevision>>) => (o.status === "db_error" ? o.error.token : o.status);
 
@@ -189,5 +189,22 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 리비전 첨부 조회·보존·소�
     expect((await s.rev(U.admin, 0, [ref(y)])).status).toBe("ok");
     const arch = await archiveAsset(deps(), { assetId: y.id, expectedVersion: y.rowVersion });
     expect(arch.status === "db_error" && arch.error.token).toBe("ASSET_REFERENCED");
+  });
+  it("옛 instagram 초안 행(DB 제약엔 남음, 2026-12-06 채널 삭제)은 상세 읽기에서 건너뛰고 나머지는 그대로", async () => {
+    const s = await setup();
+    expect((await s.rev(U.admin, 0, undefined)).status).toBe("ok");
+    // 운영에 남아 있을 수 있는 옛 행을 DB에 직접 넣는다(새로 만드는 경로는 서버가 막음)
+    await db.query("insert into public.distribution_channel_drafts (content_id, channel) values ($1, 'instagram')", [s.contentId]);
+    const n = await db.query("select count(*)::int as n from public.distribution_channel_drafts where content_id = $1", [s.contentId]);
+    expect(n.rows[0]?.n).toBe(2);
+    const d = await s.detail();
+    expect(d.status).toBe("ok");
+    if (d.status !== "ok" || !d.data) throw new Error("detail");
+    expect(Object.keys(d.data.drafts)).toEqual(["threads"]);
+    expect(d.data.drafts.threads?.id).toBe(s.draftId);
+    expect(d.data.drafts.threads?.revision).not.toBeNull();
+    // 새 instagram 초안은 서버 입력 단계에서 거부(RPC 0)
+    const again = await createChannelDraft(deps(), form({ contentId: s.contentId, channel: "instagram" }));
+    expect(again.status).toBe("invalid");
   });
 });

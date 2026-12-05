@@ -6,11 +6,10 @@ import { CHANNEL_LIMITS } from "./prompts";
 import type { GenerationChannel, GenerationWarning, OutputInvalidReason } from "./types";
 
 const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const HASHTAG_RE = /^#[^\s#]{1,100}$/u;
 const URL_RE = /https?:\/\/\S+/i;
 
 export type ParsedOutput =
-  | { ok: true; body: string; hashtags: string[]; warnings: GenerationWarning[] }
+  | { ok: true; body: string; warnings: GenerationWarning[] }
   | { ok: false; reasons: OutputInvalidReason[] };
 
 export function parseGeneratedOutput(
@@ -32,21 +31,10 @@ export function parseGeneratedOutput(
   const warnings: GenerationWarning[] = [];
   if (caption.length === 0) reasons.push("empty");
   if (CONTROL_RE.test(caption)) reasons.push("control_chars");
-
-  let hashtags: string[] = [];
-  if (channel === "instagram") {
-    const list = o.hashtags === undefined ? [] : o.hashtags;
-    if (!Array.isArray(list) || !list.every((t) => typeof t === "string" && HASHTAG_RE.test(t.trim()))) {
-      reasons.push("bad_hashtags");
-    } else {
-      const uniq = [...new Set(list.map((t) => (t as string).trim()))];
-      if (uniq.length > CHANNEL_LIMITS.instagram.hashtags) warnings.push("hashtags_trimmed");
-      hashtags = uniq.slice(0, CHANNEL_LIMITS.instagram.hashtags);
-    }
-  }
-  const body = hashtags.length ? `${caption}\n\n${hashtags.join(" ")}` : caption;
+  // Instagram 캡션·해시태그 갈래는 2026-12-06 삭제(배포 채널 blog·threads만) — 응답의 hashtags 필드는 무시한다
+  const body = caption;
   if ([...body].length > CHANNEL_LIMITS[channel].maxChars) reasons.push("too_long");
   if (reasons.length) return { ok: false, reasons };
   if (URL_RE.test(ctx.sourceBody) && !URL_RE.test(body)) warnings.push("link_removed");
-  return { ok: true, body, hashtags, warnings };
+  return { ok: true, body, warnings };
 }

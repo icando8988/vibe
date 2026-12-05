@@ -26,7 +26,7 @@ export default async function ContentsPage({ searchParams }: { searchParams: Pro
       section="contents"
       eyebrow="작업 공간"
       title="콘텐츠 보관함"
-      description="모든 배포는 원문 하나에서 시작합니다. 원문을 고르면 세 채널 초안과 검토 상태를 함께 봅니다."
+      description="모든 배포는 원문 하나에서 시작합니다. 원문을 고르면 채널별 초안과 검토 상태를 함께 봅니다."
       crumbs={[{ label: "콘텐츠 보관함" }]}
       actions={
         <Link className="ds-button ds-button--primary" href="/admin/distribution/contents/new">

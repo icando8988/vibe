@@ -63,7 +63,6 @@ describe("상단 메뉴 첫 화면에만 띠", () => {
     expect(dashboard).toContain('title="대시보드"');
   });
   it("사진 띠를 사용하는 첫 화면은 지정된 사진을 넘긴다", () => {
-    expect(src("src/app/admin/automation/threads/threads-automation-view.tsx")).toContain('band={{ kicker: "쓰레드 자동화", photo: "prep", position: "50% 60%"');
     expect(src("src/app/admin/automation/preparing.tsx")).toContain('band={{ kicker: title, photo: "band", position: "50% 40%"');
     expect(src("src/app/admin/dev-docs/page.tsx")).toContain('band={{ kicker: "개발 문서", photo: "hero"');
     expect(src("src/app/admin/profile/page.tsx")).toContain('band={{ kicker: "내 정보", photo: "prep", position: "50% 60%" }}');
@@ -76,7 +75,6 @@ describe("상단 메뉴 첫 화면에만 띠", () => {
       .sort();
     expect(files).toEqual([
       "src/app/admin/automation/preparing.tsx",
-      "src/app/admin/automation/threads/threads-automation-view.tsx",
       "src/app/admin/dev-docs/page.tsx",
       "src/app/admin/distribution/page.tsx",
       "src/app/admin/profile/page.tsx",

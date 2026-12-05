@@ -23,6 +23,7 @@ import {
 } from "./crypto";
 import {
   CONNECTION_CHANNELS,
+  RETIRED_CONNECTION_CHANNELS,
   CONNECTION_STATUSES,
   FORBIDDEN_RESPONSE_KEYS,
   REAUTH_REASONS,
@@ -298,6 +299,8 @@ export async function listConnections(deps: Pick<ConnectionDeps, "resolveActor" 
   if (!Array.isArray(res.data)) return { status: "bad_response" };
   const out: ConnectionDto[] = [];
   for (const row of res.data) {
+    // 옛 instagram 연결 행(2026-12-06 삭제)은 건너뛴다 — 하나 때문에 Threads 연결 목록 전체가 응답 이상이 되지 않게
+    if (row && typeof row === "object" && (RETIRED_CONNECTION_CHANNELS as readonly unknown[]).includes((row as Record<string, unknown>).channel)) continue;
     const dto = toConnectionDto(row, now);
     if (!dto) return { status: "bad_response" };
     out.push(dto);

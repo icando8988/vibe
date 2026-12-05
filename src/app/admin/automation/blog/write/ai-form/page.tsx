@@ -635,7 +635,7 @@ function AiFormPageInner() {
             )}
             <Link
               href={basePath ? `${basePath}/settings` : '/admin/automation/blog/settings'}
-              className="text-xs font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 transition-colors"
+              className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xs font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 transition-colors"
             >
               API키·플랫폼설정
             </Link>
@@ -774,7 +774,7 @@ function AiFormPageInner() {
                     key={cat.id}
                     type="button"
                     onClick={() => handleToggleCategory(cat.slug)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 max-sm:min-h-[44px] rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -791,7 +791,7 @@ function AiFormPageInner() {
           <div className="space-y-2.5">
             <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
               <span>블로그 핵심 주제 / 글감 *</span>
-              <span className="text-[11px] font-normal text-slate-400">네이버/구글 검색 최적화 반영</span>
+              <span className="text-[11px] font-normal text-slate-500">네이버/구글 검색 최적화 반영</span>
             </label>
             <input
               type="text"
@@ -802,7 +802,7 @@ function AiFormPageInner() {
             />
             {/* 추천 주제 칩 */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-bold text-slate-400">💡 추천 주제:</span>
+              <span className="text-[11px] font-bold text-slate-500">💡 추천 주제:</span>
               {SUGGESTED_TOPICS.map((sTopic, idx) => (
                 <button
                   key={idx}
@@ -823,7 +823,7 @@ function AiFormPageInner() {
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                className="w-full p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
               >
                 {TONE_OPTIONS.map((t) => (
                   <option key={t} value={t}>
@@ -840,7 +840,7 @@ function AiFormPageInner() {
                 value={targetAudience}
                 onChange={(e) => setTargetAudience(e.target.value)}
                 placeholder="예: 30대 IT 직장인, 주부, 초보 창업자"
-                className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                className="w-full p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
               />
             </div>
 
@@ -872,7 +872,7 @@ function AiFormPageInner() {
                   onChange={(e) => setKeywordInput(e.target.value)}
                   onKeyDown={handleKeywordKeyDown}
                   placeholder="예: 실무팁, 생산성, 가성비 (입력 후 Enter)"
-                  className="flex-1 p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                  className="flex-1 p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
                 />
                 <button
                   type="button"
@@ -916,7 +916,7 @@ function AiFormPageInner() {
                     onChange={(e) => handleUrlChange(idx, e.target.value)}
                     onBlur={(e) => handleUrlChange(idx, normalizeUrl(e.target.value))}
                     placeholder={`https://참고링크-${idx + 1}.com`}
-                    className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                    className="p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
                   />
                 ))}
               </div>
@@ -944,7 +944,7 @@ function AiFormPageInner() {
                       setContentProvider(p)
                       setContentModel(getDefaultContentModel(p))
                     }}
-                    className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
+                    className="p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
                   >
                     {CONTENT_PROVIDERS.map((p) => (
                       <option key={p} value={p}>
@@ -955,7 +955,7 @@ function AiFormPageInner() {
                   <select
                     value={contentModel}
                     onChange={(e) => setContentModel(e.target.value)}
-                    className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
+                    className="p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
                   >
                     {getContentModels(contentProvider).map((m) => (
                       <option key={m.value} value={m.value}>
@@ -975,13 +975,13 @@ function AiFormPageInner() {
                   <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <span>🖼️ 이미지 생성 엔진</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-emerald-600">Google 나노바나나</span>
+                  <span className="text-[11px] font-semibold text-emerald-700">Google 나노바나나</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={imageModel}
                     onChange={(e) => setImageModel(e.target.value)}
-                    className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
+                    className="p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
                   >
                     {IMAGE_MODEL_OPTIONS.map((m) => (
                       <option key={m.value} value={m.value}>
@@ -992,7 +992,7 @@ function AiFormPageInner() {
                   <select
                     value={imageCount}
                     onChange={(e) => setImageCount(Number(e.target.value))}
-                    className="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
+                    className="p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none"
                   >
                     {IMAGE_COUNT_OPTIONS.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1019,7 +1019,7 @@ function AiFormPageInner() {
                 value={ctaText}
                 onChange={(e) => setCtaText(e.target.value)}
                 placeholder="예: 무료 전자책 가이드 다운로드"
-                className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                className="w-full p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
               />
             </div>
             <div className="space-y-1.5">
@@ -1031,7 +1031,7 @@ function AiFormPageInner() {
                 onChange={(e) => setCtaUrl(e.target.value)}
                 onBlur={(e) => setCtaUrl(normalizeUrl(e.target.value))}
                 placeholder="https://example.com/offer"
-                className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                className="w-full p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
               />
             </div>
           </div>

@@ -596,7 +596,7 @@ export function PostForm({
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value as Tone)}
-                className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 text-sm text-slate-200"
+                className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 max-sm:min-h-[44px] text-sm text-slate-200"
               >
                 {TONE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -709,7 +709,7 @@ export function PostForm({
             <select
               value={imageModel}
               onChange={(e) => setImageModel(e.target.value as typeof imageModel)}
-              className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 text-sm text-slate-200"
+              className="rounded-lg border bg-[#0d0f17] border-[#2f3650] px-3 py-2 max-sm:min-h-[44px] text-sm text-slate-200"
             >
               {IMAGE_MODEL_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>

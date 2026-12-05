@@ -50,7 +50,7 @@ export function CandidateCollector({
             key={m}
             type="button"
             onClick={() => setMethod(m)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`max-sm:min-h-[44px] rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               method === m
                 ? "bg-neutral-900 text-white"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"

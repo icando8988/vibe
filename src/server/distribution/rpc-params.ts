@@ -59,7 +59,7 @@ export function parseContentVersionResult(data: unknown): ContentVersionResult |
 }
 
 // ---- A3 / A4 채널 초안 ----
-export function createChannelDraftParams(actorId: string, input: { contentId: string; channel: "blog" | "threads" | "instagram" }) {
+export function createChannelDraftParams(actorId: string, input: { contentId: string; channel: "blog" | "threads" }) {
   return { p_actor_id: actorId, p_content_id: input.contentId, p_channel: input.channel };
 }
 

@@ -56,10 +56,10 @@ export function CandidateCollector({
               key={m}
               type="button"
               onClick={() => setMethod(m)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`max-sm:min-h-[44px] rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                 method === m
                   ? "bg-neutral-900 text-white"
-                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                  : "bg-neutral-200 text-neutral-800 hover:bg-neutral-300"
               }`}
             >
               {METHOD_LABELS[m]}
@@ -120,7 +120,7 @@ function HttpForm({ categoryId }: { categoryId: string }) {
           최대 5건을 골라 각각 게시글 주제를 생성합니다.
         </p>
       </div>
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" variant="dark" disabled={isPending}>
         {isPending ? "수집 중..." : "글감 수집"}
       </Button>
       <ResultMessage state={state} />
@@ -160,7 +160,7 @@ function NewsblurForm({
             <label className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 비밀번호</label>
             <Input name="password" type="password" required autoComplete="off" />
           </div>
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" variant="dark" disabled={isSaving}>
             {isSaving ? "연결 확인 중..." : "NewsBlur 계정 연결"}
           </Button>
           {saveState.error && <p className="text-sm text-red-600">{saveState.error}</p>}
@@ -205,7 +205,7 @@ function NewsblurForm({
           </div>
           <input type="hidden" name="feedId" value={selectedFeed?.id ?? ""} />
           <input type="hidden" name="feedTitle" value={selectedFeed?.title ?? ""} />
-          <Button type="submit" disabled={isPending || !selectedFeed}>
+          <Button type="submit" variant="dark" disabled={isPending || !selectedFeed}>
             {isPending ? "수집 중..." : "글감 수집"}
           </Button>
           <ResultMessage state={state} />
@@ -225,7 +225,7 @@ function PerplexityForm({ categoryId }: { categoryId: string }) {
         <label className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
         <Input name="topic" required placeholder="예: 다이어트 보조제" />
       </div>
-      <Button type="submit" disabled={isPending}>
+      <Button type="submit" variant="dark" disabled={isPending}>
         {isPending ? "수집 중..." : "글감 수집"}
       </Button>
       <ResultMessage state={state} />

@@ -245,13 +245,13 @@ export default function HomePage() {
             <div className="flex items-center gap-2">
               <Link
                 href="/admin/automation/blog/guide"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
+                className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
               >
                 <span>📖 사용 매뉴얼</span>
               </Link>
               <Link
                 href="/admin/automation/blog/settings"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
+                className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white/80 hover:bg-white border border-slate-200 transition-all shadow-xs"
               >
                 <span>🔑 API 키 설정</span>
               </Link>
@@ -275,7 +275,7 @@ export default function HomePage() {
             </Link>
             <Link
               href="/admin/automation/blog/candidates"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition-all"
+              className="max-sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition-all"
             >
               <span>🔍 글감·토픽 수집</span>
             </Link>

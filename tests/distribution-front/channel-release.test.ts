@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }), usePathname: () => "/admin/distribution" }));
 
 const { CHANNEL_INFO, CHANNELS } = await import("@/components/distribution-console/readiness");
-const { CapabilityTable, ChannelCards, IdLine } = await import("@/components/distribution-console/states");
+const states = await import("@/components/distribution-console/states");
+const { ChannelCards, IdLine } = states;
 const { ConsoleShell } = await import("@/components/distribution-console/console-shell");
 type ShellProps = ComponentProps<typeof ConsoleShell>; // children은 createElement 세 번째 인자로 전달
 
@@ -102,14 +103,28 @@ describe("채널 안내가 현재 구현과 일치", () => {
     expect(custom).not.toContain("지금 쓸 수 있는 게시 방법");
   });
 
-  it("기능 준비도 표는 정적 connected 값을 계정 연결 상태로 표시하지 않는다(기능 검증 ≠ 계정 조회)", () => {
-    for (const c of CHANNELS) {
-      const out = html(createElement(CapabilityTable, { channel: c }));
-      expect(out).not.toMatch(/연결 상태: |연결 안 됨|연결됨/);
-      expect(out).toContain("기능 검증 상태만");
-      expect(out).toContain("연결 화면에서 확인");
-    }
-    expect(readFileSync(join(root, "src", "components", "distribution-console", "states.tsx"), "utf8")).not.toContain("caps.connected");
+  it("연결 화면 채널 카드에는 미검증 표가 없다(12-06 주인님 '실제 동작하는것 아니면 필요없는 기능이야 삭제해')", () => {
+    const page = readFileSync(join(root, "src", "app", "admin", "distribution", "connections", "page.tsx"), "utf8");
+    expect(page).not.toMatch(/<(ModeTable|CapabilityTable)\b/);
+    expect(page).not.toContain("기능 준비도는");
+    // 남기는 것: 연결 상태·계정·마지막 확인, 실제로 쓰는 링크
+    for (const s of ["<dt>연결 상태</dt>", "<dt>계정</dt>", "<dt>마지막 확인</dt>", 'href="/admin/distribution/connections/blog-extension"', 'href="/admin/distribution/connections/threads"']) expect(page).toContain(s);
+    expect("CapabilityTable" in states).toBe(false);
+    const readiness = readFileSync(join(root, "src", "components", "distribution-console", "readiness.ts"), "utf8");
+    for (const gone of ["CAPABILITY_FEATURES", "CAPABILITY_LABEL", "currentCapabilities"]) expect(readiness).not.toContain(`export ${gone === "currentCapabilities" ? "function" : "const"} ${gone}`);
+  });
+
+  it("채널 초안 화면에도 '실행 방식' 표가 없다(12-06 같은 원칙), 표 부품·표 전용 값도 남기지 않는다", () => {
+    const draft = readFileSync(join(root, "src", "app", "admin", "distribution", "contents", "[contentId]", "channels", "[channel]", "page.tsx"), "utf8");
+    expect(draft).not.toMatch(/<ModeTable\b/);
+    expect(draft).not.toContain('id="draft-modes"');
+    expect(draft).not.toContain(">실행 방식</h2>");
+    expect("ModeTable" in states).toBe(false);
+    const readiness = readFileSync(join(root, "src", "components", "distribution-console", "readiness.ts"), "utf8");
+    for (const gone of ["export function modeAvailability", "export const MODE_LABEL", "export type ModeAvailability"]) expect(readiness).not.toContain(gone);
+    // 화면 쪽 어디에도 남은 사용처가 없다
+    const files = (readdirSync(join(root, "src"), { recursive: true }) as string[]).map((f) => f.split(sep).join("/")).filter((f) => /\.tsx?$/.test(f));
+    expect(files.filter((f) => /\b(ModeTable|modeAvailability|MODE_LABEL)\b/.test(readFileSync(join(root, "src", f), "utf8")))).toEqual([]);
   });
 
   it("IdLine은 조회 미연결을 단정하지 않는다", () => {

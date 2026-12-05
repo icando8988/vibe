@@ -211,7 +211,7 @@ export default function GuidePage() {
         <div className="flex justify-end pt-1">
           <Link
             href="/admin/automation/instagram/settings"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-pink-600 hover:bg-pink-700 text-white transition-all shadow-md shadow-pink-600/20"
+            className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-pink-600 hover:bg-pink-700 text-white transition-all shadow-md shadow-pink-600/20"
           >
             <span>🔑 API 키 & 인스타그램 계정 연동 페이지로 이동</span>
             <span>→</span>
@@ -347,13 +347,13 @@ export default function GuidePage() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/admin/automation/instagram/candidates"
-            className="rounded-xl bg-gradient-to-r from-pink-700 via-rose-700 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-90 transition-opacity"
+            className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] rounded-xl bg-gradient-to-r from-pink-700 via-rose-700 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-90 transition-opacity"
           >
             📸 주제 수집하러 가기
           </Link>
           <Link
             href="/admin/automation/instagram/dashboard"
-            className="rounded-xl border border-[#262c3d] bg-[#161922] px-5 py-2.5 text-xs font-bold text-slate-200 hover:bg-[#1f2433] transition-colors"
+            className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] rounded-xl border border-[#262c3d] bg-[#161922] px-5 py-2.5 text-xs font-bold text-slate-200 hover:bg-[#1f2433] transition-colors"
           >
             대시보드로 가기
           </Link>

@@ -8,8 +8,8 @@ import { useStudio, type SaveStatus } from "./ProjectProvider";
 
 export const INPUT = "w-full rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-purple-500 focus:outline-hidden focus:ring-1 focus:ring-purple-500";
 export const SELECT = "w-full rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3 py-2.5 text-sm text-slate-100 focus:border-purple-500 focus:outline-hidden focus:ring-1 focus:ring-purple-500";
-export const BTN_PRIMARY = "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-700 via-purple-600 to-amber-700 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-pink-500/20 hover:opacity-95 transition-opacity disabled:cursor-not-allowed disabled:opacity-50";
-export const BTN_GHOST = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#262c3d] bg-[#161922] px-4 py-2.5 text-sm font-bold text-slate-300 hover:bg-[#1e2230] hover:text-slate-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+export const BTN_PRIMARY = "max-sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-700 via-purple-600 to-amber-700 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-pink-500/20 hover:opacity-95 transition-opacity disabled:cursor-not-allowed disabled:opacity-50";
+export const BTN_GHOST = "max-sm:min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#262c3d] bg-[#161922] px-4 py-2.5 text-sm font-bold text-slate-300 hover:bg-[#1e2230] hover:text-slate-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-lg shadow-black/20 text-slate-200 ${className}`}>{children}</section>;

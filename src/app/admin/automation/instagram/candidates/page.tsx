@@ -67,7 +67,7 @@ export default async function CandidatesPage() {
             </p>
           </div>
         </div>
-        <Link href="/admin/automation/instagram/posts/new" className="btn-3d-insta-sunset px-4 py-2 text-xs text-white">
+        <Link href="/admin/automation/instagram/posts/new" className="max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] btn-3d-insta-sunset px-4 py-2 text-xs text-white">
           <span>수집 없이 바로 글쓰기 →</span>
         </Link>
       </div>

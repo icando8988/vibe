@@ -49,12 +49,10 @@ const OUTPUT: Record<string, string> = {
   empty: "빈 본문",
   too_long: "채널 글자 수 한도 초과",
   control_chars: "허용되지 않는 문자 포함",
-  bad_hashtags: "해시태그 형식 오류",
   finish_length: "응답이 길이 제한으로 잘림",
 };
 const WARN: Record<string, string> = {
   link_removed: "원문에 있던 링크가 제안에서 빠졌습니다. 필요하면 직접 넣어 주세요.",
-  hashtags_trimmed: "해시태그가 30개를 넘어 앞의 30개만 남겼습니다.",
 };
 
 const label = (m: Record<string, string>, k: string, fallback: string) => (Object.hasOwn(m, k) ? (m[k] as string) : fallback);

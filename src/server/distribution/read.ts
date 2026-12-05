@@ -160,7 +160,7 @@ export function getContentDetail(src: ReadSource | null, contentId: string): Pro
     const drafts: ContentDetailDto["drafts"] = {};
     for (const d of draftRows) {
       const ch = d.channel;
-      if ((ch !== "blog" && ch !== "threads" && ch !== "instagram") || !str(d.id) || typeof d.current_revision_no !== "number") continue;
+      if ((ch !== "blog" && ch !== "threads") || !str(d.id) || typeof d.current_revision_no !== "number") continue;
       const revision = revisions.find((r) => r.id === str(d.current_revision_id)) ?? null;
       const dto: DraftDto = {
         id: d.id as string,

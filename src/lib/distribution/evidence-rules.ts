@@ -29,7 +29,6 @@ export const MANUAL_METHOD_NOTE_MAX = 1000;
 export const MANUAL_EVIDENCE_HOSTS: { readonly [C in Channel]: readonly string[] } = {
   blog: ["blog.naver.com", "m.blog.naver.com"],
   threads: [],
-  instagram: [],
 };
 
 /** URL 문자열이 DB external_url check를 통과하는 형태인가(추가 파싱 검사는 호출자). */

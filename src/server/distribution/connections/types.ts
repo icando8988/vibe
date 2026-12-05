@@ -5,6 +5,8 @@
 
 // Instagram 연결(Instagram 로그인 방식)은 2026-12-06 삭제 — 옛 instagram 연결 행은 목록에서 건너뛴다(연결 없음). DB check 제약 값은 그대로
 export const CONNECTION_CHANNELS = ["threads"] as const;
+/** DB check 제약에는 남아 있지만 더는 쓰지 않는 연결 채널 값 — 목록 읽기에서 그 행만 건너뛴다(다른 이상 행은 계속 bad_response). */
+export const RETIRED_CONNECTION_CHANNELS = ["instagram"] as const;
 export type ConnectionChannel = (typeof CONNECTION_CHANNELS)[number];
 
 export const CONNECTION_STATUSES = ["connected", "reauth_required", "revoked"] as const;

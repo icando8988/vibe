@@ -42,7 +42,7 @@ export function ExtensionConnectButton({ auto = false, onIssued }: { auto?: bool
         type="button"
         onClick={connect}
         disabled={state.kind === 'working'}
-        className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+        className="max-sm:min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
       >
         {state.kind === 'working' ? '연결 중...' : '확장 프로그램 바로 연결'}
       </button>

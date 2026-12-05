@@ -10,8 +10,6 @@ import type { GenerationChannel } from "./types";
 export const CHANNEL_LIMITS = Object.freeze({
   blog: { maxChars: 20_000, hashtags: 0 },
   threads: { maxChars: THREADS_TEXT_MAX, hashtags: 0 },
-  /** Instagram 캡션 2,200자·해시태그 30개(공개 플랫폼 제약). 해시태그 줄 포함 길이로 검사한다. */
-  instagram: { maxChars: 2_200, hashtags: 30 },
 } as const satisfies Record<GenerationChannel, { maxChars: number; hashtags: number }>);
 
 const COMMON = [
@@ -32,12 +30,6 @@ const CHANNEL_RULES: Record<GenerationChannel, string[]> = {
     "채널: Threads 텍스트 게시물 1개. 첫 문장으로 핵심을 전하고 짧은 문단으로 쓴다.",
     `반드시 ${CHANNEL_LIMITS.threads.maxChars}자 이하(공백·줄바꿈 포함). 해시태그는 쓰지 않는다.`,
     '형식: {"body": "<본문>"}',
-  ],
-  instagram: [
-    "채널: Instagram 캡션. 첫 줄에 핵심을 쓰고 짧은 문단으로 나눈다. 해시태그는 body에 넣지 않는다.",
-    `해시태그는 hashtags 배열에 0~${CHANNEL_LIMITS.instagram.hashtags}개, 각 항목은 '#'으로 시작하고 공백 없이 쓴다.`,
-    `캡션과 해시태그를 합쳐 ${CHANNEL_LIMITS.instagram.maxChars}자 이하.`,
-    '형식: {"body": "<캡션>", "hashtags": ["#태그"]}',
   ],
 };
 

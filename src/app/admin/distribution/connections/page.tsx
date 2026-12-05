@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConsoleShell } from "@/components/distribution-console/console-shell";
 import { denyUnlessDistributionAdmin } from "@/components/distribution-console/guard";
 import { CHANNEL_INFO, CHANNELS, LIVE_GATE_OPEN } from "@/components/distribution-console/readiness";
-import { CapabilityTable, Dependencies, ModeTable } from "@/components/distribution-console/states";
+import { Dependencies } from "@/components/distribution-console/states";
 import { StatusNotice } from "@/components/status-notice";
 import { requireDistributionActor } from "@/server/distribution/actor";
 import { readAiPreferences } from "@/server/ai/preferences";
@@ -32,7 +32,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "API 등록·플랫폼 연동" };
 
 /**
- * W5 연결·기능 준비도 + API 키 등록(Design 사양 4절, Backend 계약 BE-API-KEY-REGISTRY-CONTRACT 3절).
+ * W5 연결 상태 + API 키 등록(Design 사양 4절, Backend 계약 BE-API-KEY-REGISTRY-CONTRACT 3절).
+ * 채널 카드의 '실행 방식'·'기능 준비도' 표(전부 미검증)는 12-06 주인님 지시로 뺐다("실제 동작하는것 아니면 필요없는 기능이야 삭제해").
  * 연결됨 ≠ 게시 가능. 키 입력칸은 늘 빈칸이다. 저장한 키는 서버가 만든 가린 값(앞 4자, 시크릿은 전부 가림)만 보인다(원문·길이 없음).
  * 키 묶음은 쓰레드 설정 화면처럼 한 열 섹션(IT12master msg_1ed4abf8cad2).
  */
@@ -53,7 +54,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <p>{notice.text}</p>
         </StatusNotice>
       ) : null}
-      <p>연결 상태와 기능 준비도는 따로 봅니다. 계정이 연결돼도 기능이 검증되기 전에는 게시할 수 없습니다.</p>
+      <p>계정을 연결해도 그것만으로는 게시되지 않습니다.</p>
       <section aria-labelledby="cn-keys" className="dc-block">
         <h2 id="cn-keys">API 키</h2>
         <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록하고, 글 생성에 쓸 AI와 모델을 고릅니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
@@ -71,8 +72,6 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
             <dt>마지막 확인</dt>
             <FactDd fact={cards.get(c)?.lastChecked ?? { tone: "none", text: "확인 기록 없음" }} />
           </dl>
-          <ModeTable channel={c} />
-          <CapabilityTable channel={c} />
           {c === "blog" ? (
             <p>
               Blog 수동 게시에는 계정 연결이 없습니다. 네이버 블로그 입력기(크롬 확장)의 사이트 인증 토큰은 따로 관리합니다:{" "}

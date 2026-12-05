@@ -5,17 +5,14 @@
  * 플랫폼 기능·글자 수·미디어 규격을 여기서 확정하지 않는다.
  */
 
-export const CHANNELS = ["blog", "threads", "instagram"] as const;
-export type Channel = (typeof CHANNELS)[number];
-
 /**
- * 새로 만들 수 있는 채널(2026-12-06 Instagram 방식 연동 삭제, 주인님 지시 — 인스타는 인스타 자동화 키트가 맡는다).
- * CHANNELS·Channel은 DB 값(check 제약)·옛 행 읽기용으로 그대로 두고, 새 초안·글 생성·미디어 허용·게시 작업 입력은 이 목록만 받는다.
+ * 배포 채널. Instagram은 2026-12-06 삭제(주인님 지시 — 인스타는 인스타 자동화 키트가 맡는다).
+ * DB check 제약에는 'instagram'이 남아 있으나(운영 DB 무변경) 새로 만들지 않고, 옛 행은 읽을 때 건너뛴다(isChannel).
  */
-export const OPEN_CHANNELS = ["blog", "threads"] as const satisfies readonly Channel[];
-export type OpenChannel = (typeof OPEN_CHANNELS)[number];
-export function isOpenChannel(v: unknown): v is OpenChannel {
-  return typeof v === "string" && (OPEN_CHANNELS as readonly string[]).includes(v);
+export const CHANNELS = ["blog", "threads"] as const;
+export type Channel = (typeof CHANNELS)[number];
+export function isChannel(v: unknown): v is Channel {
+  return typeof v === "string" && (CHANNELS as readonly string[]).includes(v);
 }
 
 /** 원문. version은 내용이 바뀔 때마다 1씩 오른다(멱등키·초안 최신성 판단 기준). */
@@ -59,7 +56,6 @@ export type PublishMode = (typeof PUBLISH_MODES)[number];
 export const CHANNEL_MODES: { readonly [C in Channel]: readonly PublishMode[] } = {
   blog: ["manual", "dry_run"],
   threads: ["live", "dry_run"],
-  instagram: ["live", "dry_run"],
 };
 
 /**

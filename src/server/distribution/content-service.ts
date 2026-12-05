@@ -8,13 +8,11 @@ import type { ActorResult } from "./actor-core";
 import { appendContentVersionParams, appendDraftRevisionParams, createChannelDraftParams, createContentParams, parseContentVersionResult, RPC, type ContentVersionResult } from "./rpc-params";
 import { isUuid, LIMITS, parseExpectedInt, parseOptionalHttpsUrl, validateContentInput, validateUtm, type FieldError, type Validated } from "./validation";
 import { runDistributionWrite, type RpcClient, type WriteOutcome } from "./write-runner";
-import { isOpenChannel } from "@/lib/distribution/types";
+import { isChannel, type Channel } from "@/lib/distribution/types";
 
 export type WriteDeps = { resolveActor: () => Promise<ActorResult>; getClient: () => RpcClient | null };
 export type Form = { get(name: string): unknown };
 
-const CHANNELS = ["blog", "threads", "instagram"] as const;
-type Channel = (typeof CHANNELS)[number];
 
 /** 0 이상 정수(첫 리비전의 expected_revision_no는 0). */
 export function parseExpectedNonNegative(v: unknown): number | null {
@@ -63,8 +61,7 @@ export function createChannelDraft(deps: WriteDeps, form: Form): Promise<WriteOu
       const channel = form.get("channel");
       const errors: FieldError[] = [];
       if (!isUuid(contentId)) errors.push({ field: "contentId", rule: "uuid" });
-      // 새 초안은 OPEN_CHANNELS(blog·threads)만 — Instagram 2026-12-06 삭제. 결과 읽기(parse)는 옛 값도 받는 CHANNELS 그대로
-      if (!isOpenChannel(channel)) errors.push({ field: "channel", rule: "channel" });
+      if (!isChannel(channel)) errors.push({ field: "channel", rule: "channel" }); // blog·threads만(Instagram 2026-12-06 삭제)
       if (errors.length) return { ok: false, errors };
       return { ok: true, value: { contentId: contentId as string, channel: channel as Channel } };
     },
@@ -72,8 +69,8 @@ export function createChannelDraft(deps: WriteDeps, form: Form): Promise<WriteOu
     params: createChannelDraftParams,
     parse: (data) => {
       const d = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
-      if (!d || !isUuid(d.draft_id) || !isUuid(d.content_id) || typeof d.channel !== "string" || !(CHANNELS as readonly string[]).includes(d.channel)) return null;
-      return { draftId: d.draft_id, contentId: d.content_id, channel: d.channel as Channel };
+      if (!d || !isUuid(d.draft_id) || !isUuid(d.content_id) || !isChannel(d.channel)) return null;
+      return { draftId: d.draft_id, contentId: d.content_id, channel: d.channel };
     },
   });
 }
