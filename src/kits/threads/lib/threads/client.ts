@@ -34,6 +34,25 @@ export class ThreadsPublishOutcomeUnknownError extends Error {
   }
 }
 
+/**
+ * Threads 연결 끊김(2026-12-05, 지휘자 배정 msg_edbe0295e135). 기준은 배포 쪽 Threads client의 classify와 같다(HTTP 401 또는 Meta 코드 190 = auth).
+ * 상태 확인 반복이 이 응답을 받으면 60초 동안 묻다가 "처리 시간 초과"로 끝나던 것을, 바로 멈추고 다시 연결 안내로 바꾼다. 문구에 토큰·Meta 원문 없음.
+ */
+export const THREADS_CONNECTION_LOST_MESSAGE =
+  "Threads 연결이 끊겼습니다(앱 연결 해제·비밀번호 변경·토큰 만료 등). 다시 시도해도 되지 않으니 「API키등록·플랫폼연동」에서 Threads를 다시 연결해 주세요.";
+export class ThreadsConnectionLostError extends Error {
+  constructor(status: number, code: number | null) {
+    super(`${THREADS_CONNECTION_LOST_MESSAGE} (Meta 오류 ${code ?? status})`);
+    this.name = "ThreadsConnectionLostError";
+  }
+}
+/** 응답 상태·본문 → 연결 끊김이면 오류, 아니면 null */
+export function threadsConnectionLost(status: number, body: unknown): ThreadsConnectionLostError | null {
+  const c = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  const code = typeof c === "number" && Number.isInteger(c) ? c : null;
+  return status === 401 || code === 190 ? new ThreadsConnectionLostError(status, code) : null;
+}
+
 export function isThreadsPublishOutcomeUnknown(error: unknown): error is ThreadsPublishOutcomeUnknownError {
   return error instanceof ThreadsPublishOutcomeUnknownError;
 }
@@ -206,6 +225,11 @@ async function waitForContainerReady(params: {
       access_token: accessToken,
     });
     const res = await fetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`);
+    if (!res.ok) {
+      // 연결 끊김은 계속 물어도 되지 않는다 — 바로 멈춤. 그 밖(일시 오류 등)은 예전처럼 다시 묻는다.
+      const lost = threadsConnectionLost(res.status, await res.json().catch(() => null));
+      if (lost) throw lost;
+    }
     if (res.ok) {
       const data = (await res.json()) as ThreadsContainerStatusResponse;
       if (data.status === "FINISHED") {

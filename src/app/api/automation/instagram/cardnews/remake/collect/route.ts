@@ -1,3 +1,4 @@
+import { InstagramConnectionLostError, classifyGraphError } from "@/server/kit-instagram/lib/instagram/publish";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { authorize } from "@/server/kit-instagram/lib/cardnews/apiGuard";
@@ -72,6 +73,9 @@ async function viaOfficial(token: string, igUserId: string, username: string): P
   });
   const d = (await res.json().catch(() => ({}))) as { business_discovery?: { username?: string; media?: { data?: unknown[] } }; error?: { message?: string } };
   if (!res.ok || !d.business_discovery) {
+    // 연결 끊김·권한 빠짐(190·102·10·200~299)은 게시와 같은 쉬운 다시 연결 안내(2026-12-05)
+    const lost = classifyGraphError(d);
+    if (lost) throw new BlockedUrlError(new InstagramConnectionLostError(lost.kind, lost.code, lost.subcode).message);
     const msg = String(d.error?.message ?? "");
     throw new BlockedUrlError(/does not exist|cannot be found|not.*business/i.test(msg)
       ? `@${username} 계정을 찾지 못했습니다. 프로페셔널(비즈니스·크리에이터) 공개 계정만 가져올 수 있습니다.`
