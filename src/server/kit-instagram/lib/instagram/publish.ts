@@ -17,9 +17,50 @@ export function graphBaseFor(method: InstagramAuthMethod): string {
   return method === "instagram_login" ? INSTAGRAM_GRAPH_BASE : FACEBOOK_GRAPH_BASE;
 }
 
+// ── 연결 끊김 판정(2026-12-05, Claude-IT12master msg_b8d81979d472) ──
+// 근거: Graph API 오류 처리 안내(developers.facebook.com/docs/graph-api/guides/error-handling) —
+//   190(OAuthException)·102: 액세스 토큰 만료·취소·무효("새 액세스 토큰을 가져옵니다", 하위 코드 458 앱 미설치·460 비밀번호 변경·463 만료·467 잘못된 토큰 등),
+//   10·200~299: 권한이 부여되지 않았거나 삭제됨.
+// 통합 로그인 문서(instagram-api-with-unified-login/authentication): 고객이 비즈니스 포트폴리오에서 앱을 지우거나 인스타 계정을 다른 포트폴리오로 옮기면
+//   토큰이 멈춘다 — "stop retrying and ask your client to connect again". 그래서 이 오류는 다시 보내지 않고 다시 연결 안내로 바꾼다.
+// 문구는 토큰 값·Meta 원문을 담지 않는다. 기한이 지난 토큰(저장된 만료 시각)은 호출 전에 따로 막는다(카드뉴스 "연결이 만료되었습니다") — 이 문구는 "끊겼습니다".
+export type InstagramConnectionLostKind = "token" | "permission";
+export const INSTAGRAM_TOKEN_LOST_MESSAGE =
+  "인스타그램 연결이 끊겼습니다(앱 연결 해제·비즈니스 포트폴리오 이동·비밀번호 변경 등). 다시 시도해도 되지 않으니 「API키등록·플랫폼연동」에서 인스타그램을 다시 연결해 주세요.";
+export const INSTAGRAM_PERMISSION_LOST_MESSAGE =
+  "인스타그램 게시 권한이 없거나 빠졌습니다. 「API키등록·플랫폼연동」에서 게시 권한(instagram_content_publish)을 허용해 인스타그램을 다시 연결해 주세요.";
+
+export class InstagramConnectionLostError extends Error {
+  readonly kind: InstagramConnectionLostKind;
+  readonly code: number;
+  readonly subcode: number | null;
+  constructor(kind: InstagramConnectionLostKind, code: number, subcode: number | null) {
+    const base = kind === "token" ? INSTAGRAM_TOKEN_LOST_MESSAGE : INSTAGRAM_PERMISSION_LOST_MESSAGE;
+    super(`${base} (Meta 오류 ${code}${subcode ? `/${subcode}` : ""})`);
+    this.name = "InstagramConnectionLostError";
+    this.kind = kind;
+    this.code = code;
+    this.subcode = subcode;
+  }
+}
+
+/** Graph 오류 본문 → 연결 끊김 종류. 해당 없으면 null(예전처럼 Meta 문구). */
+export function classifyGraphError(body: unknown): { kind: InstagramConnectionLostKind; code: number; subcode: number | null } | null {
+  const e = (body as { error?: { code?: unknown; error_subcode?: unknown } } | null)?.error;
+  const code = typeof e?.code === "number" ? e.code : Number(e?.code);
+  if (!Number.isInteger(code)) return null;
+  const sub = typeof e?.error_subcode === "number" ? e.error_subcode : Number(e?.error_subcode);
+  const subcode = Number.isInteger(sub) && sub > 0 ? sub : null;
+  if (code === 190 || code === 102) return { kind: "token", code, subcode };
+  if (code === 10 || (code >= 200 && code <= 299)) return { kind: "permission", code, subcode };
+  return null;
+}
+
 async function parseGraphResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
+    const lost = classifyGraphError(body);
+    if (lost) throw new InstagramConnectionLostError(lost.kind, lost.code, lost.subcode);
     const err = body as { error?: { message?: string } };
     throw new Error(err?.error?.message ?? `Instagram/Facebook API 요청이 실패했습니다. (${response.status})`);
   }
@@ -38,6 +79,8 @@ async function postGraphWithRetry<T>(url: string, body: URLSearchParams, maxRetr
       return await parseGraphResponse<T>(response);
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
+      // 연결 끊김·권한 빠짐은 다시 보내도 되지 않는다(재시도 0)
+      if (lastError instanceof InstagramConnectionLostError) throw lastError;
       const isTransient = /timeout/i.test(lastError.message);
       if (!isTransient || attempt === maxRetries) throw lastError;
       await new Promise((resolve) => setTimeout(resolve, 1_500 * (attempt + 1)));
