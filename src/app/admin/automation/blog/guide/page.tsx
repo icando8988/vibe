@@ -126,7 +126,7 @@ export default function GuidePage() {
                 <small>최신 버전 ({APP_VERSION} ZIP 압축파일)</small>
               </span>
             </a>
-            <Link className="text-xs text-emerald-200 underline font-semibold hover:text-white" href="/admin/automation/blog/settings">
+            <Link className="text-xs text-emerald-200 underline font-semibold hover:text-white max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]" href="/admin/automation/blog/settings">
               설치 및 연동 토큰 등록 방법 ↗
             </Link>
           </div>
@@ -163,7 +163,7 @@ export default function GuidePage() {
             </p>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
               <span>권장 메뉴:</span>
-              <Link href="/admin/automation/blog/candidates" className="underline hover:text-blue-800">
+              <Link href="/admin/automation/blog/candidates" className="underline hover:text-blue-800 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 게시글 주제 수집
               </Link>
             </div>
@@ -183,7 +183,7 @@ export default function GuidePage() {
             </p>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600">
               <span>권장 메뉴:</span>
-              <Link href="/admin/automation/blog/write/ai-form" className="underline hover:text-indigo-800">
+              <Link href="/admin/automation/blog/write/ai-form" className="underline hover:text-indigo-800 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 AI 글쓰기 폼
               </Link>
             </div>
@@ -203,7 +203,7 @@ export default function GuidePage() {
             </p>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-violet-600">
               <span>권장 메뉴:</span>
-              <Link href="/" className="underline hover:text-violet-800">
+              <Link href="/" className="underline hover:text-violet-800 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 게시글 상세 에디터
               </Link>
             </div>
@@ -225,7 +225,7 @@ export default function GuidePage() {
             </p>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
               <span>권장 메뉴:</span>
-              <Link href={EXTENSION_ENABLED ? "/admin/automation/blog/settings" : "/admin/automation/blog"} className="underline hover:text-emerald-800">
+              <Link href={EXTENSION_ENABLED ? "/admin/automation/blog/settings" : "/admin/automation/blog"} className="underline hover:text-emerald-800 max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 {EXTENSION_ENABLED ? "확장 프로그램 연동" : "게시글 관리"}
               </Link>
             </div>
@@ -244,7 +244,7 @@ export default function GuidePage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="guide-engine-table overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
               <tr>
@@ -257,32 +257,32 @@ export default function GuidePage() {
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               <tr className="hover:bg-slate-50/50">
-                <td className="p-4 font-bold text-blue-600 bg-blue-50/30">본문 생성 (기본)</td>
-                <td className="p-4 font-black text-slate-900">{MODELS.gemini}</td>
-                <td className="p-4">초고속 생성 속도, 최신 웹 지식 반영, 자연스러운 한국어 문체</td>
-                <td className="p-4">IT/테크, 최신 트렌드, 정보성 리뷰</td>
-                <td className="p-4 font-semibold text-slate-500">Gemini API 키</td>
+                <td data-label="구분" className="p-4 font-bold text-blue-600 bg-blue-50/30">본문 생성 (기본)</td>
+                <td data-label="엔진 명칭" className="p-4 font-black text-slate-900">{MODELS.gemini}</td>
+                <td data-label="핵심 강점 및 스타일" className="p-4">초고속 생성 속도, 최신 웹 지식 반영, 자연스러운 한국어 문체</td>
+                <td data-label="추천 블로그 분야" className="p-4">IT/테크, 최신 트렌드, 정보성 리뷰</td>
+                <td data-label="필요 API 키" className="p-4 font-semibold text-slate-500">Gemini API 키</td>
               </tr>
               <tr className="hover:bg-slate-50/50">
-                <td className="p-4 font-bold text-indigo-600 bg-indigo-50/30">본문 생성 (프리미엄)</td>
-                <td className="p-4 font-black text-slate-900">{MODELS.openai}</td>
-                <td className="p-4">치밀한 논리 전개, 전문적인 문단 구조, 감성 카피라이팅</td>
-                <td className="p-4">전문 비즈니스, 재테크, 심층 칼럼</td>
-                <td className="p-4 font-semibold text-slate-500">OpenAI API 키</td>
+                <td data-label="구분" className="p-4 font-bold text-indigo-600 bg-indigo-50/30">본문 생성 (프리미엄)</td>
+                <td data-label="엔진 명칭" className="p-4 font-black text-slate-900">{MODELS.openai}</td>
+                <td data-label="핵심 강점 및 스타일" className="p-4">치밀한 논리 전개, 전문적인 문단 구조, 감성 카피라이팅</td>
+                <td data-label="추천 블로그 분야" className="p-4">전문 비즈니스, 재테크, 심층 칼럼</td>
+                <td data-label="필요 API 키" className="p-4 font-semibold text-slate-500">OpenAI API 키</td>
               </tr>
               <tr className="hover:bg-slate-50/50">
-                <td className="p-4 font-bold text-violet-600 bg-violet-50/30">본문 생성 (전문가)</td>
-                <td className="p-4 font-black text-slate-900">{MODELS.claude}</td>
-                <td className="p-4">정교한 뉘앙스 표현, 장문 서사 구성, 뛰어난 가독성</td>
-                <td className="p-4">브랜드 스토리텔링, 에세이, 가이드북</td>
-                <td className="p-4 font-semibold text-slate-500">Anthropic API 키</td>
+                <td data-label="구분" className="p-4 font-bold text-violet-600 bg-violet-50/30">본문 생성 (전문가)</td>
+                <td data-label="엔진 명칭" className="p-4 font-black text-slate-900">{MODELS.claude}</td>
+                <td data-label="핵심 강점 및 스타일" className="p-4">정교한 뉘앙스 표현, 장문 서사 구성, 뛰어난 가독성</td>
+                <td data-label="추천 블로그 분야" className="p-4">브랜드 스토리텔링, 에세이, 가이드북</td>
+                <td data-label="필요 API 키" className="p-4 font-semibold text-slate-500">Anthropic API 키</td>
               </tr>
               <tr className="hover:bg-slate-50/50">
-                <td className="p-4 font-bold text-emerald-600 bg-emerald-50/30">이미지 엔진</td>
-                <td className="p-4 font-black text-slate-900">NanoBanana 2K / 4K / Pro</td>
-                <td className="p-4">본문 맥락 맞춤 고해상도 생성, 불필요한 가짜 텍스트 배제, 실사/일러스트</td>
-                <td className="p-4">모든 블로그 섹션별 맞춤 삽화</td>
-                <td className="p-4 font-semibold text-slate-500">Gemini API 키</td>
+                <td data-label="구분" className="p-4 font-bold text-emerald-600 bg-emerald-50/30">이미지 엔진</td>
+                <td data-label="엔진 명칭" className="p-4 font-black text-slate-900">NanoBanana 2K / 4K / Pro</td>
+                <td data-label="핵심 강점 및 스타일" className="p-4">본문 맥락 맞춤 고해상도 생성, 불필요한 가짜 텍스트 배제, 실사/일러스트</td>
+                <td data-label="추천 블로그 분야" className="p-4">모든 블로그 섹션별 맞춤 삽화</td>
+                <td data-label="필요 API 키" className="p-4 font-semibold text-slate-500">Gemini API 키</td>
               </tr>
             </tbody>
           </table>

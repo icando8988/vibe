@@ -12,7 +12,7 @@ export type FactTone = "value" | "waiting" | "error" | "none";
 export type Fact = { tone: FactTone; text: string };
 
 export type ChannelCard = {
-  channel: "threads" | "instagram" | "blog";
+  channel: "threads" | "blog";
   menu: string;
   href: string;
   setupHref: string;
@@ -43,9 +43,9 @@ function pending(needs: string[]): Fact {
   return { tone: "waiting", text: needs.length ? `준비 중(필요한 것: ${needs.join(", ")})` : "준비 중" };
 }
 
-function accountCard(listed: ConnectionListOutcome, channel: "threads" | "instagram", gateOpen: boolean): ChannelCard {
-  const name = channel === "threads" ? "Threads" : "Instagram";
-  const base = { channel, menu: channel === "threads" ? "쓰레드 자동화" : "인스타 자동화", href: `${BASE}/${channel}`, setupHref: `${BASE}/${channel}` };
+function accountCard(listed: ConnectionListOutcome, channel: "threads", gateOpen: boolean): ChannelCard {
+  const name = "Threads";
+  const base = { channel, menu: "쓰레드 자동화", href: `${BASE}/${channel}`, setupHref: `${BASE}/${channel}` };
   const gateNeed = gateOpen ? [] : ["실제 게시 허용"];
   if (listed.status !== "ok") {
     const connection: Fact = listed.status === "not_ready" ? { tone: "waiting", text: "연결 전" } : { tone: "error", text: "확인 실패" };
@@ -77,15 +77,16 @@ function blogCard(listed: TokenListOutcome): ChannelCard {
   return { ...base, ready: true, connection, automation: { tone: "value", text: "쓸 수 있음(확장 입력 뒤 직접 발행)" }, lastChecked };
 }
 
+/** 대시보드·연결 화면 채널 카드. Instagram 카드는 뺐다(주인님 12-06 "인스타그램 방식 연동은 사용안하니 삭제") — 인스타 연결은 키트가 맡는다. */
 export function buildChannelCards(connections: ConnectionListOutcome, tokens: TokenListOutcome, gateOpen: boolean): ChannelCard[] {
-  return [accountCard(connections, "threads", gateOpen), accountCard(connections, "instagram", gateOpen), blogCard(tokens)];
+  return [accountCard(connections, "threads", gateOpen), blogCard(tokens)];
 }
 
 /**
  * API 등록 화면 플랫폼 카드의 '계정' 칸(Design 사양 4-3). 해제되지 않은 연결의 계정 이름(@handle 등, 비밀값 아님)만 보인다.
  * 읽기 실패는 0이나 "없음"으로 보이지 않는다.
  */
-export function accountNames(listed: ConnectionListOutcome, channel: "threads" | "instagram"): Fact {
+export function accountNames(listed: ConnectionListOutcome, channel: "threads"): Fact {
   if (listed.status !== "ok") return listed.status === "not_ready" ? { tone: "waiting", text: "연결 전" } : { tone: "error", text: "확인 실패" };
   const rows = listed.connections.filter((c) => c.channel === channel && c.status !== "revoked");
   if (!rows.length) return { tone: "none", text: "없음" };

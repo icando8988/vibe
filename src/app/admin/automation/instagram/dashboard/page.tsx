@@ -169,7 +169,7 @@ export default async function DashboardPage() {
           </div>
           <Link
             href="/admin/automation/instagram/settings"
-            className="shrink-0 rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1 font-bold text-amber-200 hover:bg-amber-500/30 transition-colors"
+            className="shrink-0 inline-flex items-center rounded-lg bg-amber-500/20 border border-amber-500/40 px-3 py-1 max-sm:min-h-[44px] font-bold text-amber-200 hover:bg-amber-500/30 transition-colors"
           >
             계정 연결하러 가기 →
           </Link>
@@ -345,7 +345,7 @@ export default async function DashboardPage() {
               {upcoming.length}건
             </span>
           </div>
-          <Link href="/admin/automation/instagram/posts" className="text-xs text-pink-400 hover:text-pink-300 font-medium">
+          <Link href="/admin/automation/instagram/posts" className="text-xs text-pink-400 hover:text-pink-300 font-medium max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
             전체 보기 →
           </Link>
         </div>

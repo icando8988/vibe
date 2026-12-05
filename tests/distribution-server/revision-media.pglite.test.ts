@@ -38,14 +38,15 @@ async function ready(id = U.admin): Promise<MediaAssetDto> {
 }
 const ref = (a: MediaAssetDto, alt: string | null = null): M => ({ asset_id: a.id, variant_id: a.variant?.id ?? null, alt_text: alt });
 
-/** 원문 + instagram 초안. 저장 함수 rev(actor, expectedNo, preserveMedia|undefined) */
+// Instagram 배포 채널은 2026-12-06 삭제(새 초안 불가) — 첨부 규칙은 채널과 무관하므로 threads 초안으로 시험
+/** 원문 + threads 초안. 저장 함수 rev(actor, expectedNo, preserveMedia|undefined) */
 async function setup() {
   const c = await createContent(deps(), form({ title: "첨부 원문", body: "본문" }));
   if (c.status !== "ok") throw new Error("content");
   const d = await getContentDetail(readSourceOf(db, U.admin), c.data.contentId);
   if (d.status !== "ok" || !d.data?.current) throw new Error("detail");
   const versionId = d.data.current.id;
-  const dr = await createChannelDraft(deps(), form({ contentId: c.data.contentId, channel: "instagram" }));
+  const dr = await createChannelDraft(deps(), form({ contentId: c.data.contentId, channel: "threads" }));
   if (dr.status !== "ok") throw new Error("draft");
   const rev = (actor: string, no: number, media: M[] | string | undefined, body = `캡션 ${no}`) =>
     appendDraftRevision(deps(actor), form({
@@ -55,8 +56,8 @@ async function setup() {
   const detail = async (src: ReadSource = readSourceOf(db, U.admin)) => getContentDetail(src, c.data.contentId);
   const current = async () => {
     const x = await detail();
-    if (x.status !== "ok" || !x.data?.drafts.instagram?.revision) throw new Error("no revision");
-    return x.data.drafts.instagram.revision;
+    if (x.status !== "ok" || !x.data?.drafts.threads?.revision) throw new Error("no revision");
+    return x.data.drafts.threads.revision;
   };
   return { rev, detail, current, contentId: c.data.contentId };
 }
@@ -149,15 +150,15 @@ describe.skipIf(!PROJECT)("PGlite 왕복: 리비전 첨부 조회·보존·소�
     expect(dup.status === "invalid" && dup.errors.map((e) => e.field)).toEqual(["preserved"]);
     // 서비스 검증을 우회한 직접 RPC도 DB가 거부
     const d = await s.detail();
-    if (d.status !== "ok" || !d.data?.drafts.instagram || !d.data.current) throw new Error("detail");
+    if (d.status !== "ok" || !d.data?.drafts.threads || !d.data.current) throw new Error("detail");
     const raw = await rpc.rpc("distribution_append_draft_revision", {
-      p_actor_id: U.admin, p_draft_id: d.data.drafts.instagram.id, p_expected_revision_no: 0, p_expected_content_version_id: d.data.current.id,
+      p_actor_id: U.admin, p_draft_id: d.data.drafts.threads.id, p_expected_revision_no: 0, p_expected_content_version_id: d.data.current.id,
       p_body: "x", p_link_url: null, p_utm: {}, p_target_connection_id: null, p_target_external_account_id: null, p_validation: {}, p_media: [ref(a), ref(a)],
     });
     expect((raw.error as { message?: string } | null)?.message ?? "").toMatch(/^MEDIA_DUPLICATE:/);
     expect((await s.detail()).status).toBe("ok");
     const after = await s.detail();
-    expect(after.status === "ok" && after.data?.drafts.instagram?.currentRevisionNo).toBe(0); // 원자적: 리비전도 생기지 않음
+    expect(after.status === "ok" && after.data?.drafts.threads?.currentRevisionNo).toBe(0); // 원자적: 리비전도 생기지 않음
   });
 
   it("권리 정책: 권리 미승인(unreviewed) ready 자산 첨부 허용 — 게시 전 권리 검증은 별도(서명 단계)", async () => {

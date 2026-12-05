@@ -66,6 +66,19 @@ async function parseThreadsResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
+/**
+ * 게시용 응답 처리(컨테이너 만들기·게시, 2026-12-05 지휘자 승인 msg_8eb03d7256ad): 401·190이면 Meta 영어 문구 대신 다시 연결 안내.
+ * 연결하는 순간의 호출(코드 교환·장기 토큰·프로필)은 원인 문구가 필요해 parseThreadsResponse 그대로.
+ */
+async function parsePostingResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const body = await response.clone().json().catch(() => null);
+    const lost = threadsConnectionLost(response.status, body);
+    if (lost) throw lost;
+  }
+  return parseThreadsResponse<T>(response);
+}
+
 export function getThreadsAuthorizeUrl(state: string, appId: string, redirectUri: string): string {
   const params = new URLSearchParams({
     client_id: appId,
@@ -154,7 +167,7 @@ async function createThreadsContainer(params: {
     body: body.toString(),
   });
 
-  const result = await parseThreadsResponse<ThreadsContainerResponse>(response);
+  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
   return result.id;
 }
 
@@ -182,7 +195,7 @@ async function createThreadsCarouselItemContainer(params: {
     body: body.toString(),
   });
 
-  const result = await parseThreadsResponse<ThreadsContainerResponse>(response);
+  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
   return result.id;
 }
 
@@ -206,7 +219,7 @@ async function createThreadsCarouselParentContainer(params: {
     body: body.toString(),
   });
 
-  const result = await parseThreadsResponse<ThreadsContainerResponse>(response);
+  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
   return result.id;
 }
 
@@ -274,7 +287,7 @@ async function publishThreadsContainer(params: {
 
   let result: ThreadsPublishResponse;
   try {
-    result = await parseThreadsResponse<ThreadsPublishResponse>(response);
+    result = await parsePostingResponse<ThreadsPublishResponse>(response);
   } catch (error) {
     if (response.status >= 500) throw new ThreadsPublishOutcomeUnknownError();
     throw error;

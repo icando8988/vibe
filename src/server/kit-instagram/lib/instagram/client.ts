@@ -4,16 +4,12 @@ import type { InstagramAuthMethod } from "@/server/kit-instagram/types/database.
 // 이 모듈은 서버 코드에서만 import 해야 한다. Access Token이 브라우저로 전달되지 않도록
 // 여기서만 Instagram/Facebook Graph API(Meta)를 호출한다.
 //
-// 2026-09-07: 두 가지 연동 방식을 함께 지원한다.
+// 연동 방식: facebook_login(아래 1)과 unified_login(아래 1-b). Instagram 로그인(BYOK) 방식은 2026-12-06 주인님 지시로 삭제했다
+// (DB check 제약의 'instagram_login' 값은 그대로 — 남아도 해 없음, 이 값으로 저장된 연결은 읽는 쪽에서 연결 없음으로 본다).
 // 1) facebook_login — 회원 본인 Meta 앱(App ID/Secret)으로 Facebook 로그인 후
 //    연결된 Facebook 페이지의 인스타그램 비즈니스 계정을 찾는 방식. 2026-10-09부터 운영자 공용
 //    앱(META_APP_ID/SECRET 환경변수)은 쓰지 않는다 — 최상위 규칙(docs/TOP_RULE_PERSONAL_ACCOUNT_API.md).
 //    앱 ID/Secret은 호출부가 회원 본인 키(user_api_keys)에서 읽어 넘긴다.
-// 2) instagram_login — 회원이 각자 본인 소유 Meta 앱을 만들어 App ID/Secret을 등록하는
-//    "Instagram API with Instagram Login" 방식(threads-comment-reply, instagram-comment-reply,
-//    instagram-dm-reply와 동일 패턴). Facebook 페이지 연결이 필요 없고, AIMaster 루트
-//    CLAUDE.md의 "본인 API 키만 사용" 원칙에 맞는다. facebook_login이 안 되는 회원을 위한
-//    대체(fallback) 방법으로 제공한다.
 export type { InstagramAuthMethod };
 
 // 게시 함수·graphBaseFor는 공용 기준 코드 publish.ts로 옮겼다(2026-10-19, 동작 같음). 기존 import 호환을 위해 다시 내보낸다.
@@ -186,95 +182,4 @@ export async function findUnifiedInstagramAccounts(accessToken: string): Promise
     );
   }
   return results;
-}
-
-// ─────────────────────────────────────────────────────────────
-// 2) instagram_login — 회원 본인 Meta 앱(BYOK) 방식 (대체/fallback 방식)
-
-const INSTAGRAM_AUTHORIZE_BASE = "https://www.instagram.com/oauth/authorize";
-const INSTAGRAM_SHORT_TOKEN_URL = "https://api.instagram.com/oauth/access_token";
-const INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v25.0";
-
-// instagram_business_basic: 기본 프로필 조회. instagram_business_content_publish: 미디어
-// 컨테이너 생성 + 게시(피드/카드뉴스 게시에 필요).
-export const INSTAGRAM_LOGIN_SCOPES = "instagram_business_basic,instagram_business_content_publish";
-
-export function getInstagramAuthorizeUrl(state: string, appId: string, redirectUri: string): string {
-  const params = new URLSearchParams({
-    client_id: appId,
-    redirect_uri: redirectUri,
-    response_type: "code",
-    scope: INSTAGRAM_LOGIN_SCOPES,
-    state,
-  });
-  return `${INSTAGRAM_AUTHORIZE_BASE}?${params.toString()}`;
-}
-
-interface ShortLivedTokenResponse {
-  access_token: string;
-  user_id: string;
-}
-
-interface LongLivedTokenResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number; // 초 단위, 보통 60일
-}
-
-export async function exchangeInstagramCode(
-  code: string,
-  appId: string,
-  appSecret: string,
-  redirectUri: string,
-): Promise<ShortLivedTokenResponse> {
-  const body = new URLSearchParams({
-    client_id: appId,
-    client_secret: appSecret,
-    grant_type: "authorization_code",
-    redirect_uri: redirectUri,
-    code,
-  });
-
-  const response = await fetch(INSTAGRAM_SHORT_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-  if (!response.ok) {
-    throw new Error(`인스타그램 토큰 교환에 실패했습니다. (${response.status}) ${await response.text()}`);
-  }
-  return response.json();
-}
-
-/** 단기 토큰(1시간)을 장기 토큰(60일)으로 교환한다. */
-export async function exchangeForLongLivedToken(
-  shortLivedToken: string,
-  appSecret: string,
-): Promise<LongLivedTokenResponse> {
-  const params = new URLSearchParams({
-    grant_type: "ig_exchange_token",
-    client_secret: appSecret,
-    access_token: shortLivedToken,
-  });
-  const response = await fetch(`${INSTAGRAM_GRAPH_BASE}/access_token?${params.toString()}`);
-  if (!response.ok) {
-    throw new Error(`인스타그램 장기 토큰 교환에 실패했습니다. (${response.status}) ${await response.text()}`);
-  }
-  return response.json();
-}
-
-export interface InstagramAccountInfo {
-  igUserId: string;
-  username: string;
-}
-
-export async function getInstagramAccountInfo(accessToken: string, igUserId: string): Promise<InstagramAccountInfo> {
-  const params = new URLSearchParams({ fields: "username", access_token: accessToken });
-  const response = await fetch(`${INSTAGRAM_GRAPH_BASE}/${igUserId}?${params.toString()}`);
-  if (!response.ok) {
-    throw new Error(`인스타그램 계정 정보 조회에 실패했습니다. (${response.status}) ${await response.text()}`);
-  }
-  const data = (await response.json()) as { id?: string; username?: string };
-  if (!data.username) throw new Error("인스타그램 계정 정보를 찾지 못했습니다.");
-  return { igUserId, username: data.username };
 }

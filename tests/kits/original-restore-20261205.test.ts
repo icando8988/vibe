@@ -57,15 +57,17 @@ describe("1. 인스타: 독립 모드는 그대로, Meta 등록 주소는 실제
     expect(read("src/components/kit-instagram/layout/Sidebar.tsx")).toContain("카드뉴스 스튜디오");
     expect(read("src/app/api/automation/instagram/posts/dispatch-member/route.ts")).toContain("if (!IS_STANDALONE) await dispatchCardnewsPosts(10, { userId });");
   });
-  it("앱 도메인 = 리디렉션 주소(Facebook·Instagram 방식, 새·옛 갈래 모두)의 호스트", async () => {
+  it("앱 도메인 = 리디렉션 주소(Facebook·통합 로그인 방식, 새·옛 갈래 모두)의 호스트", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", SITE);
     const r = await import("@/server/kit-instagram/lib/oauthRedirect");
     expect(r.META_APP_DOMAIN).toBe("vibe-ten-nu.vercel.app");
-    for (const uri of [r.FACEBOOK_REDIRECT_NEW, r.FACEBOOK_REDIRECT_FOR("new"), r.FACEBOOK_REDIRECT_FOR("old"), r.INSTAGRAM_REDIRECT_NEW, r.INSTAGRAM_REDIRECT_FOR("new"), r.INSTAGRAM_REDIRECT_FOR("old")]) {
+    for (const uri of [r.FACEBOOK_REDIRECT_NEW, r.FACEBOOK_REDIRECT_FOR("new"), r.FACEBOOK_REDIRECT_FOR("old"), r.UNIFIED_REDIRECT_NEW, r.UNIFIED_REDIRECT_FOR("old")]) {
       expect(new URL(uri).host).toBe(r.META_APP_DOMAIN);
     }
     expect(r.FACEBOOK_REDIRECT_NEW).toBe(`${SITE}/api/automation/instagram/instagram/callback`);
-    expect(r.INSTAGRAM_REDIRECT_NEW).toBe(`${SITE}/api/automation/instagram/instagram/callback/byok`);
+    expect(r.UNIFIED_REDIRECT_NEW).toBe(`${SITE}/api/automation/instagram/instagram/callback/unified`);
+    // Instagram 로그인(BYOK) 주소는 2026-12-06 삭제
+    expect("INSTAGRAM_REDIRECT_NEW" in r).toBe(false);
   });
   it("사이트 주소 끝 빗금이 있어도 같은 호스트, 주소가 비면 빈 값(화면이 깨지지 않음)", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", `${SITE}/`);
@@ -80,10 +82,11 @@ describe("1. 인스타: 독립 모드는 그대로, Meta 등록 주소는 실제
     const s = read("src/app/admin/automation/instagram/settings/page.tsx");
     expect(s).toContain("<CopyAddress value={META_APP_DOMAIN} />");
     expect(s).toContain("<CopyAddress value={FACEBOOK_REDIRECT_NEW} />");
-    expect(s).toContain("<CopyAddress value={INSTAGRAM_REDIRECT_NEW} />");
+    expect(s).toContain("<CopyAddress value={UNIFIED_REDIRECT_NEW} />");
     expect(s).not.toContain('"buylife.xyz"');
     const a = read("src/server/kit-instagram/lib/actions/accounts.ts");
-    expect(a).toContain("getInstagramAuthorizeUrl(user.id, appId, INSTAGRAM_REDIRECT_FOR(callbackMode))");
+    expect(a).not.toContain("getInstagramAuthorizeUrl"); // BYOK 연결 시작 2026-12-06 삭제
+    expect(a).toContain("getUnifiedAuthorizeUrl(user.id, appId, configId, UNIFIED_REDIRECT_NEW)");
     expect(a).toContain("getFacebookAuthorizeUrl(user.id, appId, FACEBOOK_REDIRECT_FOR(callbackMode))");
   });
 });

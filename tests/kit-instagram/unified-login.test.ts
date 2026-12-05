@@ -169,18 +169,22 @@ describe("2. 코드 교환·계정 찾기(가짜 응답)", () => {
 });
 
 describe("3. 게시 호스트", () => {
-  it("unified_login·facebook_login은 graph.facebook.com, instagram_login만 graph.instagram.com", async () => {
+  it("모든 방식이 graph.facebook.com(graph.instagram.com 갈래는 2026-12-06 BYOK 삭제와 함께 없어짐)", async () => {
     const { graphBaseFor } = await import("@/server/kit-instagram/lib/instagram/publish");
     expect(graphBaseFor("unified_login")).toBe("https://graph.facebook.com/v21.0");
     expect(graphBaseFor("facebook_login")).toBe("https://graph.facebook.com/v21.0");
-    expect(graphBaseFor("instagram_login")).toBe("https://graph.instagram.com/v25.0");
+    expect(graphBaseFor("instagram_login")).toBe("https://graph.facebook.com/v21.0");
+    expect(readFileSync("src/server/kit-instagram/lib/instagram/publish.ts", "utf8")).not.toContain("https://graph.instagram.com");
   });
   it("공용 계정 게시 권한·카드뉴스 방식 값에 unified_login이 들어 있다(페이지 없이도 게시 가능)", () => {
     const m = readFileSync("src/server/kit-instagram/lib/instagram/memberAccount.ts", "utf8");
     expect(m).toContain('unified_login: ["instagram_basic", "instagram_content_publish"],');
     expect(m).toContain('(a.authMethod !== "facebook_login" || pageId)');
     const c = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/memberAccount.ts", "utf8");
-    expect(c).toContain('return v === "facebook_login" || v === "unified_login" ? v : "instagram_login";');
+    expect(c).toContain('return v === "facebook_login" || v === "unified_login" ? v : null;');
+    // 삭제된 BYOK 방식 권한 표는 두 곳 모두 없음
+    expect(m).not.toContain("instagram_business_");
+    expect(c).not.toContain("instagram_business_");
   });
 });
 
@@ -206,11 +210,38 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
     expect(u.searchParams.get("redirect_uri")).toBe(`${SITE}/api/automation/instagram/instagram/callback/unified`);
     expect(u.searchParams.has("scope")).toBe(false);
   });
-  it("Facebook 앱 쌍이 없으면 meta 앱 쌍으로(facebook_login과 같은 순서)", async () => {
+  it("옛 Instagram 앱(meta) 쌍만 있으면 쓰지 않고 Facebook 앱 키 안내(2026-12-06 meta 대체 삭제)", async () => {
     keys.meta_app_id = "555555555";
     keys.meta_app_secret = "s".repeat(32);
     keys.unified_config_id = CONFIG_ID;
-    expect(new URL(await run("unified_login")).searchParams.get("client_id")).toBe("555555555");
+    const url = await run("unified_login");
+    expect(url.startsWith("/admin/automation/instagram/settings?error=connect_failed")).toBe(true);
+    expect(decodeURIComponent(url)).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
+  });
+  it("통합 로그인은 Facebook 앱 쌍 + instagram_unified_config_id만 쓴다(옛 meta·instagram_app 칸 값은 무시)", async () => {
+    keys.facebook_app_id = APP_ID;
+    keys.facebook_app_secret = "s".repeat(32);
+    keys.unified_config_id = CONFIG_ID;
+    keys.meta_app_id = "555555555";
+    keys.meta_app_secret = "m".repeat(32);
+    const u = new URL(await run("unified_login"));
+    expect(u.searchParams.get("client_id")).toBe(APP_ID);
+    expect(u.searchParams.get("config_id")).toBe(CONFIG_ID);
+    // 키트 키 → 사이트 키: 통합 로그인이 쓰는 세 칸은 Facebook 짝과 구성 ID, Instagram 앱 칸 대체 없음
+    const { KIT_TO_SITE_KEY } = await import("@/server/kit-instagram/lib/operatorKeys");
+    expect([KIT_TO_SITE_KEY.facebook_app_id, KIT_TO_SITE_KEY.facebook_app_secret, KIT_TO_SITE_KEY.unified_config_id]).toEqual(["facebook_app_id", "facebook_app_secret", "instagram_unified_config_id"]);
+    expect(Object.values(KIT_TO_SITE_KEY) as string[]).not.toContain("instagram_app_id");
+    expect(Object.values(KIT_TO_SITE_KEY) as string[]).not.toContain("instagram_app_secret");
+    // 연결 시작·두 콜백 소스에 옛 칸 이름이 없다
+    for (const f of [
+      "src/server/kit-instagram/lib/actions/accounts.ts",
+      "src/server/kit-instagram/lib/apiKeys.ts",
+      "src/app/api/automation/instagram/instagram/callback/route.ts",
+      "src/app/api/automation/instagram/instagram/callback/unified/route.ts",
+    ]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(/meta_app_(id|secret)|instagram_app_(id|secret)/);
+    }
   });
   it("구성 ID 없음·숫자 아님 → 설정 화면 안내(로그인 창으로 안 감)", async () => {
     keys.facebook_app_id = APP_ID;
@@ -222,11 +253,11 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
       expect(decodeURIComponent(url)).toContain("통합 로그인 구성 ID");
     }
   });
-  it("앱 쌍이 없으면 같은 칸 쌍 안내", async () => {
+  it("앱 쌍이 없으면 Facebook 앱 키 안내", async () => {
     keys.unified_config_id = CONFIG_ID;
-    expect(decodeURIComponent(await run("unified_login"))).toContain("같은 칸 묶음");
+    expect(decodeURIComponent(await run("unified_login"))).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
   });
-  it("기존 두 방식과 모르는 값은 예전 그대로", async () => {
+  it("Facebook 방식·모르는 값은 예전 그대로, 옛 instagram_login 값도 Facebook 창으로(BYOK 2026-12-06 삭제)", async () => {
     keys.facebook_app_id = APP_ID;
     keys.facebook_app_secret = "s".repeat(32);
     keys.meta_app_id = "555555555";
@@ -234,11 +265,14 @@ describe("4. 연결 시작 서버 액션(method=unified_login)", () => {
     expect(fb.searchParams.get("scope")).toContain("pages_show_list");
     expect(fb.searchParams.has("config_id")).toBe(false);
     expect(new URL(await run("weird")).searchParams.get("scope")).toContain("pages_show_list");
-    expect(new URL(await run("instagram_login")).origin).toBe("https://www.instagram.com");
+    const old = new URL(await run("instagram_login"));
+    expect(old.origin).toBe("https://www.facebook.com");
+    expect(old.searchParams.get("scope")).toContain("pages_show_list");
+    expect(old.searchParams.get("client_id")).toBe(APP_ID); // meta 칸(555555555)이 아니라 Facebook 쌍
   });
 });
 
-describe("4-b. 같은 칸 쌍: Facebook 앱 ID만 있고 시크릿 없음 + Instagram 앱 쌍(예전 결함 경우)", () => {
+describe("4-b. 같은 칸 쌍: Facebook 앱 ID만 있고 시크릿 없음 + 옛 Instagram 앱 쌍 → 연결하지 않음(2026-12-06 meta 대체 삭제)", () => {
   const run = async (method: string) => {
     const { connectInstagramAccountAction } = await import("@/server/kit-instagram/lib/actions/accounts");
     const f = new FormData();
@@ -251,40 +285,36 @@ describe("4-b. 같은 칸 쌍: Facebook 앱 ID만 있고 시크릿 없음 + Inst
     }
     throw new Error("redirect 없음");
   };
-  it("연결 시작은 meta 쌍 ID로(facebook_login·unified_login 모두)", async () => {
+  it("연결 시작은 meta 쌍으로 가지 않고 Facebook 앱 키 안내(facebook_login·unified_login 모두)", async () => {
     keys.facebook_app_id = APP_ID;
     keys.meta_app_id = "555555555";
     keys.meta_app_secret = "m".repeat(32);
     keys.unified_config_id = CONFIG_ID;
-    expect(new URL(await run("facebook_login")).searchParams.get("client_id")).toBe("555555555");
-    expect(new URL(await run("unified_login")).searchParams.get("client_id")).toBe("555555555");
+    for (const m of ["facebook_login", "unified_login"]) {
+      const url = await run(m);
+      expect(url.startsWith("/admin/automation/instagram/settings?error=connect_failed"), m).toBe(true);
+      expect(decodeURIComponent(url)).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
+    }
   });
-  it("Facebook 콜백도 같은 meta 쌍으로 코드 교환(연결 시작과 같은 앱)", async () => {
+  it("Facebook 콜백도 meta 쌍으로 코드 교환하지 않음(Meta 호출 없음)", async () => {
     keys.facebook_app_id = APP_ID;
     keys.meta_app_id = "555555555";
     keys.meta_app_secret = "m".repeat(32);
-    const { calls } = mockFetch([
-      { status: 200, body: { access_token: "SHORT" } },
-      { status: 200, body: { access_token: "LONG", expires_in: 5184000 } },
-      { status: 200, body: { data: [{ id: "P1", access_token: "PT", name: "페이지" }] } },
-      { status: 200, body: { instagram_business_account: { id: "IG1" } } },
-      { status: 200, body: { username: "a" } },
-    ]);
+    const spy = vi.spyOn(globalThis, "fetch");
     const { GET } = await import("@/app/api/automation/instagram/instagram/callback/route");
     const { NextRequest } = await import("next/server");
     const res = await GET(new NextRequest(`${SITE}/api/automation/instagram/instagram/callback?code=C&state=${USER}`));
-    expect(res.headers.get("location")).toBe(`${SITE}/admin/automation/instagram/accounts/select`);
-    const ex = new URL(calls[0]!);
-    expect(ex.searchParams.get("client_id")).toBe("555555555");
-    expect(ex.searchParams.get("client_secret")).toBe("m".repeat(32));
-    expect(new URL(calls[1]!).searchParams.get("client_id")).toBe("555555555");
+    const loc = res.headers.get("location") ?? "";
+    expect(loc.startsWith(`${SITE}/admin/automation/instagram/settings?error=connect_failed&reason=`)).toBe(true);
+    expect(decodeURIComponent(loc)).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
+    expect(spy).not.toHaveBeenCalled();
   });
-  it("두 쌍 모두 불완전하면 연결 시작에서 같은 칸 쌍 안내(Meta로 안 감)", async () => {
+  it("두 쌍 모두 불완전하면 연결 시작에서 Facebook 앱 키 안내(Meta로 안 감)", async () => {
     keys.facebook_app_id = APP_ID;
     keys.meta_app_secret = "m".repeat(32);
     const url = await run("facebook_login");
     expect(url.startsWith("/admin/automation/instagram/settings?error=connect_failed")).toBe(true);
-    expect(decodeURIComponent(url)).toContain("같은 칸 묶음");
+    expect(decodeURIComponent(url)).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
   });
 });
 
@@ -361,7 +391,7 @@ describe("6. 콜백(가짜 응답)", () => {
     const spy = vi.spyOn(globalThis, "fetch");
     const loc = (await call(`code=C&state=${USER}`)).headers.get("location") ?? "";
     expect(loc.startsWith(`${SITE}/admin/automation/instagram/settings?error=connect_failed&reason=`)).toBe(true);
-    expect(decodeURIComponent(loc)).toContain("같은 칸 묶음");
+    expect(decodeURIComponent(loc)).toContain("Facebook 앱 ID와 시크릿 코드를 함께");
     expect(spy).not.toHaveBeenCalled();
   });
 });

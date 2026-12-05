@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusNotice } from "../status-notice";
-import { CAPABILITY_FEATURES, CAPABILITY_LABEL, CHANNELS, CHANNEL_INFO, currentCapabilities, modeAvailability } from "./readiness";
-import type { Channel, JobStatus } from "@/lib/distribution/types";
+import { CAPABILITY_FEATURES, CAPABILITY_LABEL, CHANNELS, CHANNEL_INFO, currentCapabilities, modeAvailability, type ConsoleChannel } from "./readiness";
+import type { JobStatus } from "@/lib/distribution/types";
 
 /**
  * 콘솔 공통 상태 표시 (AUTOPOST-CONSOLE-UI, 설계 7절 공통 상태).
@@ -64,8 +64,8 @@ export function IdLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** 세 채널 방식·차단 사유 카드. 연결·건수·실적 숫자는 넣지 않는다. */
-export function ChannelCards({ hrefFor }: { hrefFor?: (channel: Channel) => string }) {
+/** 채널(블로그·Threads) 방식·차단 사유 카드. 연결·건수·실적 숫자는 넣지 않는다. */
+export function ChannelCards({ hrefFor }: { hrefFor?: (channel: ConsoleChannel) => string }) {
   return (
     <ul className="dc-cards">
       {CHANNELS.map((channel) => {
@@ -91,7 +91,7 @@ export function ChannelCards({ hrefFor }: { hrefFor?: (channel: Channel) => stri
 }
 
 /** 채널별 모드 허용·실행 가능 상태 표. */
-export function ModeTable({ channel }: { channel: Channel }) {
+export function ModeTable({ channel }: { channel: ConsoleChannel }) {
   const rows = modeAvailability(channel);
   return (
     <div className="dc-table-wrap">
@@ -119,7 +119,7 @@ export function ModeTable({ channel }: { channel: Channel }) {
 }
 
 /** 채널별 기능 준비도 표(현재 전부 미검증). */
-export function CapabilityTable({ channel }: { channel: Channel }) {
+export function CapabilityTable({ channel }: { channel: ConsoleChannel }) {
   const caps = currentCapabilities(channel);
   return (
     <div className="dc-table-wrap">
@@ -240,8 +240,8 @@ export function Dependencies({ items }: { items: string[] }) {
 }
 
 /** 채널 표식(A안 channel-mark). 장식이며 채널 이름은 옆 텍스트로 읽는다. */
-export function ChannelMark({ channel }: { channel: Channel }) {
-  const letter = { blog: "B", threads: "T", instagram: "I" }[channel];
+export function ChannelMark({ channel }: { channel: ConsoleChannel }) {
+  const letter = { blog: "B", threads: "T" }[channel];
   return (
     <span className="dc-channel-mark" aria-hidden="true">
       {letter}

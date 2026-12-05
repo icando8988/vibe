@@ -39,6 +39,8 @@ svg {
 
 .dc-console .dc-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.6rem; align-items: start; }
 .dc-console .dc-sidebar { position: sticky; top: 1rem; background: var(--ds-paper); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: 1.2rem .8rem; }
+.dc-console .dc-sidebar { border-top: 4px solid #ffcf5a; } /* C안 하위 메뉴 카드 위 노란 띠(주인님 12-06) */
+.dc-console .ds-admin-band-inner { width: min(1440px, calc(100% - 2rem)); } /* C안: 콘솔 화면 띠 글자를 아래 콘솔 틀 왼쪽 끝에 맞춤 */
 .dc-console .dc-brand { margin: 0 .5rem 1rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.3; }
 .dc-console .dc-brand small { display: block; margin-top: .2rem; font-size: .75rem; font-weight: 500; color: var(--ds-muted); letter-spacing: 0; }
 .dc-console .dc-nav-label { margin: 1rem .5rem .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .05em; color: var(--ds-muted); }
@@ -111,7 +113,7 @@ svg {
 .dc-console .ds-editor-fields input:not([type=radio]):not([type=checkbox]), .dc-console .ds-editor-fields textarea, .dc-console .ds-editor-fields select {
   width: 100%; min-width: 0; min-height: 48px; padding: .65rem .8rem; border: 1px solid var(--ds-muted); border-radius: 8px; background: var(--ds-paper); color: var(--ds-ink); font: inherit;
 }
-.dc-console .ds-button:disabled, .dc-console fieldset:disabled input, .dc-console fieldset:disabled select, .dc-console fieldset:disabled textarea { cursor: not-allowed; opacity: .7; background: #eef1f6; }
+.dc-console fieldset:disabled input, .dc-console fieldset:disabled select, .dc-console fieldset:disabled textarea { cursor: not-allowed; opacity: .7; background: #eef1f6; }
 
 /* /admin 관리 홈의 콘솔 진입 카드(콘솔 밖 PageMain) */
 .dc-admin-entry { margin-top: 2rem; padding: 1.3rem 1.4rem; border: 1px solid #d7e4ff; border-radius: var(--ds-radius); background: linear-gradient(110deg, var(--ds-blue-soft), var(--ds-paper)); }
@@ -128,6 +130,7 @@ svg {
 }
 @media (max-width: 700px) {
   .dc-console .dc-frame { width: calc(100% - 1.5rem); }
+  .dc-console .ds-admin-band-inner { width: calc(100% - 1.5rem); }
   .dc-console .dc-split-even, .dc-console .dc-facts { grid-template-columns: minmax(0, 1fr); }
   .dc-console .dc-panel, .dc-console .dc-card { padding: 1rem; border-radius: 12px; }
   .dc-console .dc-channel-links ul { flex-direction: column; } /* DQ-03 */

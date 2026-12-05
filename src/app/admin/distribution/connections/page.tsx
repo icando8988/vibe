@@ -59,6 +59,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         <p className="ds-muted">글 생성과 계정 연결에 쓰는 키를 등록하고, 글 생성에 쓸 AI와 모델을 고릅니다. 화면에서 등록한 키가 서버 설정값보다 먼저 쓰입니다.</p>
         <ApiKeyCards result={keys} prefs={aiPrefs} previews={previews} />
       </section>
+      {/* Instagram 카드는 뺐다(주인님 12-06 "인스타그램 방식 연동은 사용안하니 삭제") — CHANNELS(화면 목록)에 없음. 인스타 계정 연결은 인스타 자동화 설정 화면이 맡는다. */}
       {CHANNELS.map((c) => (
         <section key={c} aria-labelledby={`cn-${c}`} className="dc-block dc-card">
           <h2 id={`cn-${c}`}>{CHANNEL_INFO[c].label}</h2>
@@ -79,31 +80,22 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
                 Blog 확장 인증 토큰 관리
               </Link>
             </p>
-          ) : c === "threads" ? (
+          ) : (
             <p>
               공식 Threads 로그인으로 계정을 연결합니다(연결만으로는 게시되지 않음, 실제 게시는 원고 화면 ‘지금 발행’):{" "}
               <Link className="ds-text-link" href="/admin/distribution/connections/threads">
                 Threads 계정 연결
               </Link>
             </p>
-          ) : (
-            <>
-              <p>
-                Instagram 로그인(비즈니스·크리에이터 전문 계정)으로 계정을 연결합니다(연결해도 실제 게시 기능은 아직 없음):{" "}
-                <Link className="ds-text-link" href="/admin/distribution/connections/instagram">
-                  Instagram 계정 연결
-                </Link>
-              </p>
-              <p>
-                지금은 캡션 초안·검토(원문 화면의 채널 초안)와 게시에 쓸 이미지의 권리 관리를 할 수 있습니다:{" "}
-                <Link className="ds-text-link" href="/admin/distribution/media">
-                  미디어·권리
-                </Link>
-              </p>
-            </>
           )}
         </section>
       ))}
+      <p className="ds-muted" data-instagram-kit-note>
+        Instagram 계정 연결은 인스타 자동화의 설정 화면에서 합니다(Facebook 페이지 방식·통합 로그인):{" "}
+        <Link className="ds-text-link" href="/admin/automation/instagram/settings">
+          인스타 자동화 설정
+        </Link>
+      </p>
       <section aria-labelledby="cn-controls" className="dc-block">
         <h2 id="cn-controls">게시 스위치</h2>
         <p>채널별 실제 게시를 막거나 여는 스위치는 따로 모았습니다.</p>

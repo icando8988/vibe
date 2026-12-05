@@ -188,7 +188,7 @@ export function MediaGateNotice({ listState }: { listState: "ok" | "not_ready" |
   return (
     <StatusNotice tone={listState === "ok" ? "info" : "warning"} title="미디어 기능 상태 · 업로드 비활성 · 실제 게시 없음">
       <p>{metadata}</p>
-      <p>이미지 업로드는 최종 계약 인수와 저장소 연결 검증 전이라 비활성입니다. 권리를 승인해도 Instagram 실제 게시 기능은 아직 없습니다.</p>
+      <p>이미지 업로드는 최종 계약 인수와 저장소 연결 검증 전이라 비활성입니다. 권리 승인은 게시를 뜻하지 않습니다.</p>
     </StatusNotice>
   );
 }

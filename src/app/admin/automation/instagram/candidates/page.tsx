@@ -92,7 +92,7 @@ export default async function CandidatesPage() {
         />
       </div>
 
-      <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제</h2>
+      <h2 className="mb-3 text-lg font-medium text-neutral-100">수집된 게시글 주제</h2>
       <CandidateList candidates={candidates ?? []} />
     </div>
   );

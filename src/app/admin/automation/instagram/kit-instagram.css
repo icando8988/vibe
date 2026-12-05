@@ -189,3 +189,12 @@
   flex-shrink: 1;
   min-width: 0;
 }
+
+/* 사이트 보완(작은 단추 2차, 2026-12-06): 640px 미만에서 설정 화면 키 발급·가입 바로가기 누르는 칸 44px(28.7px였음). 넓은 화면은 키트 그대로. */
+@media (width < 40rem) {
+  .kit-instagram .btn-create-key,
+  .kit-instagram .btn-platform-signup {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}

@@ -78,7 +78,8 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
     title: "플랫폼 앱 키",
     note: "계정 연결에 쓰는 Meta 앱 값입니다. 시크릿 코드는 저장한 뒤 전부 가립니다.",
     // instagram_unified_config_id: 인스타 통합 로그인 구성 ID(주인님 12-05 결정). 비밀값 아님 — SECRET_KEY_PROVIDERS에 넣지 않고 공통 미리보기 규칙 그대로.
-    providers: ["threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret", "facebook_app_id", "facebook_app_secret", "instagram_unified_config_id"],
+    // Instagram 앱 ID·시크릿 칸은 뺐다(주인님 12-06 "인스타그램 방식 연동은 사용안하니 삭제"). 키 종류는 Backend가 서버에서 지운다(BE-DIST-INSTA-REMOVE).
+    providers: ["threads_app_id", "threads_app_secret", "facebook_app_id", "facebook_app_secret", "instagram_unified_config_id"],
   },
   {
     id: "cn-keys-ai",
@@ -104,7 +105,7 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
 /** 화면에 그리지 않는 키(주인님 12-05 "Pexels 사용 안해 삭제해줘", 모든 화면). 키 종류·저장값은 그대로 두고 화면에서만 뺀다. */
 export const HIDDEN_KEY_PROVIDERS: readonly ApiKeyProvider[] = Object.freeze(["pexels_api_key"]);
 
-export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "instagram_app_secret", "facebook_app_secret"]);
+export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "facebook_app_secret"]);
 
 export const FULL_MASK = "••••••••";
 

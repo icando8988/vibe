@@ -10,11 +10,11 @@ import "server-only";
 export type InstagramAuthMethod = "facebook_login" | "instagram_login" | "unified_login";
 
 const FACEBOOK_GRAPH_BASE = "https://graph.facebook.com/v21.0";
-const INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v25.0";
 
-/** 연동 방식에 맞는 Graph API host를 반환한다. Instagram 로그인만 graph.instagram.com, Facebook 로그인·통합 로그인(unified_login, 2026-12-05)은 graph.facebook.com. */
+/** 연동 방식에 맞는 Graph API host. Facebook 로그인·통합 로그인 모두 graph.facebook.com(Instagram 로그인(BYOK)·graph.instagram.com 갈래는 2026-12-06 삭제 — 그 방식 연결은 게시 계정 고르기에서 걸러진다). */
 export function graphBaseFor(method: InstagramAuthMethod): string {
-  return method === "instagram_login" ? INSTAGRAM_GRAPH_BASE : FACEBOOK_GRAPH_BASE;
+  void method;
+  return FACEBOOK_GRAPH_BASE;
 }
 
 // ── 연결 끊김 판정(2026-12-05, Claude-IT12master msg_b8d81979d472) ──

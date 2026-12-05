@@ -22,28 +22,28 @@ export interface MemberInstagramAccount {
 
 // 로그인 방식별 게시에 꼭 필요한 권한(INSTA 포스팅 lib/instagram/memberAccount.ts PUBLISH_SCOPES와 같음)
 const PUBLISH_SCOPES: Record<string, string[]> = {
-  instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish"],
   unified_login: ["instagram_basic", "instagram_content_publish"],
 };
 
-/** 저장된 방식 값 → 게시 방식. 모르는 값은 예전처럼 instagram_login(graph.instagram.com). */
-function toAuthMethod(v: string | null | undefined): InstagramAuthMethod {
-  return v === "facebook_login" || v === "unified_login" ? v : "instagram_login";
+/** 저장된 방식 값 → 게시 방식. Instagram 로그인(BYOK) 방식은 2026-12-06 삭제 — 그 값·모르는 값은 null(연결 없음, 다시 연결 안내). */
+function toAuthMethod(v: string | null | undefined): InstagramAuthMethod | null {
+  return v === "facebook_login" || v === "unified_login" ? v : null;
 }
 
 export async function getMemberInstagramAccount(userId: string): Promise<MemberInstagramAccount | null> {
   const shared = await getMemberAccount(createAdminClient(), userId, "instagram");
   if (shared.status !== "not_connected") {
     const a = shared.account;
-    const need = a.authMethod ? PUBLISH_SCOPES[a.authMethod] : undefined;
-    if (need && !a.needsReconnect && need.every((sc) => a.grantedScopes.includes(sc))) {
+    const method = toAuthMethod(a.authMethod);
+    const need = method ? PUBLISH_SCOPES[method] : undefined;
+    if (method && need && !a.needsReconnect && need.every((sc) => a.grantedScopes.includes(sc))) {
       const expiresAt = a.tokenExpiresAt ? new Date(a.tokenExpiresAt).getTime() : null;
       return {
         igUserId: a.externalId,
         username: a.username ?? "",
         accessToken: a.accessToken,
-        authMethod: toAuthMethod(a.authMethod),
+        authMethod: method,
         expired: expiresAt !== null && expiresAt <= Date.now(),
       };
     }
@@ -52,12 +52,14 @@ export async function getMemberInstagramAccount(userId: string): Promise<MemberI
   // 이식: 토큰은 봉투를 풀어서(accountStore). 표는 회원당 한 줄(user_id 고유)이라 정렬은 필요 없다.
   const data = await readInstaAccount(userId);
   if (!data?.access_token || !data.ig_user_id) return null;
+  const method = toAuthMethod(data.auth_method);
+  if (!method) return null; // 삭제된 BYOK 방식 연결은 연결 없음(2026-12-06)
   const expiresAt = data.token_expires_at ? new Date(data.token_expires_at).getTime() : null;
   return {
     igUserId: data.ig_user_id,
     username: data.ig_username ?? "",
     accessToken: data.access_token,
-    authMethod: toAuthMethod(data.auth_method),
+    authMethod: method,
     expired: expiresAt !== null && expiresAt <= Date.now(),
   };
 }

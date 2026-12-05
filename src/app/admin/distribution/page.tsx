@@ -58,7 +58,8 @@ export default async function DistributionOverviewPage() {
   const attentionJobs = jobRows.filter(jobNeedsAttention);
   const cards = buildChannelCards(connections, tokens, LIVE_GATE_OPEN);
   const attentionConnections = connections.status === "ok"
-    ? connections.connections.filter((c) => c.status === "reauth_required" || (c.status === "connected" && c.expired))
+    // Instagram 연결 화면은 지웠다(주인님 12-06) — 다시 연결할 화면이 있는 Threads만 조치 목록에 올린다.
+    ? connections.connections.filter((c) => c.channel === "threads" && (c.status === "reauth_required" || (c.status === "connected" && c.expired)))
     : [];
 
   const metrics = [
@@ -74,6 +75,8 @@ export default async function DistributionOverviewPage() {
       isRoot
       title="대시보드"
       description="콘텐츠와 세 채널의 현재 상태를 한눈에 봅니다."
+      // C안 얇은 사진 띠(주인님 12-06 "C안으로 진행해"·"얇은 띠 다시 넣기"). 띠가 h1·설명을 맡는다.
+      band={{ kicker: "콘텐츠 배포", photo: "band", position: "50% 55%", lead: "콘텐츠와 세 채널의 현재 상태를 한눈에 봅니다." }}
       actions={canWrite ? <Link className="ds-button ds-button--primary" href={routes.newContent}>새 원고 작성</Link> : undefined}
       gateNotice={<p className={styles.state}>예약 자동 게시는 준비 중입니다. 네이버 블로그는 확장 입력 후 직접 발행할 수 있습니다.</p>}
     >

@@ -84,7 +84,7 @@ export function TemplateBox() {
 
   return (
     <Card className="space-y-3">
-      <h2 className="text-sm font-bold text-gray-900">내 템플릿</h2>
+      <h2 className="text-sm font-bold text-slate-100">내 템플릿</h2>
       <p className="text-[11px] text-gray-500">자주 쓰는 디자인(화풍·글자·배치·효과)을 저장해 두고 다른 프로젝트에서 불러옵니다. 문구와 이미지는 저장하지 않습니다.</p>
 
       {templates === null ? (

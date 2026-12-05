@@ -26,7 +26,8 @@ export const SOURCE_LABEL: Record<string, string> = {
   other: "기타",
 };
 
-export const MEDIA_CHANNELS = ["blog", "threads", "instagram"] as const;
+// Instagram은 뺐다(주인님 12-06) — 서버도 instagram 허용 채널을 받지 않는다(Backend BE-DIST-INSTA-REMOVE).
+export const MEDIA_CHANNELS = ["blog", "threads"] as const;
 export const CHANNEL_LABEL: Record<string, string> = { blog: "Blog", threads: "Threads", instagram: "Instagram" };
 
 /** 처리 실패 코드 → 사람이 읽는 이유(계약 §3 코드 목록, 정책 수치는 §6). 모르는 코드는 원문 코드만. */

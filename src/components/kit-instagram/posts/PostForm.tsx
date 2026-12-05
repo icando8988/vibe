@@ -613,7 +613,7 @@ export function PostForm({
                 key={item}
                 type="button"
                 onClick={() => setTopic(item)}
-                className="rounded-full border border-[#262c3d] bg-[#0d0f17] px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                className="rounded-full border border-[#262c3d] bg-[#0d0f17] px-2.5 py-1 max-sm:min-h-[44px] max-sm:px-3.5 text-xs text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
               >
                 {item}
               </button>

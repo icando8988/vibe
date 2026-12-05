@@ -62,18 +62,6 @@ const PLATFORM_LINKS: Record<string, { keyUrl: string; keyLabel: string; signupU
     signupUrl: "https://www.pexels.com/",
     signupLabel: "플랫폼 가입",
   },
-  meta_app_id: {
-    keyUrl: "https://developers.facebook.com/apps/",
-    keyLabel: "Meta 앱 콘솔",
-    signupUrl: "https://developers.facebook.com/",
-    signupLabel: "개발자 가입",
-  },
-  meta_app_secret: {
-    keyUrl: "https://developers.facebook.com/apps/",
-    keyLabel: "Meta 앱 시크릿",
-    signupUrl: "https://developers.facebook.com/",
-    signupLabel: "개발자 가입",
-  },
   facebook_app_id: {
     keyUrl: "https://developers.facebook.com/apps/",
     keyLabel: "Facebook 앱 콘솔",
@@ -142,7 +130,7 @@ export function ApiKeyRow({
               href={`${GUIDE_BASE_URL}${guideId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-pink-300 hover:bg-pink-500/10 hover:text-pink-200 transition-colors"
+              className="whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-pink-300 hover:bg-pink-500/10 hover:text-pink-200 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] max-sm:px-3"
               title={`${label} 발급·연동 방법 매뉴얼 (새 창)`}
             >
               📖 발급 방법

@@ -1,7 +1,7 @@
 /**
- * FE-REVISION-MEDIA-038 — 채널 초안 페이지 배선: 서버 렌더 문자열 + 서버 parsePreserved 대조(브라우저 실측 아님).
- * 실제 DB roundtrip(DTO toRevision media 보존)은 Backend037 소관 — 여기서는 렌더된 입력이 서버 파서를 그대로 통과하는지와
- * 다시 불러온 첨부가 화면에 유지 선택으로 나오는지를 본다.
+ * FE-REVISION-MEDIA-038 — 채널 초안 페이지 배선: 서버 렌더 문자열(브라우저 실측 아님).
+ * 12-06 주인님 지시로 Instagram 채널(이미지 1장 선택)을 뺐다. 블로그·Threads가 기존 첨부를 hidden preserveMedia로 그대로 보존하는지와
+ * instagram 주소가 저장 폼 없이 잘못된 채널 안내만 보이는지를 본다.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,7 +28,6 @@ vi.mock("@/server/distribution/automation/threads/publish-service", () => ({ get
 vi.mock("@/app/admin/automation/threads/publish-actions", () => ({ publishThreadsNowAction: async () => undefined }));
 
 const Page = (await import("@/app/admin/distribution/contents/[contentId]/channels/[channel]/page")).default;
-const { parsePreserved } = await import("@/server/distribution/content-service");
 
 const CID = "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f";
 const DID = "1e1e1e1e-1e1e-4e1e-8e1e-1e1e1e1e1e1e";
@@ -68,80 +67,20 @@ const decode = (v: string) => v.replace(/&quot;/g, '"').replace(/&amp;/g, "&").r
 function hiddenAll(out: string, name: string): string[] {
   return [...out.matchAll(new RegExp(`<input type="hidden" name="${name}" value="([^"]*)"`, "g"))].map((m) => decode(m[1]!));
 }
-/** 렌더된 hidden 입력으로 서버 FormData를 만든다(사용자가 손대지 않은 제출). */
-function formOf(out: string): FormData {
-  const fd = new FormData();
-  for (const m of out.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)) fd.append(m[1]!, decode(m[2]!));
-  return fd;
-}
 
 beforeEach(() => {
   mediaLoads.mockClear();
   state.media = { view: { state: "ok", assets: [asset(A, VA), asset(B, VB, { rightsState: "approved", allowedChannels: ["blog"] })] }, assets: null };
 });
 
-describe("Instagram 초안: 이미지 선택 배선", () => {
-  it("현재 첨부를 기본 유지로 렌더, preserveMedia hidden은 셀렉터 하나만(중복 없음), 서버 파서가 그대로 받아 첨부·변형·대체텍스트·순서 보존", async () => {
-    const media = [{ asset_id: A, variant_id: VA, alt_text: "바다" }];
-    state.detail = detailWith("instagram", media);
+describe("Instagram 채널 삭제(주인님 12-06)", () => {
+  it("instagram 주소는 잘못된 채널 안내만: 저장 폼·preserveMedia·이미지 선택 없음, 미디어 목록도 읽지 않음", async () => {
+    state.detail = detailWith("instagram", [{ asset_id: A, variant_id: VA, alt_text: null }]);
     const out = await render("instagram");
-    const pm = hiddenAll(out, "preserveMedia");
-    expect(pm).toHaveLength(1);
-    expect(JSON.parse(pm[0]!)).toEqual(media);
-    expect(out).toContain("<legend>이미지(단일)</legend>");
-    expect(out).toContain("지금 첨부 유지");
-    // 본문만 고쳐 저장(선택 미변경) → 서버 parsePreserved(037 requireMedia 포함)가 같은 첨부·UTM을 돌려준다
-    const parsed = parsePreserved(formOf(out), { requireMedia: true });
-    expect(parsed).toEqual({ ok: true, value: { utm: { utm_source: "ig" }, media, targetConnectionId: null, targetExternalAccountId: null } });
-    // 렌더 기준 기대 버전 그대로(최신 상태를 다시 읽어 덮지 않음)
-    expect(hiddenAll(out, "expectedRevisionNo")).toEqual(["2"]);
-    expect(hiddenAll(out, "expectedContentVersionId")).toEqual([VID]);
-    expect(mediaLoads).toHaveBeenCalledTimes(1);
-  });
-
-  it("다시 불러온 새 선택(B)이 유지 선택으로 표시되고 대체텍스트·지금 첨부 표시", async () => {
-    state.detail = detailWith("instagram", [{ asset_id: B, variant_id: VB, alt_text: "산" }]);
-    const out = await render("instagram");
-    expect(out).toContain(`지금 첨부 유지 (자산 ${B.slice(0, 8)}…)`);
-    expect(out).toContain("대체텍스트: 산");
-    expect(out).toContain(" · 지금 첨부");
-  });
-
-  it("첨부 없음 + 후보: 빈 배열 hidden(명시 값), 서버가 [] 로 받음 · 권리 경고는 Instagram 기준(채널 제외 구별, '게시 가능' 문구 없음)", async () => {
-    state.detail = detailWith("instagram", []);
-    const out = await render("instagram");
-    expect(hiddenAll(out, "preserveMedia")).toEqual(["[]"]);
-    expect(parsePreserved(formOf(out), { requireMedia: true })).toMatchObject({ ok: true, value: { media: [] } });
-    expect(out).toContain("권리 미검토 · 게시 전 권리 확인 필요");
-    expect(out).toContain("권리 승인 채널에 Instagram 없음");
-    expect(out).not.toMatch(/게시할 수 있|게시 가능/);
-  });
-
-  it("목록 조회 실패: 현재 첨부 유지 hidden + 잠금 사유, 해제 선택지 없음", async () => {
-    const media = [{ asset_id: A, variant_id: VA, alt_text: null }];
-    state.detail = detailWith("instagram", media);
-    state.media = { view: { state: "error", kind: "db" }, assets: null };
-    const out = await render("instagram");
-    expect(JSON.parse(hiddenAll(out, "preserveMedia")[0]!)).toEqual(media);
-    expect(out).toContain("사용할 수 없음");
-    expect(out).not.toContain("첨부 해제");
-  });
-
-  it("상세 조회 실패(첨부 조회 실패 포함): 저장 폼·preserveMedia 없음, 미디어 목록도 읽지 않음", async () => {
-    state.detail = { status: "error", error: { code: "db" } };
-    const out = await render("instagram");
-    expect(out).not.toContain('name="preserveMedia"');
     expect(out).not.toContain("초안 저장");
+    expect(out).not.toContain('name="preserveMedia"');
+    expect(out).not.toContain("이미지(단일)");
     expect(mediaLoads).not.toHaveBeenCalled();
-  });
-
-  it("안내 문구: 이미지 첨부 화면 없음 단정 제거, 미디어·권리 링크와 업로드 닫힘 유지", async () => {
-    state.detail = detailWith("instagram", []);
-    const out = await render("instagram");
-    expect(out).not.toContain("붙이는 화면은 아직 없습니다");
-    expect(out).toContain("1장을 고르고 초안을 저장해야 붙습니다");
-    expect(out).toContain('href="/admin/distribution/media"');
-    expect(out).toContain("업로드는 아직 닫혀 있음");
   });
 });
 
@@ -162,12 +101,12 @@ describe("다른 채널 회귀", () => {
 });
 
 describe("입력 보존·초기화 정책(정적)", () => {
-  it("ActionForm은 제출 후 폼을 자동 초기화하지 않고(실패 시 선택·대체텍스트 유지), 셀렉터는 리비전 번호 key로 새 리비전 성공 뒤 초기화", () => {
+  it("ActionForm은 제출 후 폼을 자동 초기화하지 않고(실패 시 입력 유지), 채널 초안은 첨부를 hidden preserveMedia로 그대로 보존", () => {
     const af = readFileSync(join(process.cwd(), "src", "components", "distribution-console", "action-form.tsx"), "utf8");
     expect(af).toContain("onSubmit={onSubmit}");
     expect(af).not.toMatch(/<form[^>]*\saction=\{/);
     const page = readFileSync(join(process.cwd(), "src", "app", "admin", "distribution", "contents", "[contentId]", "channels", "[channel]", "page.tsx"), "utf8");
-    expect(page).toContain("<RevisionMediaSelector key={`r${draft.currentRevisionNo}`}");
-    expect(page).toContain('fieldName="preserveMedia"');
+    expect(page).not.toContain("RevisionMediaSelector");
+    expect(page).toContain('<input type="hidden" name="preserveMedia" value={JSON.stringify(draft.revision?.media ?? [])} />');
   });
 });

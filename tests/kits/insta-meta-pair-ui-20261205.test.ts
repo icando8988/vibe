@@ -5,9 +5,10 @@ import { META_APP_PAIR_KEYS, metaAppPairSource, type MetaAppKeyName } from "@/se
 const read = (p: string) => readFileSync(p, "utf8");
 const SETTINGS = read("src/app/admin/automation/instagram/settings/page.tsx");
 
-// 화면과 같은 식: 단추 조건, 쌍 깨짐 안내 조건
-const NAMES: readonly MetaAppKeyName[] = ["facebook_app_id", "facebook_app_secret", "meta_app_id", "meta_app_secret"];
-const screen = (saved: MetaAppKeyName[]) => {
+// 화면과 같은 식: 단추 조건, 쌍 깨짐 안내 조건. Instagram 앱(meta_app_*) 칸은 2026-12-06 삭제 → Facebook 앱 두 칸만
+const NAMES: readonly MetaAppKeyName[] = ["facebook_app_id", "facebook_app_secret"];
+type Saved = MetaAppKeyName | "meta_app_id" | "meta_app_secret"; // 뒤 둘: 옛 저장값(판정에 쓰지 않음)
+const screen = (saved: Saved[]) => {
   const has = (p: MetaAppKeyName) => saved.includes(p);
   const show = metaAppPairSource(has) !== null;
   return { show, broken: !show && NAMES.some(has) };
@@ -30,7 +31,7 @@ describe("인스타 설정 화면 연결 단추 = 서버 같은 칸 쌍 판정",
     expect(SETTINGS).toMatch(/\) : metaPairBroken \? \(/);
   });
 
-  it("화면 이름 목록은 Backend META_APP_PAIR_KEYS에서 뽑고(글자로 따로 적지 않음) 네 칸과 같다", () => {
+  it("화면 이름 목록은 Backend META_APP_PAIR_KEYS에서 뽑고(글자로 따로 적지 않음) Facebook 두 칸과 같다", () => {
     expect(SETTINGS).toContain("const META_APP_KEY_NAMES = Object.values(META_APP_PAIR_KEYS).flatMap((k) => [k.id, k.secret]);");
     expect(SETTINGS).not.toMatch(/META_APP_KEY_NAMES[^=]*=\s*\[/);
     const names = Object.values(META_APP_PAIR_KEYS).flatMap((k) => [k.id, k.secret]).sort();
@@ -40,13 +41,14 @@ describe("인스타 설정 화면 연결 단추 = 서버 같은 칸 쌍 판정",
   it("경우별: 단추와 안내가 서버 판정과 맞는다", () => {
     expect(screen([])).toEqual({ show: false, broken: false });
     expect(screen(["facebook_app_id", "facebook_app_secret"])).toEqual({ show: true, broken: false });
-    expect(screen(["meta_app_id", "meta_app_secret"])).toEqual({ show: true, broken: false });
-    // 예전에 단추가 보이고 실패하던 경우: fb ID만 + meta 쌍 → 서버가 meta 쌍으로 연결
-    expect(screen(["facebook_app_id", "meta_app_id", "meta_app_secret"])).toEqual({ show: true, broken: false });
-    expect(metaAppPairSource((p) => ["facebook_app_id", "meta_app_id", "meta_app_secret"].includes(p))).toBe("meta");
+    // 옛 meta 칸 쌍만 남아 있으면 단추 없음·쌍 깨짐 안내도 없음(원래 안내) — 서버도 연결하지 않음
+    expect(screen(["meta_app_id", "meta_app_secret"])).toEqual({ show: false, broken: false });
+    // fb ID만 + 옛 meta 쌍 → 서버가 meta 쌍을 쓰지 않으므로 단추 없음, Facebook 쌍 깨짐 안내
+    expect(screen(["facebook_app_id", "meta_app_id", "meta_app_secret"])).toEqual({ show: false, broken: true });
+    expect(metaAppPairSource((p) => (["facebook_app_id", "meta_app_id", "meta_app_secret"] as string[]).includes(p))).toBeNull();
     // 반쪽만
     expect(screen(["facebook_app_id"])).toEqual({ show: false, broken: true });
-    expect(screen(["meta_app_secret"])).toEqual({ show: false, broken: true });
+    expect(screen(["meta_app_secret"])).toEqual({ show: false, broken: false });
     expect(screen(["facebook_app_id", "meta_app_secret"])).toEqual({ show: false, broken: true });
   });
 });

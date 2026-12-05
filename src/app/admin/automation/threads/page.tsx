@@ -85,7 +85,7 @@ export default async function DashboardPage() {
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
             <span>🚀 Threads 포스팅 자동화 4단계 사용 가이드</span>
           </h2>
-          <Link href="/admin/automation/threads/guide" className="text-xs text-amber-400 hover:underline font-medium">
+          <Link href="/admin/automation/threads/guide" className="text-xs text-amber-400 hover:underline font-medium max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
             전체 매뉴얼 보기 →
           </Link>
         </div>
@@ -99,7 +99,7 @@ export default async function DashboardPage() {
               <span className="text-base">🔑</span>
             </div>
             <h3 className="font-bold text-xs text-white">
-              <Link href="/admin/automation/threads/settings" className="hover:text-amber-400 transition-colors">
+              <Link href="/admin/automation/threads/settings" className="hover:text-amber-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 API키 &amp; 계정 연동
               </Link>
             </h3>
@@ -116,7 +116,7 @@ export default async function DashboardPage() {
               <span className="text-base">🔍</span>
             </div>
             <h3 className="font-bold text-xs text-white">
-              <Link href="/admin/automation/threads/candidates" className="hover:text-blue-400 transition-colors">
+              <Link href="/admin/automation/threads/candidates" className="hover:text-blue-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 게시글 주제 수집
               </Link>
             </h3>
@@ -133,7 +133,7 @@ export default async function DashboardPage() {
               <span className="text-base">📝</span>
             </div>
             <h3 className="font-bold text-xs text-white">
-              <Link href="/admin/automation/threads/posts/new" className="hover:text-purple-400 transition-colors">
+              <Link href="/admin/automation/threads/posts/new" className="hover:text-purple-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 AI 글+이미지 조립
               </Link>
             </h3>
@@ -150,7 +150,7 @@ export default async function DashboardPage() {
               <span className="text-base">⚡</span>
             </div>
             <h3 className="font-bold text-xs text-white">
-              <Link href="/admin/automation/threads/posts" className="hover:text-emerald-400 transition-colors">
+              <Link href="/admin/automation/threads/posts" className="hover:text-emerald-400 transition-colors max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px]">
                 즉시 / 예약 발행
               </Link>
             </h3>

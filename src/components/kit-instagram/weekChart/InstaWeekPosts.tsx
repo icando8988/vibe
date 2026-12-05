@@ -108,7 +108,7 @@ export function InstaWeekPosts({
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-2 text-left text-sm font-bold ${open ? "mb-4" : ""}`}
+        className={`flex w-full max-sm:min-h-[44px] items-center justify-between gap-2 text-left text-sm font-bold ${open ? "mb-4" : ""}`}
       >
         <span>
           📊 최근 7일 게시 <span className={`font-normal ${classes.muted}`}>{total}건</span>

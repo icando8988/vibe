@@ -69,7 +69,7 @@ export default function DesignPage() {
         <div className="space-y-4">
           <TemplateBox />
           <Card className="space-y-4">
-            <h2 className="text-sm font-bold text-gray-900">스타일 (배경 이미지에 반영)</h2>
+            <h2 className="text-sm font-bold text-slate-100">스타일 (배경 이미지에 반영)</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="디자인 무드" hint="고르면 글자 배치·막 진하기·효과의 추천값이 함께 바뀝니다.">
                 <select className={SELECT} value={style.mood} onChange={(e) => applyMood(e.target.value as MoodId)}>
@@ -112,7 +112,7 @@ export default function DesignPage() {
           </Card>
 
           <Card className="space-y-4">
-            <h2 className="text-sm font-bold text-gray-900">레이아웃 및 표시</h2>
+            <h2 className="text-sm font-bold text-slate-100">레이아웃 및 표시</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="텍스트 배치">
                 <select className={SELECT} value={style.placement} onChange={(e) => patchStyle({ placement: e.target.value as CardStyle["placement"] })}>
@@ -138,7 +138,7 @@ export default function DesignPage() {
 
           <Card className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-gray-900">아이콘 설정</h2>
+              <h2 className="text-sm font-bold text-slate-100">아이콘 설정</h2>
               <label className="flex items-center gap-2 text-xs text-gray-600">
                 <input type="checkbox" checked={icon.show} onChange={(e) => patchStyle({ icon: { ...icon, show: e.target.checked } })} className="h-4 w-4 accent-violet-600" />
                 카드에 아이콘 표시
@@ -153,7 +153,7 @@ export default function DesignPage() {
           </Card>
 
           <Card className="space-y-4">
-            <h2 className="text-sm font-bold text-gray-900">타이포그래피</h2>
+            <h2 className="text-sm font-bold text-slate-100">타이포그래피</h2>
             <Field label="폰트(무료 공개 글꼴)" hint={FONTS.find((f) => f.value === style.font)?.note}>
               <select className={SELECT} value={style.font} onChange={(e) => patchStyle({ font: e.target.value as CardStyle["font"] })}>
                 {FONTS.map((f) => (
@@ -171,7 +171,7 @@ export default function DesignPage() {
         <div className="lg:sticky lg:top-6 lg:self-start">
           <Card className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-gray-900">미리보기</h2>
+              <h2 className="text-sm font-bold text-slate-100">미리보기</h2>
               {pages.length > 1 && (
                 <div className="flex items-center gap-1">
                   <button type="button" disabled={safeIndex === 0} onClick={() => setIndex(safeIndex - 1)} className="rounded-lg border border-gray-200 px-2 py-1 text-xs disabled:opacity-40">

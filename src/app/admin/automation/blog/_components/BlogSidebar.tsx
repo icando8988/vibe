@@ -215,7 +215,7 @@ export default function BlogSidebar() {
     <>
       {/* 모바일 상단 바 (767px 이하) */}
       <header className="flex h-14 w-full items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden sticky top-0 z-40">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2 max-md:min-h-[44px]">
           <span className="text-base">✍️</span>
           <span className="text-sm font-bold text-slate-900">{APP_TITLE}</span>
           <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
@@ -225,7 +225,7 @@ export default function BlogSidebar() {
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+          className="flex h-9 w-9 max-md:h-[44px] max-md:w-[44px] items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
           aria-label="메뉴 열기"
         >
           {mobileOpen ? "✕" : "☰"}

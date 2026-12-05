@@ -25,7 +25,7 @@ function walk(dir: string): string[] {
 }
 
 describe("채널 안내가 현재 구현과 일치", () => {
-  it("Blog=수동+증거, Threads=연결·모의 실행·지금 발행(예약 없음), Instagram=초안·미디어 권리·연결/게시 미구현, 화면 글에 'gate' 없음", () => {
+  it("Blog=수동+증거, Threads=연결·모의 실행·지금 발행(예약 없음), Instagram은 화면 채널에서 뺌(12-06), 화면 글에 'gate' 없음", () => {
     expect(CHANNEL_INFO.blog.summary).toContain("수동 게시 작업");
     expect(CHANNEL_INFO.blog.summary).toContain("게시 증거");
     expect(CHANNEL_INFO.blog.blocked).not.toContain("연결되지 않았습니다");
@@ -49,13 +49,9 @@ describe("채널 안내가 현재 구현과 일치", () => {
     expect(prep).not.toMatch(/live gate|게시 실행기가 없고/);
     expect(prep).not.toMatch(/실행기\(워커·스케줄러\)가 아직 없어 실행되지 않으며|계정 연결\(OAuth\)·토큰 저장·live gate가 준비되지 않아/);
     expect(prep).toContain('href={`/admin/distribution/jobs/${openThreadsDry.id}`}');
-    expect(CHANNEL_INFO.instagram.summary).toContain("미디어 권리");
-    expect(CHANNEL_INFO.instagram.blocked).toContain("OAuth");
-    expect(CHANNEL_INFO.instagram.blocked).toContain("Instagram 실제 게시 기능이 아직 없어 게시되지 않습니다.");
-    // 044: Instagram 연결 화면·초안 이미지 선택이 생겼으므로 "없다"고 단정하지 않고, OAuth는 서버 준비 상태로 구분
-    expect(CHANNEL_INFO.instagram.blocked).not.toMatch(/초안 이미지 첨부 화면|계정 연결(OAuth)·/);
-    expect(CHANNEL_INFO.instagram.blocked).toContain("준비 상태로 확인");
-    expect(CHANNEL_INFO.instagram.summary).toContain("이미지 1장 선택");
+    // 12-06 주인님 "인스타그램 방식 연동은 사용안하니 삭제처리해줘": 콘텐츠 배포 화면 채널은 블로그·Threads 둘(인스타는 키트가 맡음)
+    expect([...CHANNELS]).toEqual(["blog", "threads"]);
+    expect(Object.keys(CHANNEL_INFO).sort()).toEqual(["blog", "threads"]);
     // 어떤 채널도 실제 게시 가능·연결 완료를 말하지 않는다
     for (const c of CHANNELS) {
       const all = `${CHANNEL_INFO[c].summary} ${CHANNEL_INFO[c].blocked} ${CHANNEL_INFO[c].methodTag}`;
@@ -64,8 +60,8 @@ describe("채널 안내가 현재 구현과 일치", () => {
     }
   });
 
-  it("연결 화면 두 곳(완료 안내 포함): 'gate' 글자·옛 '실행기' 설명 없음(Tester 네 번째 묶음 회귀)", () => {
-    for (const ch of ["threads", "instagram"]) {
+  it("연결 화면(완료 안내 포함): 'gate' 글자·옛 '실행기' 설명 없음(Tester 네 번째 묶음 회귀, Instagram 화면은 12-06 삭제)", () => {
+    for (const ch of ["threads"]) {
       const src = readFileSync(join(root, "src", "app", "admin", "distribution", "connections", ch, "page.tsx"), "utf8");
       const strings = src
         .split("\n")
@@ -80,9 +76,10 @@ describe("채널 안내가 현재 구현과 일치", () => {
     expect(src).toContain('title="이 화면은 게시하지 않음, 토큰 관리는 서버 준비 시 실제 동작"');
   });
 
-  it("채널 카드 렌더: 세 채널·막힌 이유 표시", () => {
+  it("채널 카드 렌더: 두 채널(블로그·Threads)·막힌 이유 표시, Instagram 없음", () => {
     const out = html(createElement(ChannelCards));
     for (const c of CHANNELS) expect(out).toContain(CHANNEL_INFO[c].label);
+    expect(out).not.toContain("Instagram");
     expect(out).toContain("현재 막힌 이유");
   });
 
@@ -94,9 +91,9 @@ describe("채널 안내가 현재 구현과 일치", () => {
     // Design msg_a752b72419b3: 제목은 안내 내용 그대로, 첫 줄 아래 채널별 세 줄, 증거는 '게시한 주소(증거)'
     expect(out).toContain('<strong class="ds-notice-title">지금 쓸 수 있는 게시 방법</strong>');
     expect(out).toContain("<p>예약 자동 게시는 아직 없습니다.</p><ul><li>Blog: 사람이 외부에서 게시하고, 게시한 주소(증거)를 기록합니다.</li><li>Threads: 승인된 초안을 원고 화면의 ‘지금 발행’ 단추로 실제 게시에 보냅니다.");
-    expect(out).toContain("모두 준비돼야 실제로 올라갑니다.</li><li>Instagram: ");
-    expect(out).toContain("실제 게시는 아직 없습니다.</li></ul>");
-    expect((out.slice(out.indexOf("ds-notice--info")).split("</ul>")[0] ?? "").match(/<li>/g)).toHaveLength(3);
+    expect(out).toContain("모두 준비돼야 실제로 올라갑니다.</li></ul>");
+    expect(out).not.toContain("<li>Instagram");
+    expect((out.slice(out.indexOf("ds-notice--info")).split("</ul>")[0] ?? "").match(/<li>/g)).toHaveLength(2);
     expect(out).toContain('href="/admin/distribution/controls">게시 스위치에서 지금 상태 보기</a>');
     // 상태를 넘기지 않은 화면은 위 줄 '실제 게시' 상태를 짐작해 적지 않는다
     expect(out).not.toContain("dc-status-chip");
@@ -158,15 +155,22 @@ describe("동선: 진입·내부 링크", () => {
     expect(admin).not.toContain('href="/admin/roles"');
   });
 
-  it("Instagram: 연결 화면·초안 화면이 실제 미디어·권리 화면으로 안내하고, 연결은 전용 화면(044)으로 안내", () => {
+  it("Instagram(12-06 삭제): 연결 화면·링크·초안 이미지 선택이 없고, 연결 관리는 인스타 키트 설정으로 안내", () => {
     const conn = readFileSync(join(root, "src", "app", "admin", "distribution", "connections", "page.tsx"), "utf8");
-    expect(conn).toContain('href="/admin/distribution/media"');
-    expect(conn).toContain('href="/admin/distribution/connections/instagram"'); // FE-INSTAGRAM-OAUTH-044: 비활성 버튼 → 전용 연결 화면
+    expect(conn).not.toContain('href="/admin/distribution/connections/instagram"');
+    expect(conn).toContain('href="/admin/automation/instagram/settings"');
+    expect(conn).toContain("data-instagram-kit-note");
     const draft = readFileSync(join(root, "src", "app", "admin", "distribution", "contents", "[contentId]", "channels", "[channel]", "page.tsx"), "utf8");
-    expect(draft).toContain('href="/admin/distribution/media"');
+    expect(draft).not.toContain("RevisionMediaSelector");
+    expect(draft).not.toContain('"instagram"');
+    expect(draft).toContain('<input type="hidden" name="preserveMedia"');
     expect(draft).not.toContain("기능이 준비되면 연결됩니다");
-    // 044에서 Instagram 연결 화면이 생겼다(start 폼만, OAuth 흐름은 서버 라우트)
-    expect(existsSync(join(root, "src", "app", "admin", "distribution", "connections", "instagram", "page.tsx"))).toBe(true);
+    for (const gone of [
+      ["src", "app", "admin", "distribution", "connections", "instagram", "page.tsx"],
+      ["src", "app", "admin", "distribution", "connections", "instagram", "actions.ts"],
+      ["src", "components", "distribution-console", "revision-media-selector.tsx"],
+      ["src", "components", "distribution-console", "revision-media.ts"],
+    ]) expect(existsSync(join(root, ...gone)), gone.join("/")).toBe(false);
   });
 
   it("개요의 작업 영역은 '운영 데이터 미연결'을 단정하지 않고 실제 작업 화면으로 안내", () => {

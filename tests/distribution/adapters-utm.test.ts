@@ -74,9 +74,11 @@ describe("어댑터 — 미연결·모의 실행", () => {
 
 describe("멱등키", () => {
   it("콘텐츠·버전·채널·모드로 결정적", () => {
-    const a = makeIdempotencyKey({ contentId: "c1", contentVersion: 3, channel: "instagram", mode: "live" });
-    expect(a).toEqual({ ok: true, value: "pub:c1:v3:instagram:live" });
-    expect(makeIdempotencyKey({ contentId: "c1", contentVersion: 3, channel: "instagram", mode: "dry_run" }).ok).toBe(true);
+    const a = makeIdempotencyKey({ contentId: "c1", contentVersion: 3, channel: "threads", mode: "live" });
+    expect(a).toEqual({ ok: true, value: "pub:c1:v3:threads:live" });
+    expect(makeIdempotencyKey({ contentId: "c1", contentVersion: 3, channel: "threads", mode: "dry_run" }).ok).toBe(true);
+    // Instagram 배포 채널은 2026-12-06 삭제 — 새 게시 작업 키를 만들지 않는다
+    expect(makeIdempotencyKey({ contentId: "c1", contentVersion: 3, channel: "instagram", mode: "live" }).ok).toBe(false);
   });
   it("잘못된 입력 거절", () => {
     expect(makeIdempotencyKey({ contentId: "c 1", contentVersion: 1, channel: "blog", mode: "live" }).ok).toBe(false);

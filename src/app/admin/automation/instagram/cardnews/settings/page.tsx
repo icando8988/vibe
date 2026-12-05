@@ -39,7 +39,7 @@ function KeyCard({ provider, title, description, placeholder, required, guideId,
               href={`https://www.buylife.xyz/guides/${guideId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-block text-xs font-semibold text-rose-300 underline hover:text-rose-200"
+              className="mt-1 inline-block max-sm:inline-flex max-sm:items-center max-sm:min-h-[44px] text-xs font-semibold text-rose-300 underline hover:text-rose-200"
             >
               📖 발급 방법
             </a>

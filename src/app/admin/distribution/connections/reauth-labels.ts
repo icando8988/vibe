@@ -1,10 +1,10 @@
 /**
- * 연결 화면 공용 표시 라벨(FE-CONNECTIONS-FIX-070, C057-05). Threads·Instagram이 같은 의미의 한글 라벨을 쓴다.
+ * 연결 화면 공용 표시 라벨(FE-CONNECTIONS-FIX-070, C057-05). Instagram 연결 화면은 12-06 지워 Threads만 쓴다.
  * 순수 상수·함수만 둔다(서버 모듈·"use client" 없음). 모르는 코드는 원문을 보이지 않고 "확인 필요"로 표시한다.
  */
-export type ConnectionChannel = "threads" | "instagram";
+export type ConnectionChannel = "threads";
 
-const CHANNEL_NAME: Record<ConnectionChannel, string> = { threads: "Threads", instagram: "Instagram" };
+const CHANNEL_NAME: Record<ConnectionChannel, string> = { threads: "Threads" };
 
 const STATUS_LABELS: Record<string, string> = { connected: "연결됨", reauth_required: "재인증 필요", revoked: "연결 해제됨" };
 

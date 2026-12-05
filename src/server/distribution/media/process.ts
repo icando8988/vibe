@@ -1,7 +1,7 @@
 /**
  * 서버 이미지 처리(Node sharp) — AUTOPOST-M4-MEDIA-022.
  * 참고 출처: Insta_Auto_Posting_Kit_v1.11/insta_auto_poster/src/lib/posts/instagramJpeg.ts(toInstagramJpeg, © BUYLIFE —
- *   web/src/server/distribution/instagram/NOTICE). 원본은 JPEG면 그대로 통과·PNG/WEBP만 rotate+흰 배경+JPEG 92로 바꿨다.
+ *   web/src/server/distribution/media/NOTICE). 원본은 JPEG면 그대로 통과·PNG/WEBP만 rotate+흰 배경+JPEG 92로 바꿨다.
  *   이 파일은 검사·정제 단계를 새로 짰다: JPEG도 항상 다시 인코딩(EXIF·GPS 등 metadata 제거), 바이트 magic·실제 형식 일치,
  *   크기·픽셀·애니메이션·손상 거부, EXIF 방향 적용, sRGB, 폭·비율 정책, sha256.
  * 입력은 **바이트만**(서버가 받은 업로드 또는 통제된 Storage 객체를 읽은 바이트). 외부 URL을 가져오지 않는다(SSRF 없음).

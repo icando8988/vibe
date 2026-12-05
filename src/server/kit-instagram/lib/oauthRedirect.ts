@@ -33,11 +33,4 @@ export function UNIFIED_REDIRECT_FOR(_mode: CallbackMode): string {
   return UNIFIED_REDIRECT_NEW;
 }
 
-// Instagram 로그인 방식(BYOK)
-export const INSTAGRAM_REDIRECT_NEW = `${SITE_ORIGIN}${KIT_API_BASE}/instagram/callback/byok`;
-export function INSTAGRAM_REDIRECT_OLD(): string {
-  return INSTAGRAM_REDIRECT_NEW;
-}
-export function INSTAGRAM_REDIRECT_FOR(_mode: CallbackMode): string {
-  return INSTAGRAM_REDIRECT_NEW;
-}
+// Instagram 로그인 방식(BYOK) 리디렉션 주소는 2026-12-06 주인님 지시로 삭제(콜백 callback/byok도 삭제).

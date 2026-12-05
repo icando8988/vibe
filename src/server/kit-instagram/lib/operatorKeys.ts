@@ -11,8 +11,6 @@ export const KIT_TO_SITE_KEY = {
   anthropic: "anthropic_api_key",
   gemini: "gemini_api_key",
   perplexity: "perplexity_api_key",
-  meta_app_id: "instagram_app_id",
-  meta_app_secret: "instagram_app_secret",
   facebook_app_id: "facebook_app_id",
   facebook_app_secret: "facebook_app_secret",
   unified_config_id: "instagram_unified_config_id",

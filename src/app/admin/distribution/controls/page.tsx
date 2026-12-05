@@ -19,7 +19,7 @@ const FIELD_LABELS = { scope: "스위치", enabled: "켜기·끄기", expectedVe
 /**
  * 게시 스위치 화면(D2-d, 주인님 12-01 전용 화면 결정). 콘솔 안 화면이라 사진 띠 없음(A안 규칙, Claude-master msg_ea4ca4211bae).
  * - 상태는 Backend getPublishSwitchBoard 하나(DB 스위치 네 행 + Threads 실제 열림·이유 + 멈춘 작업 수).
- * - 스위치 네 개(전체·Threads·Instagram·블로그)의 지금 상태와 바꾸기 양식. 바꾸기는 기존 setLiveControlAction 그대로.
+ * - 스위치 세 개(전체·Threads·블로그, Instagram은 12-06 화면에서 뺌)의 지금 상태와 바꾸기 양식. 바꾸기는 기존 setLiveControlAction 그대로.
  * - 행이 없거나 읽지 못하면 '확인 불가'(꺼짐으로 짐작하지 않음), 그 스위치의 양식도 그리지 않는다.
  * - 멈춘 작업 풀기(D2-b)는 아직 없어 안내만 둔다.
  */
@@ -67,9 +67,9 @@ function LiveNow({ board }: { board: PublishSwitchBoard }) {
         </ul>
       ) : null}
       {t.open === null ? <p>전체 게시나 Threads 스위치 기록을 찾지 못해 열림 여부를 확인할 수 없습니다.</p> : null}
-      <p>Instagram은 실제 게시 기능이 아직 없어 게시되지 않습니다. 블로그는 직접 게시만 합니다.</p>
+      <p>블로그는 직접 게시만 합니다.</p>
       <p>
-        {`스위치가 꺼져 멈춘 작업: Threads ${heldText(t.heldJobs)}, Instagram ${heldText(board.instagram.heldJobs)}`}
+        {`스위치가 꺼져 멈춘 작업: Threads ${heldText(t.heldJobs)}`}
       </p>
       <p>
         {HELD_NOTE} <Link className="ds-text-link" href="/admin/distribution/jobs">예약·작업 화면으로</Link>

@@ -91,7 +91,7 @@ describe.skipIf(!PROJECT)("PGlite: 실제 첨부 행 조회 + 이상 행 fail-cl
     contentId = c.data.contentId;
     const d = await getContentDetail(readSourceOf(db, U), contentId);
     if (d.status !== "ok" || !d.data?.current) throw new Error("detail");
-    const dr = await createChannelDraft(deps, form({ contentId, channel: "instagram" }));
+    const dr = await createChannelDraft(deps, form({ contentId, channel: "threads" }));
     if (dr.status !== "ok") throw new Error("draft");
     const media = [{ asset_id: a.id, variant_id: a.variant?.id, alt_text: "첫째" }, { asset_id: b.id, variant_id: null, alt_text: null }];
     const saved = await appendDraftRevision(deps, form({ draftId: dr.data.draftId, expectedRevisionNo: "0", expectedContentVersionId: d.data.current.id, body: "캡션", preserveMedia: JSON.stringify(media) }));
@@ -101,7 +101,7 @@ describe.skipIf(!PROJECT)("PGlite: 실제 첨부 행 조회 + 이상 행 fail-cl
   it("정상 조회: 2개·순서·nullable 보존(변조 없음)", async () => {
     const d = await getContentDetail(readSourceOf(db, U), contentId);
     expect(d.status).toBe("ok");
-    const m = d.status === "ok" ? d.data?.drafts.instagram?.revision?.media ?? [] : [];
+    const m = d.status === "ok" ? d.data?.drafts.threads?.revision?.media ?? [] : [];
     expect(m.map((x) => [x.alt_text, x.variant_id === null])).toEqual([["첫째", false], [null, true]]);
   });
 
@@ -118,6 +118,6 @@ describe.skipIf(!PROJECT)("PGlite: 실제 첨부 행 조회 + 이상 행 fail-cl
     for (const e of edits) expect((await getContentDetail(tamper(base, e), contentId)).status).toBe("error");
     // 행이 모두 사라진 응답은 "첨부 없음"과 구별할 수 없으므로 ok·[] (조회 계층이 아닌 RLS/DB 보장 범위 — 결과에 한계로 기록)
     const empty = await getContentDetail(tamper(base, () => []), contentId);
-    expect(empty.status === "ok" && empty.data?.drafts.instagram?.revision?.media).toEqual([]);
+    expect(empty.status === "ok" && empty.data?.drafts.threads?.revision?.media).toEqual([]);
   });
 });

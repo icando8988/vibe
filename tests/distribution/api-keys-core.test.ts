@@ -9,6 +9,7 @@ import {
   deleteApiKey,
   effectiveEnv,
   encryptApiKey,
+  isApiKeyProvider,
   listApiKeyStatus,
   saveApiKey,
   type ApiKeyDeps,
@@ -60,8 +61,6 @@ describe("상태 목록", () => {
       ["openai_api_key", "registered"],
       ["threads_app_id", "server_env"],
       ["threads_app_secret", "missing"],
-      ["instagram_app_id", "missing"],
-      ["instagram_app_secret", "missing"],
       ["gemini_api_key", "missing"],
       ["perplexity_api_key", "missing"],
       ["anthropic_api_key", "missing"],
@@ -153,17 +152,36 @@ describe("서버 환경값 덮기", () => {
     expect(await effectiveEnv(deps({ env: base, rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "x" } }) }))).toBe(base);
   });
 
-  it("provider 목록은 계약서 5개 + 자동화 키트 10개 + 인스타 통합 로그인 구성 ID(20261205120000과 같은 순서·같은 이름)", () => {
+  it("provider 목록은 계약서 3개 + 자동화 키트 10개 + 인스타 통합 로그인 구성 ID(Instagram 앱 ID·시크릿은 2026-12-06 삭제)", () => {
     expect([...API_KEY_PROVIDERS]).toEqual([
-      "openai_api_key", "threads_app_id", "threads_app_secret", "instagram_app_id", "instagram_app_secret",
+      "openai_api_key", "threads_app_id", "threads_app_secret",
       "gemini_api_key", "perplexity_api_key", "anthropic_api_key", "apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key", "cronjob_org_api_key", "facebook_app_id", "facebook_app_secret",
       "instagram_unified_config_id",
     ]);
   });
 
-  it("DB 제약의 provider 목록과 코드 목록이 같다(마지막으로 제약을 바꾼 migration 기준)", () => {
+  it("코드 목록 = DB 제약 목록 − 삭제한 Instagram 앱 두 칸(마지막으로 제약을 바꾼 migration 기준, DB 변경 없음)", () => {
     const sql = readFileSync("supabase/migrations/20261205120000_instagram_unified_login.sql", "utf8");
     const inList = [...sql.slice(sql.indexOf("check (provider in")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
-    expect(inList).toEqual([...API_KEY_PROVIDERS]);
+    // DB 제약·저장된 행은 그대로 둔다(삭제 여부는 나중에 주인님 결정) — 코드만 두 칸을 받지 않는다
+    expect(inList).toContain("instagram_app_id");
+    expect(inList).toContain("instagram_app_secret");
+    expect(inList.filter((p) => p !== "instagram_app_id" && p !== "instagram_app_secret")).toEqual([...API_KEY_PROVIDERS]);
+  });
+
+  it("DB에 남은 옛 instagram_app 행은 목록·덮어쓰기에서 건너뛰고, 새로 저장하는 이름으로도 받지 않는다", async () => {
+    const rows = [
+      { provider: "instagram_app_id", created_at: "2026-12-03T10:00:00Z", updated_at: "2026-12-03T11:00:00Z" },
+      { provider: "instagram_app_secret", created_at: "2026-12-03T10:00:00Z", updated_at: "2026-12-03T11:00:00Z" },
+    ];
+    const out = await listApiKeyStatus(deps({ rpc: vi.fn().mockResolvedValue({ data: rows, error: null }) }));
+    if (out.status !== "ok") throw new Error(out.status);
+    expect(out.keys.map((k) => k.provider as string)).not.toContain("instagram_app_id");
+    expect(out.keys.map((k) => k.provider as string)).not.toContain("instagram_app_secret");
+    const env = await effectiveEnv(deps({ env: {}, rpc: vi.fn().mockResolvedValue({ data: rows.map((r) => ({ ...r, key_version: 2, aad_version: 1, ciphertext: "x", nonce: "x", auth_tag: "x" })), error: null }) }));
+    expect(env.INSTAGRAM_APP_ID).toBeUndefined();
+    expect(env.INSTAGRAM_APP_SECRET).toBeUndefined();
+    expect(isApiKeyProvider("instagram_app_id")).toBe(false);
+    expect(isApiKeyProvider("instagram_app_secret")).toBe(false);
   });
 });

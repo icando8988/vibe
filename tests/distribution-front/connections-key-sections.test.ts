@@ -21,10 +21,13 @@ const ok = (keys: ApiKeyStatusDto[], storage: "ready" | "not_ready" = "ready"): 
 beforeEach(() => serverEffectiveEnv.mockReset());
 
 describe("섹션 구성", () => {
-  it("숨긴 키(Pexels)를 뺀 모든 키가 정확히 한 섹션에 한 번 들어간다", () => {
+  it("숨긴 키(Pexels)를 뺀 모든 키가 정확히 한 섹션에 한 번 들어간다(Instagram 앱 키는 12-06 삭제)", () => {
     const all = KEY_SECTIONS.flatMap((s) => s.providers);
     expect(new Set(all).size).toBe(all.length);
-    expect([...all, ...HIDDEN_KEY_PROVIDERS].sort()).toEqual([...API_KEY_PROVIDERS].sort());
+    // instagram_app_*는 Backend(BE-DIST-INSTA-REMOVE)가 서버 키 종류에서도 지운다 — 지우기 전·후 모두 통과하도록 비교에서 뺀다.
+    const live = [...API_KEY_PROVIDERS].filter((p) => !String(p).startsWith("instagram_app_"));
+    expect([...all, ...HIDDEN_KEY_PROVIDERS].sort()).toEqual(live.sort());
+    expect(all.map(String).filter((p) => p.startsWith("instagram_app_"))).toEqual([]);
   });
   it("Pexels는 화면에서 뺐다(주인님 12-05) — 키 종류에는 남고 어느 섹션에도 없다", () => {
     expect(HIDDEN_KEY_PROVIDERS).toEqual(["pexels_api_key"]);
@@ -37,7 +40,7 @@ describe("섹션 구성", () => {
     expect(KEY_SECTIONS[1]?.providers).toEqual(["openai_api_key", "gemini_api_key", "perplexity_api_key", "anthropic_api_key"]);
   });
   it("시크릿류는 앱 시크릿 셋", () => {
-    expect([...SECRET_KEY_PROVIDERS].sort()).toEqual(["facebook_app_secret", "instagram_app_secret", "threads_app_secret"]);
+    expect([...SECRET_KEY_PROVIDERS].sort()).toEqual(["facebook_app_secret", "threads_app_secret"]);
   });
 });
 
@@ -64,7 +67,7 @@ describe("가린 값", () => {
     for (const raw of [openai, appId, "abcdefABCDEF", "ENVVALUE"]) expect(json).not.toContain(raw);
   });
   it("등록 키가 시크릿뿐이면 키 저장소를 읽지 않는다, 저장소 준비 전·실패도 읽지 않는다", async () => {
-    expect(await keyPreviews(ok([dto("threads_app_secret", "registered"), dto("instagram_app_secret", "registered"), dto("openai_api_key", "missing")]))).toEqual({ threads_app_secret: FULL_MASK, instagram_app_secret: FULL_MASK });
+    expect(await keyPreviews(ok([dto("threads_app_secret", "registered"), dto("facebook_app_secret", "registered"), dto("openai_api_key", "missing")]))).toEqual({ threads_app_secret: FULL_MASK, facebook_app_secret: FULL_MASK });
     expect(await keyPreviews(ok([dto("openai_api_key", "registered")], "not_ready"))).toEqual({ openai_api_key: FULL_MASK });
     expect(await keyPreviews({ status: "denied" } as ApiKeyListResult)).toEqual({});
     expect(serverEffectiveEnv).not.toHaveBeenCalled();

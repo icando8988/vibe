@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/distribution-console/action-form";
 import { ConsoleShell } from "@/components/distribution-console/console-shell";
 import { denyUnlessDistributionAdmin } from "@/components/distribution-console/guard";
 import { CHANNEL_INFO, CHANNELS, isWellFormedId } from "@/components/distribution-console/readiness";
-import { DisabledAction, IdLine, InvalidParam, StatusDictionary } from "@/components/distribution-console/states";
+import { IdLine, InvalidParam, StatusDictionary } from "@/components/distribution-console/states";
 import { ReadStateNotice, WriteNoticeView } from "@/components/distribution-console/write-notice-view";
 import { isWriteConfigured, loadContentDetail, loadJobs } from "@/server/distribution/content-page";
 import { APPROVAL_LABEL } from "@/server/distribution/dto";
@@ -125,7 +125,7 @@ export default async function PreparePage({
                       : "위 조건을 해결하면 만들 수 있습니다. 최종 판단은 서버가 다시 합니다."}
                 </p>
               </>
-            ) : c === "threads" ? (
+            ) : (
               <>
                 <p className="ds-muted">
                   원문 승인: {detail ? APPROVAL_LABEL[detail.contentApproval.state] : "확인 불가"} · Threads 초안: {threads?.revision ? `r${threads.revision.revisionNo} ${APPROVAL_LABEL[threads.approval.state]}` : "없음"}
@@ -159,8 +159,6 @@ export default async function PreparePage({
                     : "작업은 '모의 실행 대기'로 만들어집니다. 자동 실행기(스케줄러)는 없으므로, 만든 뒤 작업 상세의 '모의 실행' 버튼으로 관리자가 직접 실행합니다. 모의 실행은 Threads에 게시하지 않으며, 작업을 만든 것만으로 모의 실행이 끝난 것도 아닙니다. 실제 게시는 이 화면이 아니라 원고 화면의 ‘지금 발행’으로 하며, 게시 스위치·서버 설정이 함께 켜져 있어야 합니다. 계정 연결은 Threads 연결 화면에서 따로 확인하며, 연결돼도 게시 가능을 뜻하지 않습니다(운영 설정 검증 별도)."}
                 </p>
               </>
-            ) : (
-              <DisabledAction id={`prep-${c}`} label="모의 실행·게시 요청" reason={CHANNEL_INFO[c].blocked} />
             )}
           </li>
         ))}

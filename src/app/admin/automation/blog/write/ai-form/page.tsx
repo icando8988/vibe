@@ -610,7 +610,7 @@ function AiFormPageInner() {
           <div className="flex items-center gap-3">
             <Link
               href={basePath ? `${basePath}/dashboard` : '/admin/automation/blog/dashboard'}
-              className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 transition-colors"
+              className="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 transition-colors max-sm:min-h-[44px]"
             >
               <span>← 대시보드</span>
             </Link>
@@ -808,7 +808,7 @@ function AiFormPageInner() {
                   key={idx}
                   type="button"
                   onClick={() => setTopic(sTopic)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-600 hover:text-blue-700 transition-colors"
+                  className="px-2.5 py-1 max-sm:min-h-[44px] max-sm:px-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 text-[11px] font-semibold text-slate-600 hover:text-blue-700 transition-colors"
                 >
                   {sTopic}
                 </button>
@@ -856,7 +856,7 @@ function AiFormPageInner() {
                 step={200}
                 value={targetWordCount}
                 onChange={(e) => setTargetWordCount(Number(e.target.value))}
-                className="w-full accent-blue-600 cursor-pointer pt-2"
+                className="w-full accent-blue-600 cursor-pointer pt-2 max-sm:h-[44px]"
               />
             </div>
           </div>

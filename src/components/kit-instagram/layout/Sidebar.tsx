@@ -201,7 +201,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label="메뉴 열기"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#262c3d] bg-[#0d0f17] text-slate-300 hover:text-white"
+          className="flex h-9 w-9 max-md:h-[44px] max-md:w-[44px] items-center justify-center rounded-lg border border-[#262c3d] bg-[#0d0f17] text-slate-300 hover:text-white"
         >
           {mobileMenuOpen ? (
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
