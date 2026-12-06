@@ -434,18 +434,10 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-admin-band::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .84) 55%, rgba(7, 17, 31, .72) 100%); } /* C안: 위쪽 머리말 대비 4.5 이상 */
 }
 @media (max-width: 300px) { .ds-main .ds-admin-band h1 { font-size: 1.4rem; } }
-/* C안 2차(주인님 12-06): 자동화 키트 화면 위 얇은 띠(kit-photo-band.tsx). 키트 밖(.ds-main 밖)이라 따로 둔다. 768px 미만은 숨김(인스타 키트 휴대폰 메뉴 줄이 화면 위에 고정). */
-.ds-admin-band--kit { display: none; }
-@media (width >= 48rem) { .ds-admin-band--kit { display: block; } }
-.ds-admin-band--kit .ds-admin-band-inner { width: calc(100% - 2.5rem); padding-block: 1rem .6rem; }
-.ds-admin-band--kit .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
-.ds-admin-band--kit .ds-admin-band-title { margin: .25rem 0 0; color: #f4f7fb; font-size: clamp(1.3rem, 2.2vw, 1.6rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
-.ds-admin-band--kit a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
 @media (forced-colors: active) {
   .ds-admin-band-media, .ds-admin-band::before { display: none; }
   .ds-admin-band { background: Canvas; color: CanvasText; }
   .ds-main .ds-admin-band-kicker, .ds-main .ds-admin-band h1, .ds-main .ds-admin-band-lead { color: CanvasText; }
-  .ds-admin-band--kit :is(.ds-admin-band-kicker, .ds-admin-band-title) { color: CanvasText; background: Canvas; }
 }
 /* HOME-05 도전자 소개(challenger-profile.tsx). Design HOME-A-ABOUT-PROTO-20261123 §5 + HOME-05-ABOUT-TEMP-CONTENT-PROTO-20261128 A1·A2 */
 .ds-profile { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.6rem 2.4rem; align-items: start; margin: 1.6rem 0 2.4rem; }
