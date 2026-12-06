@@ -1,7 +1,7 @@
 import "server-only";
 import { SecretToken } from "@/server/distribution/connections/crypto";
 import { loadAiPreferencesFor } from "@/server/ai/preferences";
-import { generateContentJson, parseContentJson } from "@/server/ai/content-json";
+import { describeAiFailure, generateContentJson, parseContentJson } from "@/server/ai/content-json";
 import { readOperatorApiKey } from "@/server/distribution/api-keys/service";
 import { CONTENT_PROVIDER_KEY } from "@/kits/shared/ai/content-models";
 
@@ -14,7 +14,7 @@ export async function generateOperatorJson(actorId: string, system: string, user
     provider, apiKey: new SecretToken(key), model: prefs.models[provider], system, user, maxTokens,
   });
   if (!result.ok && result.code === "truncated") throw new Error("AI 답이 길이 한도에서 끊겼습니다(생각이 길어짐). 다시 시도하거나 다른 모델을 골라 주세요.");
-  if (!result.ok) throw new Error(`AI 생성 요청에 실패했습니다 (${result.code}).`);
+  if (!result.ok) throw new Error(`AI 생성 요청에 실패했습니다 (${describeAiFailure(result)}).`);
   if (result.finishReason === "MAX_TOKENS" || result.finishReason === "length" || result.finishReason === "max_tokens") {
     throw new Error("AI 답이 길이 한도에서 잘렸습니다. 다시 시도하거나 다른 모델을 골라 주세요.");
   }

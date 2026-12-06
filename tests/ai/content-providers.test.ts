@@ -91,7 +91,7 @@ describe("공급자 호출(모의 응답, 실호출 0)", () => {
 
   it("다른 400은 다시 보내지 않고 rejected", async () => {
     const { http, calls } = mockHttp([{ status: 400, body: { error: { message: "bad request" } } }]);
-    expect(await generateContentJson(http, input("openai", "gpt-4.1"))).toEqual({ ok: false, code: "rejected", httpStatus: 400 });
+    expect(await generateContentJson(http, input("openai", "gpt-4.1"))).toEqual({ ok: false, code: "rejected", httpStatus: 400, detail: "bad request" });
     expect(calls).toHaveLength(1);
   });
 

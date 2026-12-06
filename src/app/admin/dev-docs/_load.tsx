@@ -2,7 +2,7 @@ import "server-only";
 import type { ReactElement } from "react";
 import { DevDocsDenied, DevDocsShell, NoProject, SourceError } from "@/components/dev-docs/shell";
 import { getDevDocsAccess } from "@/server/dev-docs/access";
-import { DevDocsError, type DevRequest, type DevTab, type Project, type Task } from "@/server/dev-docs/model";
+import { DevDocsError, visibleTasks, type DevRequest, type DevTab, type Project, type Task } from "@/server/dev-docs/model";
 import type { DevDocsStore } from "@/server/dev-docs/store";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -19,7 +19,12 @@ export type Loaded = {
   store: DevDocsStore;
   actor: string;
   local: boolean;
+  /** 전체 작업(상세 화면·선행 작업 판정용). 옛 작업 포함 */
   tasks: Task[];
+  /** 목록·숫자에 보일 작업(DEV_TASKS_VISIBLE_FROM 이후 만든 것만, 2026-12-06 주인님 결정) */
+  listed: Task[];
+  /** 목록에서 숨긴 옛 작업 수(기록은 남아 있음) */
+  hiddenCount: number;
   requests: DevRequest[];
   sp: Sp;
   flash: { ok?: string; err?: string };
@@ -43,6 +48,7 @@ export async function loadDevDocs(searchParams: SearchParams, tab: DevTab, title
   const store = access.store!;
   try {
     const [tasks, requests] = await Promise.all([store.listTasks(access.project.id), store.listRequests(access.project.id)]);
+    const listed = visibleTasks(tasks);
     return {
       data: {
         project: access.project,
@@ -50,6 +56,8 @@ export async function loadDevDocs(searchParams: SearchParams, tab: DevTab, title
         actor: access.actor,
         local: access.local,
         tasks,
+        listed,
+        hiddenCount: tasks.length - listed.length,
         requests,
         sp,
         flash: { ok: sp.ok, err: sp.err },

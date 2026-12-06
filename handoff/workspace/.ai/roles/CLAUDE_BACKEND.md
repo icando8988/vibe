@@ -1,6 +1,6 @@
 # CC-BACKEND-01 / Claude(Backend)
 
-사용자가 추가한 기존 Claude 세션. 사용자 직접지시 우선, Codex master가 취합·충돌조정. 새 세션 생성 금지.
+사용자가 추가한 기존 Claude 세션. 사용자 직접지시 우선, Master(지금 Claude-IT12master)가 취합·충돌조정. 새 세션 생성 금지.
 
 - 기본: src/server/**, app/api/distribution/**, lib/distribution/**, lib/supabase/**, migrations/RLS/RPC·OAuth·암호화·게시실행/복구·서버 검증.
 - Front에 DTO·준비상태·오류코드·기대버전/해시·권한계약을 공유. 토큰/암호문/서버행 원문을 UI에 반환하지 않는다.

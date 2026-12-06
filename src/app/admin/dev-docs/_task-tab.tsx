@@ -17,19 +17,20 @@ export async function TaskTab({ tab, searchParams }: { tab: keyof typeof TAB_INF
   const info = TAB_INFO[tab];
   const r = await loadDevDocs(searchParams, tab as DevTab, info.title);
   if ("page" in r) return r.page;
-  const { project, tasks, requests, sp, local, flash } = r.data;
+  // 목록·건수는 새 작업만(listed), 승인 요청의 선행 작업 판정은 전체(tasks) — 2026-12-06 주인님 결정 "가. 새 작업만"
+  const { project, tasks, listed, requests, sp, local, flash } = r.data;
   const openApprovals = requests.filter((q) => q.type === "approval" && q.status === "open");
   const approvedRequests = requests.filter((q) => q.type === "approval" && q.decision === "approved").slice(0, 25);
   const allowed = TAB_STATUSES[tab as DevTab]!;
   const status = sp.status && (allowed as readonly string[]).includes(sp.status) ? sp.status : undefined;
-  const list = filterTasks(tasks, { role: sp.role, program: sp.program, status, from: sp.from, to: sp.to, q: sp.q }, allowed);
+  const list = filterTasks(listed, { role: sp.role, program: sp.program, status, from: sp.from, to: sp.to, q: sp.q }, allowed);
   const action = `${DEV_DOCS_BASE}${info.path}`;
   const back = `${action}${sp.role || sp.program || sp.status || sp.q || sp.from || sp.to ? `?${new URLSearchParams(Object.entries({ role: sp.role, program: sp.program, status: sp.status, q: sp.q, from: sp.from, to: sp.to }).filter(([, v]) => v) as [string, string][]).toString()}` : ""}`;
   return (
     <DevDocsShell tab={tab as DevTab} title={info.title} projectName={project.name} local={local} flash={flash} description={info.description}>
       <TaskFilters project={project} sp={sp} statuses={allowed} action={action} />
       <p className="ds-muted">
-        {list.length}건 / 이 탭 전체 {tasks.filter((t) => allowed.includes(t.status)).length}건
+        {list.length}건 / 이 탭 전체 {listed.filter((t) => allowed.includes(t.status)).length}건
       </p>
       {list.length === 0 ? <EmptyList what="작업" /> : <TaskTable project={project} tasks={list} mode={info.mode} />}
       {tab === "approval" ? (

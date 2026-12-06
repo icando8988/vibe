@@ -218,6 +218,24 @@ export type Summary = {
   deploy: Record<DeployState, number>;
 };
 
+/**
+ * 관리자 화면 작업 목록·숫자에 보이는 작업의 시작 시각(이 시각 이후 만든 작업만 보인다).
+ * 2026-12-06 주인님 결정 "가. 새 작업만": 옛 작업은 목록에서만 숨기고 기록(dev_tasks)은 지우지 않는다.
+ * 값은 2026-12-06 00:00(한국 시각). 운영 DB를 바꾸지 않고 화면에서만 거른다. 바꿀 때는 이 값 한 곳만 고친다.
+ */
+export const DEV_TASKS_VISIBLE_FROM = "2026-12-05T15:00:00.000Z";
+/** 화면 안내용 같은 기준 날짜(한국 날짜) */
+export const DEV_TASKS_VISIBLE_FROM_LABEL = "2026-12-06";
+
+/** 목록·집계에 보일 작업. 만든 시각(createdAt)이 기준 이후인 것만, 읽을 수 없는 시각은 옛 작업으로 본다. */
+export function visibleTasks(tasks: readonly Task[], from: string = DEV_TASKS_VISIBLE_FROM): Task[] {
+  const cutoff = Date.parse(from);
+  return tasks.filter((t) => {
+    const at = Date.parse(t.createdAt);
+    return Number.isFinite(at) && at >= cutoff;
+  });
+}
+
 /** 한눈에 보기 집계. 목록과 같은 원본(작업·요청 배열)에서 계산한다. */
 export function summarize(project: Project, tasks: readonly Task[], requests: readonly DevRequest[], now: Date, staleDays = 3): Summary {
   const byStatus = Object.fromEntries(TASK_STATUSES.map((s) => [s, 0])) as Record<TaskStatus, number>;

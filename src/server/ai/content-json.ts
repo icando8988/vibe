@@ -40,7 +40,7 @@ export const GEMINI_MIN_OUTPUT_TOKENS = 32_768;
 
 export type ContentJsonResult =
   | { ok: true; text: string; finishReason: string | null; endpoint: "chat-completions" | "responses" | "messages" | "generate-content" }
-  | { ok: false; code: AiErrorCode; httpStatus: number | null };
+  | { ok: false; code: AiErrorCode; httpStatus: number | null; detail?: string };
 
 export type ContentJsonInput = {
   provider: ContentProvider;
@@ -81,11 +81,50 @@ async function send(http: AiHttpDeps, url: string, init: RequestInit): Promise<F
   }
 }
 
-function httpError(status: number): ContentJsonResult {
+/** 거절 이유 한 줄 최대 길이 */
+export const REJECT_DETAIL_MAX = 200;
+
+/**
+ * 공급사 거절 응답에서 사람이 읽을 이유만 꺼내 비밀값 모양을 가린다(2026-12-06 운영 rejected 원인 확인용).
+ * 실제 키 문자열·sk-/pplx-/AIza·Bearer 값·32자 넘는 토큰 모양은 모두 가린 뒤 REJECT_DETAIL_MAX 글자로 자른다.
+ */
+export function redactRejectDetail(raw: string, apiKey?: SecretToken): string {
+  let text = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: { message?: unknown } | unknown; message?: unknown } | null;
+    const err = parsed && typeof parsed === "object" ? (parsed as { error?: unknown }).error : undefined;
+    const msg = err && typeof err === "object" ? (err as { message?: unknown }).message : (parsed as { message?: unknown } | null)?.message;
+    if (typeof msg === "string") text = msg;
+    else if (typeof err === "string") text = err;
+  } catch {
+    // JSON이 아니면 원문 그대로 가린다
+  }
+  const key = apiKey?.reveal();
+  if (key && key.length >= 8) text = text.split(key).join("***");
+  text = text
+    .replace(/Bearer\s+\S+/gi, "Bearer ***")
+    .replace(/\b(sk|pplx|rk|pk)-[A-Za-z0-9_-]{4,}/g, "$1-***")
+    .replace(/AIza[0-9A-Za-z_-]{8,}/g, "AIza***")
+    .replace(/[A-Za-z0-9_-]{32,}/g, "***")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > REJECT_DETAIL_MAX ? `${text.slice(0, REJECT_DETAIL_MAX)}…` : text;
+}
+
+/** 인증·한도·서버 오류는 원문을 싣지 않는다. 그 밖의 4xx(rejected)만 가린 거절 이유를 덧붙인다. */
+function httpError(status: number, body?: string, apiKey?: SecretToken): ContentJsonResult {
   if (status === 401 || status === 403) return { ok: false, code: "auth", httpStatus: status };
   if (status === 429) return { ok: false, code: "rate_limited", httpStatus: status };
   if (status >= 500) return { ok: false, code: "http_5xx", httpStatus: status };
-  return { ok: false, code: "rejected", httpStatus: status };
+  const detail = body ? redactRejectDetail(body, apiKey) : "";
+  return detail ? { ok: false, code: "rejected", httpStatus: status, detail } : { ok: false, code: "rejected", httpStatus: status };
+}
+
+/** 화면 오류 문구에 덧붙일 「(rejected 400: 이유)」 꼴. 이유가 없으면 「(rejected 400)」. */
+export function describeAiFailure(result: { code: AiErrorCode; httpStatus: number | null; detail?: string }): string {
+  const status = result.httpStatus ? ` ${result.httpStatus}` : "";
+  const detail = result.detail ? `: ${result.detail}` : "";
+  return `${result.code}${status}${detail}`;
 }
 
 const textOrNull = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -102,7 +141,7 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
       body: JSON.stringify({ model, max_tokens: input.maxTokens ?? 12000, system, messages: [{ role: "user", content: user }] }),
     });
     if (!r.ok) return { ok: false, code: r.code, httpStatus: null };
-    if (r.status < 200 || r.status >= 300) return httpError(r.status);
+    if (r.status < 200 || r.status >= 300) return httpError(r.status, r.text, apiKey);
     const data = r.body as { content?: { type?: string; text?: string }[]; stop_reason?: unknown } | null;
     const text = textOrNull(data?.content?.filter((b) => b.type === "text").map((b) => b.text ?? "").join(""));
     if (!text) return { ok: false, code: "bad_response", httpStatus: r.status };
@@ -120,7 +159,7 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
       }),
     });
     if (!r.ok) return { ok: false, code: r.code, httpStatus: null };
-    if (r.status < 200 || r.status >= 300) return httpError(r.status);
+    if (r.status < 200 || r.status >= 300) return httpError(r.status, r.text, apiKey);
     const data = r.body as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: unknown }[] } | null;
     const c = data?.candidates?.[0];
     const text = textOrNull(c?.content?.parts?.map((p) => p.text ?? "").join(""));
@@ -150,7 +189,7 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
     if ((r.status === 400 || r.status === 404) && /v1\/responses|responses api|not supported|unsupported/i.test(r.text)) {
       return openAIResponses(http, input);
     }
-    return httpError(r.status);
+    return httpError(r.status, r.text, apiKey);
   }
   const choice = (r.body as { choices?: { message?: { content?: unknown }; finish_reason?: unknown }[] } | null)?.choices?.[0];
   const text = textOrNull(choice?.message?.content);
@@ -171,7 +210,7 @@ async function openAIResponses(http: AiHttpDeps, input: ContentJsonInput): Promi
     }),
   });
   if (!r.ok) return { ok: false, code: r.code, httpStatus: null };
-  if (r.status < 200 || r.status >= 300) return httpError(r.status);
+  if (r.status < 200 || r.status >= 300) return httpError(r.status, r.text, input.apiKey);
   const data = r.body as { output_text?: unknown; status?: unknown; output?: { content?: { type?: string; text?: string }[] }[] } | null;
   const text =
     textOrNull(data?.output_text) ??
