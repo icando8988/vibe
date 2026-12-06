@@ -6,17 +6,16 @@ import { describe, expect, it } from "vitest";
 const src = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("관리자 리뉴얼 C안 1차", () => {
-  it("띠는 얇게: 넓은 화면 위아래 여백 1.5rem·.7rem, 제목 최대 1.9rem, 출처 간격 .6rem", () => {
+  it("띠는 얇게: 넓은 화면 위아래 여백 1.5rem·.7rem, 제목 최대 1.9rem, 출처 글 없음(이미지 지침 12-06)", () => {
     const css = src("src/styles/design.css");
     expect(css).toContain(".ds-admin-band-inner { padding-block: 1.5rem .7rem; }");
     expect(css).toContain("font-size: clamp(1.45rem, 2.6vw, 1.9rem)");
-    expect(css).toContain("margin: .6rem 0 0 auto; padding: .1rem .5rem;");
+    expect(css).not.toContain("ds-admin-band-credit");
     expect(css).toContain("  .ds-admin-band-inner { padding-block: 1.1rem .7rem; }");
     expect(css).not.toContain("padding-block: 2.2rem .8rem");
   });
-  it("띠 글자 대비: 출처는 남색 바탕, 휴대폰 덮개 위쪽 .72", () => {
+  it("띠 글자 대비: 휴대폰 덮개 위쪽 .72(출처 글 없음)", () => {
     const css = src("src/styles/design.css");
-    expect(css).toContain("padding: .1rem .5rem; border-radius: 6px; background: rgba(7, 17, 31, .78);");
     expect(css).toContain("rgba(7, 17, 31, .84) 55%, rgba(7, 17, 31, .72) 100%)");
   });
   it("대시보드 휴대폰 폭 링크 44px", () => {

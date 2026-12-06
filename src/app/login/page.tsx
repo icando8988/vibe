@@ -11,7 +11,7 @@ import { PageMain } from "../_components/page-main";
 import { requestPasswordReset, signInWithPassword, signUpWithPassword } from "./actions";
 import { PasswordField } from "./password-field";
 // 사진 출처는 홈·관리자 사진 띠와 같은 공용 값(Claude-master msg_3b15d41b2e36). 화면 글자는 예전과 같다.
-import { PHOTO_CREDITS, PHOTO_FILES } from "@/components/photo-credit";
+import { PHOTO_FILES } from "@/components/photo-credit";
 import { SignupConsent } from "./signup-consent";
 
 export const metadata: Metadata = { title: "로그인", robots: { index: false, follow: false } };
@@ -65,7 +65,7 @@ function ModeTabs({ mode, returnTo }: { mode: LoginMode; returnTo: string }) {
 }
 
 /*
- * DESIGN-LOGIN-PHOTO-SPLIT(주인님 선택 C안): 왼쪽 실사 사진(분위기 연출용) + 오른쪽 폼.
+ * DESIGN-LOGIN-PHOTO-SPLIT(주인님 선택 C안): 왼쪽 실사 사진(꾸밈, 안내·출처 글 없음 — 이미지 지침 12-06) + 오른쪽 폼.
  * DESIGN-LOGIN-A11Y-107: DOM은 폼 패널 → 사진 순서(읽기·초점 순서). 데스크톱 좌우 배치는 CSS grid로 지정.
  * 서버 action·입력 name·검증 속성·안내 문구 체계는 그대로 두고 표현만 바꾼다.
  */
@@ -111,17 +111,6 @@ function AuthShell({ title, lead, children }: { title: string; lead: string; chi
             </p>
             {/* 자동 가입(주인님 12-02 회원 가입 받기, 12-03 권한 신청 화면 안 만듦): 인증 메일 확인 뒤 운영자 승인 없이 가입이 끝난다. Backend 회원 자동 활성 변경과 같은 묶음으로만 내보낸다. */}
             <p className="ds-auth-photo-sub">가입하고 인증 메일을 확인하면 바로 프로젝트에 참여할 수 있습니다.</p>
-            <p className="ds-auth-credit">
-              분위기 연출용 사진이며 실제 여정·인물이 아닙니다 · 사진{" "}
-              <a href={PHOTO_CREDITS.hero.source} target="_blank" rel="noopener noreferrer">
-                {PHOTO_CREDITS.hero.author}<span className="ds-visually-hidden"> (Wikimedia Commons, 새 창에서 열림)</span>
-              </a>
-              {" · "}
-              <a href={PHOTO_CREDITS.hero.licenseUrl} target="_blank" rel="noopener noreferrer">
-                {PHOTO_CREDITS.hero.license}<span className="ds-visually-hidden"> 라이선스 (새 창에서 열림)</span>
-              </a>
-              {" · 크기 조정"}
-            </p>
           </div>
         </div>
       </div>

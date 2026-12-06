@@ -48,6 +48,7 @@ describe("HOME-02 홈 히어로 연결", () => {
     expect(html).not.toContain("적도 기준 지구 둘레");
     expect(html).not.toContain("40,075");
     expect(html).toContain("도전 이야기 읽기");
-    expect(html).toContain("분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다");
+    expect(html).not.toContain("분위기 연출용");
+    expect(html).not.toMatch(/CC BY|Wikimedia|크기 조정/);
   });
 });

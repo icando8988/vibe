@@ -7,7 +7,6 @@ import { TrainingCard, type TrainingCardView } from './training-card';
 import { JOURNEY_PLAN_KM, JOURNEY_PLAN_SCOPE_LABEL, JOURNEY_SEGMENTS, TRAINING_DAILY_METERS, TRAINING_DAYS, TRAINING_GOAL_METERS } from '@/lib/content/training-public';
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
-import { PHOTO_CREDITS, PhotoCredit } from './photo-credit';
 
 const preparationSteps = [
   { number: '01', title: '도전을 시작하는 이유', description: '자전거 세계일주를 계획하는 목적과 이야기를 준비합니다. 실제 완료한 여정이나 인증 기록을 뜻하지 않습니다.' },
@@ -126,8 +125,8 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
       {/* DESIGN-HOME-PHOTO-REVISION-102: 097 "지구 한 바퀴" 문구 유지, 배경을 실사 사진(분위기 연출용)으로 교체. 사진은 장식(alt=""), 정보는 텍스트로 전달. */}
       <section className="ds-hero ds-hero--photo" aria-labelledby="home-title">
         <picture className="ds-hero-photo-media">
-          <source srcSet="/images/home/home-hero-gravel-road.webp" type="image/webp" />
-          <img src="/images/home/home-hero-gravel-road.jpg" alt="" width={1080} height={1080} fetchPriority="high" decoding="async" />
+          <source srcSet="/images/home/home-hero-gravel-trail.webp" type="image/webp" />
+          <img src="/images/home/home-hero-gravel-trail.jpg" alt="" width={1080} height={1080} fetchPriority="high" decoding="async" />
         </picture>
         <div className="ds-container ds-hero-photo-grid">
           <div className="ds-hero-photo-copy">
@@ -144,7 +143,6 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
             <p className="ds-hero-note">게시가 확인된 글만 아래에 모아 보여드리고, 채널별 준비 상태도 함께 안내합니다. 구독·신청 기능은 없습니다.</p>
           </div>
         </div>
-        <p className="ds-hero-photo-credit">분위기 연출용 사진이며 이 프로젝트의 실제 여정이나 인물이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.hero} /></p>
       </section>
 
       {/* HOME-08: 훈련 기록은 첫 화면 바로 아래, 최신 이야기 앞(Master 결정). 값이 없으면 구역째 생략. */}
@@ -169,12 +167,11 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
 
       <figure className="ds-photo-band">
         <picture>
-          <source srcSet="/images/home/home-band-kazakhstan.webp" type="image/webp" />
-          <img src="/images/home/home-band-kazakhstan.jpg" alt="" width={1920} height={275} loading="lazy" decoding="async" />
+          <source srcSet="/images/home/home-band-steppe.webp" type="image/webp" />
+          <img src="/images/home/home-band-steppe.jpg" alt="" width={1920} height={275} loading="lazy" decoding="async" />
         </picture>
         <figcaption>
           <span className="ds-photo-band-title">길 위에서 만날 풍경을 상상하며 준비합니다.</span>
-          <small>분위기 연출용 <span className="ds-nowrap">사진(카자흐스탄의</span> <span className="ds-nowrap">가을)이며</span> 실제 여정이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.band} /></small>
         </figcaption>
       </figure>
 
@@ -188,7 +185,6 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
               <source srcSet="/images/home/home-prep-tent.webp" type="image/webp" />
               <img src="/images/home/home-prep-tent.jpg" alt="숲속 풀밭에 세운 빨간 1인용 텐트와 그 옆에 세워 둔 자전거" width={1200} height={900} loading="lazy" decoding="async" />
             </picture>
-            <figcaption>출발 전 준비를 떠올리게 하는 분위기 연출용 사진이며 실제 여정이 아닙니다 · <PhotoCredit credit={PHOTO_CREDITS.prep} /></figcaption>
           </figure>
           <ol className="ds-steps">
             {preparationSteps.map((step) => <li key={step.number}><span className="ds-step-number" aria-hidden="true">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}

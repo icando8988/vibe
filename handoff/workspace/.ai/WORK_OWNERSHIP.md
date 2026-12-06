@@ -1,5 +1,9 @@
 # 작업 점유·충돌 조정
 
+> 이 문서는 날짜별 기록(이력)이다. 지침 정본은 [docs/dev-management/guides/](../../../docs/dev-management/guides/README.md)이고, 지금 Orca 터미널 번호는 `orca terminal list`로 확인한다.
+
+---
+
 관리 Codex master / 2026-11-17. 선언형 기록이며 파일시스템 잠금은 아니다. 사용자 직접지시 우선.
 
 현재 재개 범위: Front FE-MEDIA-NOTICE-032는 두 미디어 페이지의 query notice와 보관 오류 문구/관련 시험만, Backend BE-UPLOAD-RECOVERY-030은 신규 140000·복구 서버/시험/계약만 담당한다. Master는 OPS_READY_024_MEDIA_RUNBOOK.md·공통 상태 기록·결과 통합을 담당하며 두 담당의 코드 점유를 침범하지 않는다. 과거 표와 충돌 시 이 범위가 우선한다.

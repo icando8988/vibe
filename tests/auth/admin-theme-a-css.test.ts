@@ -13,9 +13,8 @@ describe("관리자 A안(여정 사진 띠, 주인님 12-04 선택)", () => {
     expect(css).toMatch(/^\.ds-header \{ border-bottom: 1px solid var\(--ds-line\); background: white; \}/m);
   });
 
-  it("사진 띠 출처는 900px 이하에서 글 흐름으로 내려 안내 문단과 겹치지 않는다", () => {
-    const narrow = /@media \(max-width: 900px\) \{[^@]*\.ds-main \.ds-admin-band-credit \{ position: static;/.exec(css);
-    expect(narrow).not.toBeNull();
+  it("사진 띠 출처 글 규칙 없음(이미지 지침 DEC-IMAGE-NO-CAPTION-20261206(주인님 12-06)), 사진은 cover", () => {
+    expect(css).not.toContain("ds-admin-band-credit");
     expect(css).toMatch(/\.ds-admin-band-media \{[^}]*object-fit: cover;/);
   });
 

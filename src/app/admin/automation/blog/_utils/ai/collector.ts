@@ -1,4 +1,5 @@
 import 'server-only'
+import { callPerplexityAgent } from '@/server/ai/perplexity-agent'
 import * as cheerio from 'cheerio'
 
 // threads/shots의 "AI 콘텐츠 3종 수집 패턴"(docs/PLATFORM_PATTERNS.md §2)을 blog에 이식한 버전.
@@ -279,33 +280,7 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
     throw new Error('Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.')
   }
 
-  const response = await fetch('https://api.perplexity.ai/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'sonar-pro',
-      messages: [
-        { role: 'system', content: PERPLEXITY_SYSTEM_PROMPT },
-        { role: 'user', content: `주제: ${topic}` },
-      ],
-      temperature: 0.3,
-    }),
-  })
-
-  if (!response.ok) {
-    const errorBody = await response.text()
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`)
-  }
-
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }
-  const content = data.choices?.[0]?.message?.content?.trim()
-  if (!content) {
-    throw new Error('Perplexity가 빈 응답을 반환했습니다.')
-  }
-  return content
+  return callPerplexityAgent({ apiKey, instructions: PERPLEXITY_SYSTEM_PROMPT, input: `주제: ${topic}` })
 }
 
 const STRUCTURE_SYSTEM_PROMPT = `너는 세계에서 가장 유능한 SEO 블로그 콘텐츠 기획자야. 너의 개인적인 답변은 하지 마.

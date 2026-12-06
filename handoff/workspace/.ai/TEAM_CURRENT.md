@@ -1,5 +1,9 @@
 # 현재 역할 등록 — 2026-11-17
 
+> 이 문서는 날짜별 기록(이력)이다. 지침 정본은 [docs/dev-management/guides/](../../../docs/dev-management/guides/README.md)이고, 지금 Orca 터미널 번호는 `orca terminal list`로 확인한다.
+
+---
+
 ## 세 채널 통합 배포 요청
 
 FE034 최종 정정2(msg_cadd909b245b) 반환 후 9개 해시 일치를 확인하고 로컬 인수했다. Master 최종 동결본 전체668pass/skip0·lint 오류0(기존경고3)·build/typecheck exit0 재현. 현재 RELEASE-CHANNELS-036으로 기존 main에 통합·배포 진행, Front/Backend 추가 코드 수정 없음. 배포 근거는 후속 결과에서 확인한다.
