@@ -42,7 +42,8 @@ function NavGroups({ section, isRoot }: { section: ConsoleSection; isRoot: boole
                   <span className="dc-nav-mark" aria-hidden="true">
                     {item.mark}
                   </span>
-                  <DotText text={item.label} />
+                  {/* 링크가 flex(gap)라 DotText 조각마다 간격이 붙어 "예약· 작업"처럼 보였다: 글자를 span 하나로 묶는다 */}
+                  <span className="dc-nav-text"><DotText text={item.label} /></span>
                 </Link>
               </li>
             ))}
