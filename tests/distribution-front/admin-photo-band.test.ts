@@ -87,7 +87,7 @@ describe("사진 공용 모듈(이미지 지침 DEC-IMAGE-NO-CAPTION-20261206(�
     const mod = src("src/components/photo-credit.tsx");
     expect(mod).not.toMatch(/PHOTO_CREDITS|PhotoCredit|licenseUrl|commons\.wikimedia\.org/);
     expect(mod).toContain("export type PhotoKey = keyof typeof PHOTO_FILES;");
-    for (const p of ["src/components/project-home.tsx", "src/app/login/page.tsx", "src/components/admin/admin-photo-band.tsx", "src/components/admin/kit-photo-band.tsx"]) {
+    for (const p of ["src/components/project-home.tsx", "src/app/login/page.tsx", "src/components/admin/admin-photo-band.tsx"]) { // kit-photo-band.tsx는 12-06 자동화 화면 띠 삭제로 지움
       const s = src(p);
       expect(s, p).not.toMatch(/PHOTO_CREDITS|PhotoCredit|ds-auth-credit|ds-hero-photo-credit|ds-admin-band-credit|크기 조정/);
     }

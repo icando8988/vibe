@@ -32,10 +32,15 @@ describe("인스타 안내 화면 긴 주소 줄바꿈", () => {
     expect(users.sort()).toEqual([CARDNEWS_GUIDE, GUIDE].sort());
   });
 
-  it("두 안내 화면의 글은 키트 그대로다(메뉴 주소 글 유지)", () => {
-    const guide = readFileSync(GUIDE, "utf8");
+  it("카드뉴스 안내 화면 글은 키트 그대로다(메뉴 주소 글 유지)", () => {
     const cardnews = readFileSync(CARDNEWS_GUIDE, "utf8");
-    expect(guide).toContain("메뉴: 게시글 관리 (`/admin/automation/instagram/posts`)");
     expect(cardnews).toContain("👉 메뉴: 기획 (`/admin/automation/instagram/cardnews/plan`)");
+  });
+
+  // 2026-12-06 주인님 지시("글자가 잘 안보여 … 핵심적인 내용만 남겨"): 인스타 사용법 화면은 메뉴 주소 글자를 빼고 "열기" 링크만 남겼다.
+  it("인스타 사용법 화면 단계 카드는 주소 글자 대신 열기 링크를 쓴다", () => {
+    const guide = readFileSync(GUIDE, "utf8");
+    expect(guide).not.toContain("메뉴: 게시글 관리 (`/admin/automation/instagram/posts`)");
+    expect(guide).toContain("link: \"게시글 관리 열기\"");
   });
 });
