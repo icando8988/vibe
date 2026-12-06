@@ -187,7 +187,14 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
   if (r.status < 200 || r.status >= 300) {
     // Chat Completions를 지원하지 않는 최신 모델은 Responses API로 한 번 더(원본 규칙 그대로).
     if ((r.status === 400 || r.status === 404) && /v1\/responses|responses api|not supported|unsupported/i.test(r.text)) {
-      return openAIResponses(http, input);
+      const retried = await openAIResponses(http, input);
+      // 넘어간 뒤에도 거절이면 첫 Chat 거절 이유를 앞에 붙인다(2026-12-06 제안 '나' — 운영에서 Chat 이유가 안 보였다).
+      // 인증·한도·서버 오류는 원문을 싣지 않는 규칙 그대로라 rejected일 때만.
+      if (!retried.ok && retried.code === "rejected") {
+        const chat = redactRejectDetail(r.text, apiKey);
+        if (chat) return { ...retried, detail: `Chat ${r.status}: ${chat} / Responses: ${retried.detail ?? "이유 없음"}` };
+      }
+      return retried;
     }
     return httpError(r.status, r.text, apiKey);
   }
@@ -197,6 +204,18 @@ export async function generateContentJson(http: AiHttpDeps, input: ContentJsonIn
   return { ok: true, text, finishReason: typeof choice?.finish_reason === "string" ? choice.finish_reason : null, endpoint: "chat-completions" };
 }
 
+/** Responses json_object가 요구하는 낱말을 채울 한 줄(2026-12-06 운영 rejected 400 원인) */
+export const RESPONSES_JSON_HINT = "JSON 형식으로 답하세요.";
+
+/**
+ * OpenAI Responses의 text.format json_object는 instructions가 아니라 input 쪽에 "json" 낱말이 있어야 받는다
+ * (운영 원문: "Response input messages must contain the word 'json' in some form to use 'text.format' of type 'json_object'.").
+ * 이미 있으면(대소문자 무관) 그대로, 없으면 끝에 RESPONSES_JSON_HINT 한 줄을 붙인다.
+ */
+export function ensureJsonWord(text: string): string {
+  return /json/i.test(text) ? text : `${text}\n\n${RESPONSES_JSON_HINT}`;
+}
+
 async function openAIResponses(http: AiHttpDeps, input: ContentJsonInput): Promise<ContentJsonResult> {
   const r = await send(http, AI_ENDPOINTS.openaiResponses, {
     method: "POST",
@@ -204,7 +223,7 @@ async function openAIResponses(http: AiHttpDeps, input: ContentJsonInput): Promi
     body: JSON.stringify({
       model: input.model,
       instructions: input.system,
-      input: input.user,
+      input: ensureJsonWord(input.user),
       text: { format: { type: "json_object" } },
       ...(input.maxTokens ? { max_output_tokens: Math.max(input.maxTokens, 4000) } : {}),
     }),

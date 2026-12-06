@@ -59,6 +59,9 @@ const nextConfig: NextConfig = {
       { source: "/login/:path*", headers: privateNoStore },
       { source: "/auth/:path*", headers: privateNoStore },
       { source: "/api/:path*", headers: privateNoStore },
+      // Threads 실발행 진입점: runner가 정한 no-referrer를 전역 strict-origin-when-cross-origin이 덮지 않게 뒤에 둔다.
+      // 캐시 헤더는 위 /api/:path* 규칙이 그대로 담당한다.
+      { source: "/api/distribution/live/threads/run", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
       // OAuth 시작·callback: 인증 code·state가 쿼리에 실린 주소가 Referer로 새지 않게 한다.
       // 같은 키는 뒤 항목이 앞 항목을 덮으므로 전역 strict-origin-when-cross-origin보다 뒤에 둔다(DRYRUN-EXEC-020).
       { source: "/api/distribution/oauth/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
