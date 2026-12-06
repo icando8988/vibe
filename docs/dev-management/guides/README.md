@@ -42,4 +42,4 @@
 - 지침을 바꾸려면 이 폴더의 해당 문서 한 곳만 고친다. 같은 문장을 다른 문서에 다시 쓰지 않고 링크한다.
 - 관리자 화면의 지침 수정안은 [개발문서관리-운영지침](../개발문서관리-운영지침.md) "지침 원문과 수정안" 절차를 따른다.
 - 새 문서를 관리자 화면에 보이게 하려면 `docs/dev-management/guidelines-index.json`과 `next.config.ts`의 `DEV_DOCS_TRACED_FILES`를 함께 고친다(시험이 둘의 일치를 확인한다).
-- 정본 문서는 Master(CX-MASTER-01)가 관리하고, 지휘처가 배정한 담당이 수정 diff를 낸다.
+- 정본 문서는 Master(지금 Claude-IT12master)가 관리하고, 지휘처가 배정한 담당이 수정 diff를 낸다.

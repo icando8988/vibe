@@ -2,8 +2,8 @@
   "id": "vibe",
   "name": "작심천일(VIBE)",
   "roles": [
-    { "id": "CX-MASTER-01", "label": "Master(Codex)", "scope": "총괄·계획·통합, 배포·운영 판단" },
-    { "id": "IT12MASTER", "label": "지휘(Claude-IT12master)", "scope": "VIBE 배정·보고 지휘, Master 정지 때 운영 대행" },
+    { "id": "CX-MASTER-01", "label": "Codex-master(예전 Master)", "scope": "2026-12-06부터 VIBE 지휘 안 함(주인님이 다시 정할 때까지)" },
+    { "id": "IT12MASTER", "label": "Master(Claude-IT12master)", "scope": "VIBE 총괄 지휘: 배정·검수 관리·PR 병합·운영 배포·운영 점검" },
     { "id": "SUBMASTER", "label": "Submaster(Codex)", "scope": "Master 무응답 때 작업 지시" },
     { "id": "CC-DESIGN-01", "label": "Design", "scope": "디자인·UI, 공통 CSS" },
     { "id": "CC-FRONT-01", "label": "Front", "scope": "프런트 동작·화면 마크업" },

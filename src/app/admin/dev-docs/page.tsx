@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "@/components/dev-docs/dev-docs.module.css";
 import { DevDocsShell, DEV_DOCS_BASE } from "@/components/dev-docs/shell";
 import { fmt, roleLabel, taskHref, TaskStatusChip } from "@/components/dev-docs/views";
-import { DEPLOY_LABEL, DEPLOY_STATES, summarize, TASK_STATUS_LABEL, type TaskStatus } from "@/server/dev-docs/model";
+import { DEPLOY_LABEL, DEPLOY_STATES, DEV_TASKS_VISIBLE_FROM_LABEL, summarize, TASK_STATUS_LABEL, type TaskStatus } from "@/server/dev-docs/model";
 import { loadDevDocs, type SearchParams } from "./_load";
 
 export const metadata: Metadata = { title: "한눈에 보기" };
@@ -21,8 +21,8 @@ const STATUS_LINK: Record<TaskStatus, string> = {
 export default async function OverviewPage({ searchParams }: { searchParams: SearchParams }) {
   const r = await loadDevDocs(searchParams, "overview", "한눈에 보기");
   if ("page" in r) return r.page;
-  const { project, tasks, requests, local, flash } = r.data;
-  const s = summarize(project, tasks, requests, new Date());
+  const { project, listed, hiddenCount, requests, local, flash } = r.data;
+  const s = summarize(project, listed, requests, new Date());
   return (
     <DevDocsShell tab="overview" title="한눈에 보기" projectName={project.name} local={local} flash={flash} band={{ kicker: "개발 문서", photo: "hero", lead: "상태별 건수, 역할별 현재 작업, 오래 갱신되지 않은 항목, 미처리 관리자 요청을 같은 원본에서 계산합니다." }}>
       <section className={styles.section} aria-labelledby="ov-status">
@@ -49,6 +49,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
             </Link>
           </li>
         </ul>
+        {hiddenCount > 0 ? (
+          <p className={styles.muted}>
+            {DEV_TASKS_VISIBLE_FROM_LABEL} 이후 만든 작업만 셉니다. 그 전 작업 {hiddenCount}건은 목록에서 숨겼고 기록은 남아 있습니다.
+          </p>
+        ) : null}
         <p className={styles.muted}>
           완료 {s.byStatus.done}건의 배포: {DEPLOY_STATES.map((d) => `${DEPLOY_LABEL[d]} ${s.deploy[d]}`).join(" · ")}
         </p>
