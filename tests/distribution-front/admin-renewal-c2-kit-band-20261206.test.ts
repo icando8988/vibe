@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * 관리자 리뉴얼 C안 2차(주인님 12-06)의 자동화 키트 위 얇은 띠는 같은 날 주인님 직접 지시("상단 이미지 삭제하고 바로 프로그램 아랫쪽에 붙여")로 뺐다.
- * design.css의 띠 규칙(.ds-admin-band--kit)은 공용 CSS라 Design 정리 대상으로 남긴다.
+ * design.css의 띠 규칙(.ds-admin-band--kit)은 Design이 지웠다(DESIGN-KIT-BAND-CSS-CLEANUP, 시험 tests/design/kit-band-css-cleanup-20261206.test.ts).
  */
 const src = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
