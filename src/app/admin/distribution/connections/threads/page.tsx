@@ -8,9 +8,8 @@ import { StatusNotice } from "@/components/status-notice";
 import { requireDistributionActor } from "@/server/distribution/actor";
 import { getServiceRpcClient } from "@/server/distribution/blog/service";
 import { listConnections } from "@/server/distribution/connections/service";
-import { THREADS_CALLBACK_PATH } from "@/server/distribution/threads/oauth/endpoints";
 import { parseOAuthResult, type OAuthResult } from "@/server/distribution/threads/oauth/flow";
-import { OAUTH_ENV, threadsOAuthReadiness } from "@/server/distribution/threads/oauth/session";
+import { threadsOAuthReadiness } from "@/server/distribution/threads/oauth/session";
 import type { WriteNoticeOverrides } from "@/components/distribution-console/write-notice-view";
 import { connectionStatusLabel, reauthReasonLabel } from "../reauth-labels";
 import { ResultFocus } from "../result-focus";
@@ -20,6 +19,19 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Threads 계정 연결" };
 
 const START = "/api/distribution/oauth/threads/start";
+/**
+ * 단추에 보일 연결 상태(2026-12-06 주인님 "버튼에 현재 연결상태 표시 — 연결완료 / 미연결 / 재연결").
+ * 서버가 준 status·expired·reauthReason만으로 정한다. connected이면서 만료·재인증 사유가 없을 때만 '연결 완료'이고,
+ * 모르는 상태값은 '연결 완료'로 보이지 않게 '상태 확인 필요'로 둔다.
+ */
+type CardState = "ok" | "reauth" | "unknown";
+function cardState(c: { status: string; expired: boolean; reauthReason: string | null }): CardState {
+  if (c.status === "connected" && !c.expired && !c.reauthReason) return "ok";
+  if (c.status === "connected" || c.status === "reauth_required") return "reauth";
+  return "unknown";
+}
+const RECONNECT_LABEL: Record<CardState, string> = { ok: "연결 완료 · 재연결", reauth: "재연결 필요", unknown: "상태 확인 필요 · 재연결" };
+
 const kst = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + " KST";
 
 /** 해제 실패 안내(C057-04): 공용 문구의 원문·승인·반려 문맥 대신 연결 해제 문맥으로 바꾼다. 해제 성공(saved)은 페이지 수준 안내가 맡는다. */
@@ -41,7 +53,8 @@ const SAVED_NOTICE: WriteNoticeOverrides = {
 };
 
 const RESULT_TEXT: Record<OAuthResult, { tone: "info" | "warning" | "error"; title: string; body: string }> = {
-  connected: { tone: "info", title: "Threads 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다. 연결만으로는 게시되지 않습니다. 실제 게시는 승인된 초안을 원고 화면의 ‘지금 발행’으로 보낼 때만 일어나고, 게시 스위치와 서버 설정이 함께 켜져 있어야 합니다." },
+  // 게시 조건 문장은 위 고정 안내(연결만으로는 게시되지 않음)와 겹쳐 뺐다(12-06 주인님 "중복되는 내용 삭제").
+  connected: { tone: "info", title: "Threads 계정을 연결했습니다", body: "토큰은 서버에서 암호화해 저장했습니다." },
   reconnected: { tone: "info", title: "같은 계정으로 다시 연결했습니다", body: "연결(대상)은 그대로이고 토큰만 바뀌었습니다." },
   cancelled: { tone: "info", title: "연결이 취소됐습니다", body: "Threads에서 취소(허용 안 함) 또는 이 브라우저의 연결 요청과 맞춰 볼 수 없는 오류 응답이 돌아와 아무것도 저장하지 않았습니다. 다시 연결하려면 이 화면에서 새로 시작하세요." },
   provider_error: { tone: "warning", title: "Threads가 연결 요청을 거절했습니다", body: "저장하지 않았습니다. 앱 설정을 확인한 뒤 다시 시작하세요." },
@@ -53,12 +66,12 @@ const RESULT_TEXT: Record<OAuthResult, { tone: "info" | "warning" | "error"; tit
   state_expired: { tone: "warning", title: "연결 요청 시간이 지났습니다", body: "10분 안에 마쳐야 합니다. 다시 시작하세요." },
   state_limit: { tone: "warning", title: "진행 중인 연결 요청이 많습니다", body: "관리자 한 명당 마치지 않은 연결 요청은 Threads·Instagram을 합쳐 5개까지입니다(다른 채널 연결 시도 포함, 시작만 하고 마치지 않은 요청도 10분 동안 셈). 잠시 뒤(최대 10분) 다시 시작하세요." },
   version_conflict: { tone: "warning", title: "연결 정보가 먼저 바뀌었습니다", body: "화면을 새로 불러온 뒤 다시 시작하세요." },
-  connection_revoked: { tone: "warning", title: "해제된 연결입니다", body: "해제된 연결은 다시 쓸 수 없습니다. '새 계정 연결'로 시작하세요(초안 대상은 다시 저장·승인해야 합니다)." },
+  connection_revoked: { tone: "warning", title: "해제된 연결입니다", body: "해제된 연결은 다시 쓸 수 없습니다. 위 연결 단추로 새로 시작하세요(초안 대상은 다시 저장·승인해야 합니다)." },
   connection_not_found: { tone: "error", title: "연결을 찾지 못했습니다", body: "목록에서 다시 선택하세요." },
   exchange_failed: { tone: "error", title: "Threads 인증 교환이 거절됐습니다", body: "저장하지 않았습니다. 인증 코드는 한 번만 쓸 수 있으니 다시 시작하세요." },
   exchange_unknown: { tone: "warning", title: "Threads 응답을 확인하지 못했습니다", body: "저장하지 않았고 자동으로 다시 요청하지 않았습니다. 다시 시작하세요." },
-  account_mismatch: { tone: "warning", title: "다른 Threads 계정으로 로그인했습니다", body: "재연결은 같은 계정만 가능합니다. 저장하지 않았습니다. 다른 계정은 '새 계정 연결'로 추가하세요(기존 연결·승인 대상은 바뀌지 않음)." },
-  already_connected: { tone: "info", title: "이미 연결된 계정입니다", body: "저장하지 않았습니다. 토큰을 새로 받으려면 그 연결의 '같은 계정 재연결'을 쓰세요." },
+  account_mismatch: { tone: "warning", title: "다른 Threads 계정으로 로그인했습니다", body: "재연결은 같은 계정만 가능합니다. 저장하지 않았습니다. 다른 계정은 위 '다른 계정 연결'로 추가하세요(기존 연결·승인 대상은 바뀌지 않음)." },
+  already_connected: { tone: "info", title: "이미 연결된 계정입니다", body: "저장하지 않았습니다. 토큰을 새로 받으려면 그 연결 카드의 재연결 단추를 쓰세요." },
   save_failed: { tone: "error", title: "연결을 저장하지 못했습니다", body: "다시 시작하세요." },
   save_unknown: { tone: "warning", title: "저장 여부를 확인해야 합니다", body: "토큰 교환 뒤 저장 응답을 받지 못했습니다. 아래 목록을 새로 불러와 확인하세요. 자동으로 다시 시도하지 않았습니다." },
   start_unknown: { tone: "warning", title: "연결 시작 여부를 확인하지 못했습니다", body: "잠시 뒤 다시 시작하세요." },
@@ -66,7 +79,7 @@ const RESULT_TEXT: Record<OAuthResult, { tone: "info" | "warning" | "error"; tit
 };
 
 /**
- * Threads 계정 연결(AUTOPOST-THREADS-OAUTH-019). 화면에는 계정 ID·요청 권한·만료·상태 메타만 보인다(토큰·암호문 없음).
+ * Threads 계정 연결(AUTOPOST-THREADS-OAUTH-019). 화면에는 계정 ID·만료와 단추의 연결 상태만 보인다(토큰·암호문 없음).
  * 연결됨 ≠ 게시 가능: 부여 권한 확인·capability 검증·실행기는 미구현이고 live gate는 닫혀 있다.
  */
 export default async function ThreadsConnectionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -78,6 +91,9 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
   const listed = await listConnections({ resolveActor: requireDistributionActor, getClient: getServiceRpcClient });
   const rows = listed.status === "ok" ? listed.connections.filter((c) => c.channel === "threads") : [];
   // 누락 설정 이름 계산·빈 목록 fallback을 Instagram 화면과 같게(C057-10).
+  const activeRows = rows.filter((c) => c.status !== "revoked");
+  // 위 시작 단추: 조회 성공·쓰는 연결 0건일 때만 '미연결'. 연결이 있으면 다른 계정 추가 단추다(상태는 카드 단추에).
+  const startLabel = listed.status !== "ok" ? "Threads 연결하기" : activeRows.length === 0 ? "미연결 · Threads 연결하기" : "다른 계정 연결";
   const missing = [...ready.missing, ...(ready.serviceReady || ready.missing.includes("SUPABASE_SECRET_KEY") ? [] : ["SUPABASE_SECRET_KEY"])];
   const crumbs = [{ href: "/admin/distribution/connections", label: "API 등록·플랫폼 연동" }, { label: "Threads 계정 연결" }];
 
@@ -86,7 +102,7 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
       section="connections"
       eyebrow="계정 연결"
       title="Threads 계정 연결"
-      description="공식 Threads 로그인으로 계정을 연결합니다. 연결됨은 게시 가능이 아닙니다."
+      description="공식 Threads 로그인으로 계정을 연결합니다."
       crumbs={crumbs}
       gateNotice={
         <StatusNotice tone="warning" title="연결만으로는 게시되지 않음">
@@ -113,36 +129,31 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
         )
       ) : null}
 
-      <section aria-labelledby="th-ready" className="dc-panel">
-        <h2 id="th-ready">준비 상태</h2>
-        {ready.ready ? (
-          <p>서버 설정이 준비됐습니다. Meta 앱의 유효한 OAuth redirect URI에는 아래 주소 하나만 등록합니다.</p>
-        ) : (
+      {/* 12-06 주인님 "불필요한 문구 삭제": 준비 상태 제목·준비됨 안내·서버 설정 이름·redirect 주소·요청 권한 줄을 뺐다.
+          redirect 주소는 Backend 안내 문서(BE-THREADS-OAUTH-PREFLIGHT-20261205)에 있다. 준비 전 안내는 고칠 단서라 남긴다. */}
+      <section aria-label="Threads 연결 시작" className="dc-panel">
+        {ready.ready ? null : (
           <p className="ds-muted">
             연결 준비 전: 서버 설정 {missing.join(", ") || "(확인 불가)"}이(가) 없거나 형식이 맞지 않습니다(값은 표시하지 않음).
           </p>
         )}
-        <p className="ds-muted">
-          필요한 서버 설정 이름: {OAUTH_ENV.join(", ")}, SUPABASE_SECRET_KEY · 등록할 redirect: {ready.redirectUri ?? `<NEXT_PUBLIC_SITE_URL>${THREADS_CALLBACK_PATH}`}
-        </p>
         <OAuthStartForm action={START}>
           {ready.ready ? (
             <button type="submit" className="ds-button ds-button--primary">
-              새 Threads 계정 연결
+              {startLabel}
             </button>
           ) : (
             // 비활성 이유를 시작 버튼과 연결(C057-08, FE-073).
             <div className="dc-disabled-action">
               <button type="submit" className="ds-button ds-button--primary" disabled aria-describedby="th-start-why">
-                새 Threads 계정 연결
+                {startLabel}
               </button>
               <p id="th-start-why" className="ds-muted dc-reason">
-                사용할 수 없음: 서버 설정 준비 전(위 준비 상태 참고)
+                사용할 수 없음: 서버 설정 준비 전
               </p>
             </div>
           )}
         </OAuthStartForm>
-        <p className="ds-muted dc-reason">요청 권한: threads_basic, threads_content_publish(요청값이며 실제 부여 여부는 아직 확인하지 않습니다). 10분 안에 마쳐야 합니다.</p>
       </section>
 
       <section aria-labelledby="th-list" className="dc-panel dc-block">
@@ -160,17 +171,17 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
                 <dl className="dc-facts">
                   <dt>계정 ID</dt>
                   <dd>{c.providerAccountId}</dd>
-                  <dt>상태</dt>
-                  <dd>
-                    {connectionStatusLabel(c.status)}
-                    {c.status !== "revoked" && c.expired ? " · 만료됨(재연결 필요)" : ""}
-                    {c.reauthReason ? ` · ${reauthReasonLabel(c.reauthReason, "threads")}` : ""}
-                  </dd>
-                  <dt>요청 권한</dt>
-                  <dd>{c.scopes.join(", ")}</dd>
                   <dt>만료</dt>
                   <dd>{kst(c.expiresAt)}</dd>
                 </dl>
+                {c.status === "revoked" ? null : cardState(c) === "ok" ? null : (
+                  // 연결 완료가 아닐 때만 이유를 보인다(상태 줄을 뺀 대신, 12-06).
+                  <p className="ds-muted">
+                    {connectionStatusLabel(c.status)}
+                    {c.expired ? " · 만료됨(재연결 필요)" : ""}
+                    {c.reauthReason ? ` · ${reauthReasonLabel(c.reauthReason, "threads")}` : ""}
+                  </p>
+                )}
                 {c.status !== "revoked" ? (
                   <>
                     <OAuthStartForm action={START}>
@@ -178,16 +189,16 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
                       <input type="hidden" name="expectedVersion" value={String(c.rowVersion)} />
                       {ready.ready ? (
                         <button type="submit" className="ds-button ds-button--secondary">
-                          같은 계정 재연결
+                          {RECONNECT_LABEL[cardState(c)]}
                         </button>
                       ) : (
                         // 비활성 이유를 카드 안에서 버튼과 연결(C057-08). 이유 id는 카드(연결 id)마다 고유하다.
                         <div className="dc-disabled-action">
                           <button type="submit" aria-describedby={`rc-why-${c.id}`} className="ds-button ds-button--secondary" disabled>
-                            같은 계정 재연결
+                            {RECONNECT_LABEL[cardState(c)]}
                           </button>
                           <p id={`rc-why-${c.id}`} className="ds-muted dc-reason">
-                            사용할 수 없음: 서버 설정 준비 전(위 준비 상태 참고)
+                            사용할 수 없음: 서버 설정 준비 전
                           </p>
                         </div>
                       )}
@@ -204,7 +215,7 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
                         <input type="hidden" name="connectionId" value={c.id} />
                         <input type="hidden" name="expectedVersion" value={String(c.rowVersion)} />
                         <label className="dc-check">
-                          <input type="checkbox" name="confirmRevoke" /> 이 연결을 해제합니다. 저장된 토큰을 지우며 되돌릴 수 없습니다. Meta 쪽 앱 권한 회수는 Threads 설정에서 따로 합니다.
+                          <input type="checkbox" name="confirmRevoke" /> 이 연결을 해제합니다(되돌릴 수 없음).
                         </label>
                         <label htmlFor={`rv-${c.id}`}>사유(선택)</label>
                         <input id={`rv-${c.id}`} name="reason" type="text" maxLength={500} />
@@ -215,7 +226,7 @@ export default async function ThreadsConnectionsPage({ searchParams }: { searchP
                     </div>
                   </>
                 ) : (
-                  <p className="ds-muted">해제된 연결은 다시 쓸 수 없습니다. 필요하면 새 계정 연결을 하세요.</p>
+                  <p className="ds-muted">해제된 연결은 다시 쓸 수 없습니다. 필요하면 위 연결 단추로 새로 연결하세요.</p>
                 )}
               </li>
             ))}

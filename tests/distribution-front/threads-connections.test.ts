@@ -55,26 +55,29 @@ beforeEach(() => {
 });
 
 describe("Threads 연결 화면: 준비·시작", () => {
-  it("ready: 새 연결 start 폼(method=post, 실제 라우트 경로) 1개·활성, redirect URI·env 이름 표시", async () => {
+  // 12-06 주인님 "불필요한 문구 삭제": 준비 상태 제목·redirect 주소·서버 설정 이름·요청 권한 줄을 화면에서 뺐다.
+  it("ready: 새 연결 start 폼(method=post, 실제 라우트 경로) 1개·활성, 연결 0건이면 '미연결' 단추, 서버 설정 안내 없음", async () => {
     const out = await render();
     const forms = startForms(out);
     expect(forms).toHaveLength(1);
     expect(forms[0]).toMatch(/method="post"/);
-    expect(out).toMatch(/<button type="submit" class="ds-button ds-button--primary">새 Threads 계정 연결<\/button>/);
-    expect(out).toContain("https://example.test/api/distribution/oauth/threads/callback");
-    expect(out).toContain("THREADS_APP_ID, THREADS_APP_SECRET");
-    expect(out).toContain("연결됨은 게시 가능이 아닙니다");
+    expect(out).toMatch(/<button type="submit" class="ds-button ds-button--primary">미연결 · Threads 연결하기<\/button>/);
+    expect(out).not.toContain("https://example.test/api/distribution/oauth/threads/callback");
+    expect(out).not.toContain("THREADS_APP_ID");
+    expect(out).not.toContain("준비 상태");
+    expect(out).not.toContain("요청 권한");
+    expect(out).not.toContain("연결됨은 게시 가능이 아닙니다");
   });
 
-  it("not_ready: 빠진 이름만, 시작 버튼 비활성, 기본 redirect 자리표시", async () => {
+  it("not_ready: 빠진 이름만, 시작 버튼 비활성, redirect 자리표시 없음", async () => {
     env.ready = { ready: false, missing: ["THREADS_APP_SECRET"], serviceReady: false, redirectUri: null };
     const out = await render();
     expect(out).toContain("연결 준비 전: 서버 설정 THREADS_APP_SECRET, SUPABASE_SECRET_KEY");
-    const [start] = buttonsByText(out, "새 Threads 계정 연결");
+    const [start] = buttonsByText(out, "미연결 · Threads 연결하기");
     expect(start).toMatchObject({ type: "submit", disabled: "", "aria-describedby": "th-start-why" });
     expect(classes(start)).toEqual(expect.arrayContaining(["ds-button", "ds-button--primary"]));
-    expect(out).toContain('<p id="th-start-why" class="ds-muted dc-reason">사용할 수 없음: 서버 설정 준비 전(위 준비 상태 참고)</p>');
-    expect(out).toContain(`&lt;NEXT_PUBLIC_SITE_URL&gt;${THREADS_CALLBACK_PATH}`);
+    expect(out).toContain('<p id="th-start-why" class="ds-muted dc-reason">사용할 수 없음: 서버 설정 준비 전</p>');
+    expect(out).not.toContain(`&lt;NEXT_PUBLIC_SITE_URL&gt;${THREADS_CALLBACK_PATH}`);
   });
 
   it("start 경로 하드코딩 값이 실제 start 라우트 파일 위치와 같다", () => {
@@ -121,7 +124,7 @@ describe("Threads 연결 화면: 목록·재연결·해제 폼", () => {
     expect(out).not.toContain("IG-ACC-9");
     expect(startForms(out)).toHaveLength(2);
     expect(out).toContain(
-      `<input type="hidden" name="connectionId" value="${TH1}"/><input type="hidden" name="expectedVersion" value="4"/><button type="submit" class="ds-button ds-button--secondary">같은 계정 재연결</button>`,
+      `<input type="hidden" name="connectionId" value="${TH1}"/><input type="hidden" name="expectedVersion" value="4"/><button type="submit" class="ds-button ds-button--secondary">연결 완료 · 재연결</button>`,
     );
     expect(out).toContain('name="confirmRevoke"');
     expect(out).toContain('name="reason"');
@@ -136,7 +139,7 @@ describe("Threads 연결 화면: 목록·재연결·해제 폼", () => {
     expect(rv).not.toContain("연결 해제</button>");
     env.ready = { ready: false, missing: ["THREADS_APP_ID"], serviceReady: true, redirectUri: null };
     env.listed = { status: "ok", connections: [conn()] };
-    const [rc] = buttonsByText(await render(), "같은 계정 재연결");
+    const [rc] = buttonsByText(await render(), "연결 완료 · 재연결");
     expect(rc).toMatchObject({ disabled: "", "aria-describedby": `rc-why-${TH1}` });
     expect(classes(rc)).toContain("ds-button--secondary");
   });
@@ -256,16 +259,16 @@ describe("FE-073 회귀: Threads 연결 화면", () => {
     env.ready = { ...env.ready, ready: false, missing: ["X"], redirectUri: null };
     env.listed = { status: "ok", connections: [conn(), conn({ id: ID2, providerAccountId: "ACC-2", rowVersion: 7 })] };
     const out = await render();
-    const rcs = buttonsByText(out, "같은 계정 재연결");
+    const rcs = buttonsByText(out, "연결 완료 · 재연결");
     expect(rcs.map((b) => b["aria-describedby"])).toEqual([`rc-why-${TH1}`, `rc-why-${ID2}`]);
     for (const b of rcs) {
       expect(b.disabled).toBe("");
       expect(out).toContain(`<p id="${b["aria-describedby"]}" class="ds-muted dc-reason">사용할 수 없음: 서버 설정 준비 전`);
     }
-    expect(buttonsByText(out, "새 Threads 계정 연결")[0]?.["aria-describedby"]).toBe("th-start-why");
+    expect(buttonsByText(out, "다른 계정 연결")[0]?.["aria-describedby"]).toBe("th-start-why");
     env.ready = { ...env.ready, ready: true, missing: [] };
     const ready = await render();
-    for (const b of [...buttonsByText(ready, "같은 계정 재연결"), ...buttonsByText(ready, "새 Threads 계정 연결")]) {
+    for (const b of [...buttonsByText(ready, "연결 완료 · 재연결"), ...buttonsByText(ready, "다른 계정 연결")]) {
       expect(b).not.toHaveProperty("disabled");
       expect(b).not.toHaveProperty("aria-describedby");
     }
@@ -284,7 +287,7 @@ describe("FE-073 회귀: Threads 연결 화면", () => {
     const [rv] = buttonsByText(out, "연결 해제");
     expect(classes(rv)).toEqual(expect.arrayContaining(["ds-button", "ds-button--danger"]));
     expect(classes(rv)).not.toContain("ds-button--secondary");
-    expect(out.indexOf('<div class="dc-danger-zone">')).toBeGreaterThan(out.indexOf("같은 계정 재연결"));
+    expect(out.indexOf('<div class="dc-danger-zone">')).toBeGreaterThan(out.indexOf("연결 완료 · 재연결"));
     env.listed = { status: "ok", connections: [conn({ status: "revoked", revokedAt: "2026-11-17T01:00:00Z" })] };
     expect(await render()).not.toContain("dc-danger-zone");
   });
@@ -301,5 +304,60 @@ describe("FE-073 회귀: Threads 연결 화면", () => {
     expect(out).toContain("재인증 필요 · Threads 인증 거절");
     expect(out).toContain("상태 확인 필요 · 재인증 사유 확인 필요");
     expect(out).not.toMatch(/zz_status|zz_reason|provider_auth/);
+  });
+});
+
+describe("12-06 단추 연결 상태 표시(주인님 '연결완료 / 미연결 / 재연결')", () => {
+  const ID2 = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const ID3 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  it("카드 단추: connected·만료 아님·사유 없음만 '연결 완료', 만료·재인증은 '재연결 필요', 모르는 상태는 '연결 완료' 아님", async () => {
+    env.listed = {
+      status: "ok",
+      connections: [
+        conn(),
+        conn({ id: ID2, expired: true }),
+        conn({ id: ID3, status: "reauth_required", reauthReason: "expired" }),
+        conn({ id: "ffffffff-ffff-4fff-8fff-ffffffffffff", status: "zz_status" }),
+      ],
+    };
+    const out = await render();
+    expect(buttonsByText(out, "연결 완료 · 재연결")).toHaveLength(1);
+    expect(buttonsByText(out, "재연결 필요")).toHaveLength(2);
+    expect(buttonsByText(out, "상태 확인 필요 · 재연결")).toHaveLength(1);
+    expect(out).toContain("연결됨 · 만료됨(재연결 필요)");
+    expect(out).toContain("재인증 필요 · 토큰 만료");
+    expect(buttonsByText(out, "다른 계정 연결")).toHaveLength(1);
+  });
+
+  it("연결 완료 카드에는 상태·요청 권한 줄이 없다(계정 ID·만료만)", async () => {
+    env.listed = { status: "ok", connections: [conn()] };
+    const out = await render();
+    expect(out).toContain("<dt>계정 ID</dt>");
+    expect(out).toContain("<dt>만료</dt>");
+    expect(out).not.toContain("<dt>상태</dt>");
+    expect(out).not.toContain("<dt>요청 권한</dt>");
+    expect(out).not.toContain("threads_content_publish");
+    expect(out).not.toContain("연결됨");
+  });
+
+  it("위 시작 단추: 조회 실패면 상태를 단정하지 않는다('미연결'·'연결 완료' 없음), 해제된 연결만 있으면 미연결", async () => {
+    env.listed = { status: "bad_response" };
+    const bad = await render();
+    expect(buttonsByText(bad, "Threads 연결하기")).toHaveLength(1);
+    expect(bad).not.toContain("미연결");
+    expect(bad).not.toContain("연결 완료");
+    env.listed = { status: "ok", connections: [conn({ status: "revoked", revokedAt: "2026-11-17T01:00:00Z" })] };
+    expect(buttonsByText(await render(), "미연결 · Threads 연결하기")).toHaveLength(1);
+  });
+
+  it("연결 성공 안내는 위 고정 안내와 겹치는 게시 조건 문장을 되풀이하지 않는다", async () => {
+    const out = await render({ result: "connected" });
+    expect(out).toContain("토큰은 서버에서 암호화해 저장했습니다.");
+    expect(out.split("게시 스위치와 서버 설정이 함께 켜져 있어야 합니다").length - 1).toBe(1);
+  });
+
+  it("안내 문구가 없어진 단추 이름(새 계정 연결·같은 계정 재연결·새 Threads 계정 연결)을 가리키지 않는다", () => {
+    const src = readFileSync(join(process.cwd(), "src", "app", "admin", "distribution", "connections", "threads", "page.tsx"), "utf8");
+    expect(src).not.toMatch(/'새 계정 연결'|같은 계정 재연결|새 Threads 계정 연결|위 준비 상태 참고/);
   });
 });

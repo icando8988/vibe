@@ -73,7 +73,7 @@ describe("administrator entry", () => {
     const mobile = html.slice(html.indexOf('<details class="ds-admin-menu-mobile">'));
     expect(mobile).toContain("<summary>관리 메뉴</summary>");
     expect(mobile).toContain('aria-label="관리자 메뉴(모바일)"');
-    expect([...mobile.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 7)).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/training", "/admin/dev-docs", "/admin/profile"]);
+    expect([...mobile.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 8)).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/training", "/admin/library", "/admin/dev-docs", "/admin/profile"]);
     expect(mobile).toContain('action="/auth/signout"');
     expect((html.match(/aria-current="page"/g) ?? []).length).toBe(2); // 데스크톱·모바일 각 1
     expect(html).toContain('<a aria-current="page" href="/admin/automation/threads">');
@@ -86,10 +86,10 @@ describe("administrator entry", () => {
   it("shows administrator navigation in the approved administrator layout", async () => {
     const html = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(html).toContain('aria-label="관리자 메뉴"');
-    // 위쪽 메뉴 일곱 칸(주인님 12-03: 콘텐츠 배포, 자동화 세 칸, 개발 문서, 내 정보. 관리 홈과 관리자 권한 승인은 없앰. 12-04 훈련 기록 추가).
+    // 위쪽 메뉴 여덟 칸(12-06 자료실 추가, 개발 문서 앞). 이전: 주인님 12-03: 콘텐츠 배포, 자동화 세 칸, 개발 문서, 내 정보. 관리 홈과 관리자 권한 승인은 없앰. 12-04 훈련 기록 추가).
     const desktop = html.slice(html.indexOf('aria-label="관리자 메뉴"'), html.indexOf("ds-admin-menu-mobile"));
     const order = [...desktop.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(order).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/training", "/admin/dev-docs", "/admin/profile"]);
+    expect(order).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/training", "/admin/library", "/admin/dev-docs", "/admin/profile"]);
     for (const label of ["쓰레드 자동화", "인스타 자동화", "블로그 자동화", "훈련 기록", "개발 문서"]) expect(desktop).toContain(`>${label}</a>`);
     expect(html).not.toContain("개발 문서 관리</a>"); // 주인님 12-03: 메뉴 칸은 "개발 문서"로 줄임
     expect(html.split(">개발 문서</a>").length - 1).toBe(2); // 펼친 메뉴와 접힌 메뉴

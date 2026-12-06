@@ -22,7 +22,7 @@ describe("640 미만 44px 클래스 개수(누적)", () => {
     [A + "instagram/candidates/page.tsx", 1],
     [A + "instagram/cardnews/page.tsx", 2],
     [A + "instagram/dashboard/page.tsx", 4],
-    [A + "instagram/guide/page.tsx", 3],
+    [A + "instagram/guide/page.tsx", 2], // 12-06 사용법 화면 줄이기: 하단 홍보 띠 단추 둘 삭제, 머리 시작 단추에 44px
     [A + "threads/guide/page.tsx", 6],
     ["src/components/kit-instagram/candidates/CandidateCollector.tsx", 1],
     ["src/components/kit-instagram/cardnews/studio/ui.tsx", 2],

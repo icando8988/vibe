@@ -67,8 +67,20 @@ export default function BlogSidebar() {
   const navContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
-        {/* 머리: 위 사진 띠에 제목이 있어 제목·버전 줄은 빼고, 확장 프로그램 받기 단추를 맨 위로(2026-12-06 주인님 직접 지시) */}
+        {/* 머리: 위 사진 띠를 뺐으니(12-06 주인님 "쓰레드,인스타 자동화 처럼 다시 레이아웃 구성 맞춰") 쓰레드·인스타처럼 이름·버전·설명을 맨 위에 두고,
+            확장 프로그램 받기 단추는 그 바로 아래(대시보드 메뉴 위)에 둔다(12-06 주인님 단추 자리 지시 유지). */}
         <div className="mb-4 md:mb-6">
+          <div className="mb-3 px-2" data-blog-brand>
+            <div className="flex items-center justify-between gap-2">
+              <Link href={BASE_PATH} onClick={closeMobile} className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2 break-keep">
+                <span>✍️ {APP_TITLE}</span>
+              </Link>
+              <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 border border-blue-200">
+                {APP_VERSION}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-500 font-medium">{IS_STANDALONE ? "글감 수집부터 복사까지" : "플로우 위저드 블로그 퍼블리싱"}</p>
+          </div>
           {EXTENSION_ENABLED && <a
             className="nav-download"
             href="/downloads/ai-auto-blog-extension-latest.zip"
@@ -232,7 +244,8 @@ export default function BlogSidebar() {
       )}
 
       {/* 데스크톱 고정 사이드바 */}
-      <aside className="hidden md:flex w-64 flex-col border-r border-slate-200 bg-white p-5 flex-shrink-0 justify-between self-stretch h-full overflow-y-auto">
+      {/* 쓰레드·인스타 메뉴처럼 넓은 화면에서 화면 높이로 고정(긴 화면을 내려도 메뉴가 남음) */}
+      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:justify-between border-r border-slate-200 bg-white p-5 overflow-y-auto">
         {navContent}
       </aside>
     </>
