@@ -11,19 +11,26 @@ const privateNoStore = [
 // 색인을 바꾸면 이 목록도 함께 바꾼다(tests/dev-docs/tracing-config.test.ts가 일치를 확인한다).
 const DEV_DOCS_TRACED_FILES = [
   "./docs/dev-management/guidelines-index.json",
+  "./docs/dev-management/guides/README.md",
+  "./docs/dev-management/guides/01-공통-원칙.md",
+  "./docs/dev-management/guides/03-작업-흐름.md",
+  "./docs/dev-management/guides/04-보고-형식.md",
+  "./docs/dev-management/guides/05-검증과-배포-구분.md",
+  "./docs/dev-management/guides/06-관리자-결정과-요청.md",
   "./docs/dev-management/개발문서관리-운영지침.md",
-  "./docs/dev-management/README.md",
+  "./handoff/workspace/AI_TEAM_RULES.md",
   "./AGENTS.md",
   "./CLAUDE.md",
-  "./handoff/workspace/AI_TEAM_RULES.md",
+  "./docs/dev-management/guides/02-팀과-역할.md",
   "./harness/PROTOCOL.md",
   "./harness/VIBE.md",
   "./handoff/workspace/.ai/TEAM_CURRENT.md",
+  "./docs/dev-management/README.md",
   "./handoff/workspace/.ai/roles/CODEX_MASTER.md",
   "./handoff/workspace/.ai/roles/CLAUDE_DESIGN.md",
   "./handoff/workspace/.ai/roles/CLAUDE_FRONT.md",
   "./handoff/workspace/.ai/roles/CLAUDE_BACKEND.md",
-  "./handoff/workspace/.ai/roles/CLAUDE_CODE.md",
+  "./handoff/workspace/.ai/roles/CLAUDE_TESTER.md",
 ];
 
 const nextConfig: NextConfig = {

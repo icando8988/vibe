@@ -3,10 +3,13 @@
   "name": "작심천일(VIBE)",
   "roles": [
     { "id": "CX-MASTER-01", "label": "Master(Codex)", "scope": "총괄·계획·통합, 배포·운영 판단" },
+    { "id": "IT12MASTER", "label": "지휘(Claude-IT12master)", "scope": "VIBE 배정·보고 지휘, Master 정지 때 운영 대행" },
+    { "id": "SUBMASTER", "label": "Submaster(Codex)", "scope": "Master 무응답 때 작업 지시" },
     { "id": "CC-DESIGN-01", "label": "Design", "scope": "디자인·UI, 공통 CSS" },
     { "id": "CC-FRONT-01", "label": "Front", "scope": "프런트 동작·화면 마크업" },
     { "id": "CC-BACKEND-01", "label": "Backend", "scope": "서버·DB 계약·관리자 기능" },
     { "id": "CC-TESTER-01", "label": "Tester", "scope": "독립 검수" },
+    { "id": "CC-BLOG-01", "label": "Blog", "scope": "블로그 자동화" },
     { "id": "CX-QA-ADMIN-01", "label": "Admin QA(Codex)", "scope": "고부하 렌더 검수·디버그" },
     { "id": "admin", "label": "관리자(주인님)", "scope": "승인·로그인·운영 실행" }
   ],

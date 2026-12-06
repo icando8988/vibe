@@ -1,17 +1,24 @@
 {
   "entries": [
+    { "id": "guides-readme", "title": "지침 정본 목차", "level": "common", "path": "docs/dev-management/guides/README.md", "owner": "CX-MASTER-01", "scope": "모든 세션·관리자" },
+    { "id": "guides-common", "title": "01 공통 원칙", "level": "common", "path": "docs/dev-management/guides/01-공통-원칙.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "guides-workflow", "title": "03 작업 흐름", "level": "common", "path": "docs/dev-management/guides/03-작업-흐름.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "guides-report", "title": "04 보고 형식", "level": "common", "path": "docs/dev-management/guides/04-보고-형식.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "guides-verify", "title": "05 검증과 배포 구분", "level": "common", "path": "docs/dev-management/guides/05-검증과-배포-구분.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "guides-decisions", "title": "06 관리자 결정과 요청", "level": "common", "path": "docs/dev-management/guides/06-관리자-결정과-요청.md", "owner": "CX-MASTER-01", "scope": "모든 세션·관리자" },
     { "id": "dev-docs-guide", "title": "개발 문서 관리 운영지침", "level": "common", "path": "docs/dev-management/개발문서관리-운영지침.md", "owner": "CX-MASTER-01", "scope": "관리자·모든 개발 세션" },
-    { "id": "dev-docs-readme", "title": "개발 문서 관리 설치·원본 안내", "level": "program", "path": "docs/dev-management/README.md", "owner": "CX-MASTER-01", "scope": "DEV-DOCS" },
-    { "id": "agents", "title": "에이전트 진입 지침(AGENTS.md)", "level": "common", "path": "AGENTS.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
-    { "id": "claude", "title": "Claude 작업 진입(CLAUDE.md)", "level": "common", "path": "CLAUDE.md", "owner": "CX-MASTER-01", "scope": "Claude 세션" },
-    { "id": "team-rules", "title": "AI 팀 운영 규칙", "level": "common", "path": "handoff/workspace/AI_TEAM_RULES.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "team-rules", "title": "AI 팀 운영 규칙(옛 항 번호 대응표)", "level": "common", "path": "handoff/workspace/AI_TEAM_RULES.md", "owner": "CX-MASTER-01", "scope": "모든 세션" },
+    { "id": "agents", "title": "진입 파일: AGENTS.md", "level": "common", "path": "AGENTS.md", "owner": "CX-MASTER-01", "scope": "Codex·모든 세션" },
+    { "id": "claude", "title": "진입 파일: CLAUDE.md", "level": "common", "path": "CLAUDE.md", "owner": "CX-MASTER-01", "scope": "Claude 세션" },
+    { "id": "guides-team", "title": "02 팀과 역할", "level": "field", "path": "docs/dev-management/guides/02-팀과-역할.md", "owner": "CX-MASTER-01", "scope": "역할·소유 경계" },
     { "id": "harness-protocol", "title": "작업·지시 프로토콜", "level": "field", "path": "harness/PROTOCOL.md", "owner": "CX-MASTER-01", "scope": "하네스 운영" },
     { "id": "harness-vibe", "title": "VIBE 하네스 역할·경로", "level": "field", "path": "harness/VIBE.md", "owner": "CX-MASTER-01", "scope": "하네스 운영" },
-    { "id": "team-current", "title": "현재 역할 등록", "level": "field", "path": "handoff/workspace/.ai/TEAM_CURRENT.md", "owner": "CX-MASTER-01", "scope": "역할·터미널" },
+    { "id": "team-current", "title": "역할 등록 기록", "level": "field", "path": "handoff/workspace/.ai/TEAM_CURRENT.md", "owner": "CX-MASTER-01", "scope": "역할·세션 기록" },
+    { "id": "dev-docs-readme", "title": "개발 문서 관리 설치·원본 안내", "level": "program", "path": "docs/dev-management/README.md", "owner": "CX-MASTER-01", "scope": "DEV-DOCS" },
     { "id": "role-master", "title": "역할: Master(Codex)", "level": "role", "path": "handoff/workspace/.ai/roles/CODEX_MASTER.md", "owner": "CX-MASTER-01", "scope": "총괄" },
     { "id": "role-design", "title": "역할: Design", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_DESIGN.md", "owner": "CC-DESIGN-01", "scope": "디자인·UI" },
     { "id": "role-front", "title": "역할: Front", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_FRONT.md", "owner": "CC-FRONT-01", "scope": "프런트" },
     { "id": "role-backend", "title": "역할: Backend", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_BACKEND.md", "owner": "CC-BACKEND-01", "scope": "서버·DB" },
-    { "id": "role-tester", "title": "역할: Claude Code(Tester)", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_CODE.md", "owner": "CC-TESTER-01", "scope": "검수" }
+    { "id": "role-tester", "title": "역할: Tester", "level": "role", "path": "handoff/workspace/.ai/roles/CLAUDE_TESTER.md", "owner": "CC-TESTER-01", "scope": "검수" }
   ]
 }

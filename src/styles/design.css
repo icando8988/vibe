@@ -287,29 +287,22 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-main .ds-hero--photo .ds-button--secondary:hover { background: rgba(255, 255, 255, .12); }
 .ds-main .ds-hero--photo a:focus-visible { outline-color: var(--photo-gold); box-shadow: 0 0 0 2px var(--photo-bg); }
 .ds-main .ds-hero--photo .ds-hero-note { color: var(--photo-sub); }
-.ds-hero-photo-credit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: .7rem; max-width: calc(100% - 32px); margin: 0; font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); }
-.ds-main .ds-hero-photo-credit a { color: inherit; }
 .ds-photo-band { position: relative; height: clamp(9rem, 22vw, 15rem); margin: 0; overflow: hidden; background: #24324a; }
 .ds-photo-band picture, .ds-photo-band img { display: block; width: 100%; height: 100%; }
 .ds-photo-band img { max-width: none; object-fit: cover; object-position: 50% 40%; }
 .ds-photo-band figcaption { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .3rem 1rem; padding: 2.4rem max(16px, env(safe-area-inset-right, 0px)) .8rem max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(0deg, rgba(7, 17, 31, .8), rgba(7, 17, 31, 0)); color: #f4f7fb; }
 .ds-photo-band-title { font-weight: 750; font-size: 1.05rem; }
-.ds-photo-band small { font-size: .72rem; }
-.ds-main .ds-photo-band a { color: inherit; }
 @media (max-width: 300px) { /* HOME-PHOTO-BAND-ZOOM200: 180·195px(200% 확대)에서 사진 띠 설명 글(absolute)이 띠 높이(162px)보다 길어져 윗부분이 잘린다(overflow: hidden, 180에서 115px). 300px 이하에서만 사진은 9rem으로 두고 설명 글을 사진 아래 글 흐름에 놓는다. 글자는 띠 배경 #24324a 위(대비 약 12:1) */ .ds-photo-band { height: auto; } .ds-photo-band picture { height: 9rem; } .ds-photo-band figcaption { position: static; padding-top: .8rem; background: none; } }
 @media (max-width: 300px) { /* HOME-WORDBREAK-HEADER-HERO: 200% 확대 모사(195px 이하)에서 히어로 제목 "잇습니다."(글자 크기의 약 4.09배)가 제목 칸보다 넓어 "잇습니/다."로 끊긴다. 제목만 줄인다(창 폭 176px 이상에서 한 줄). */ .ds-main .ds-hero--photo h1 { font-size: 1.7rem; } }
 @media (max-width: 185px) { /* HOME-WORDBREAK-HEADER-HERO: 185px 이하(320px 화면의 200% = 160px 포함)에서 제목은 한 단계 더 줄이고(160px 여유 6px), 머리글 이름 "작심천일"(72px)이 "작심천/일"로 끊기지 않게 장식 기호와 간격만 줄인다(이름 글자·링크 대상·접근 이름 그대로, 링크 높이 44px 유지). */ .ds-main .ds-hero--photo h1 { font-size: 1.4rem; } .ds-header .ds-brand { gap: .3rem; } .ds-header .ds-brand-symbol { width: 1.5rem; height: 1.5rem; font-size: 1.1rem; } }
 .ds-photo-prep { display: grid; gap: .4rem; margin: 1.6rem 0 0; }
 .ds-photo-prep img { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 60%; border-radius: var(--ds-radius); }
-.ds-photo-prep figcaption { font-size: .78rem; color: var(--ds-muted); }
 @media (max-width: 700px) {
   .ds-hero.ds-hero--photo { padding-block: 3.2rem 4.4rem; }
   .ds-hero-photo-media img { object-position: 62% 50%; }
   .ds-hero--photo::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .82) 55%, rgba(7, 17, 31, .4) 100%); }
-  .ds-hero-photo-credit { left: max(16px, env(safe-area-inset-left, 0px)); text-align: left; }
   .ds-photo-prep img { aspect-ratio: 4 / 3; }
 }
-@media (max-width: 300px) { /* HOME-HERO-CREDIT-ZOOM200: 180·195px(200% 확대)에서 아래에 붙은(absolute) 사진 출처 글이 히어로 안내 문단과 겹친다(Tester P1). 300px 이하에서만 글 흐름에 넣어 안내 문단 아래에 두고, 왼쪽 끝을 본문 칸(.ds-container 좁은 폭 규칙과 같은 폭)에 맞춘다 */ .ds-hero.ds-hero--photo { padding-bottom: 1.2rem; } .ds-main .ds-hero-photo-credit { position: relative; left: auto; right: auto; bottom: auto; width: calc(100% - 2rem); max-width: none; margin: 1.6rem auto 0; } }
 /* HOME-03 도전 수치: 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 묶음 카드로 나눈다. 꼬리표(목표·계획·추정)는 글자로 구분하고 색은 보조다. 화면에서는 꼬리표→숫자→이름→설명 순, 소스는 이름→값(숫자+꼬리표)→설명 순. (Design HOME-WORDBREAK-METRICS-20261129 css.diff에서 수치 규칙만 옮김) */
 .ds-metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.2rem; margin: 1.6rem 0 1rem; }
 .ds-metric-group { margin: 0; padding: 1.3rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius); background: white; }
@@ -352,9 +345,6 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-auth-quote { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; color: #fff; }
 .ds-auth-quote span { display: block; color: #ffcf5a; }
 .ds-auth-photo-sub { margin: .6rem 0 0; color: #d3dceb; font-size: .9rem; }
-.ds-auth-credit { margin: 1.2rem 0 0; font-size: .72rem; color: #d3dceb; }
-.ds-auth-credit a { color: #fff; }
-.ds-auth-credit a:focus-visible { outline: 3px solid #ffcf5a; outline-offset: 2px; }
 .ds-auth-panel { padding: 2.4rem 2.2rem; display: grid; align-content: center; gap: 0; grid-column: 2; grid-row: 1; }
 .ds-auth-photo { grid-column: 1; grid-row: 1; }
 .ds-auth-head { display: grid; justify-items: start; gap: .5rem; margin-bottom: 1.3rem; }
@@ -437,15 +427,12 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-admin-band-kicker::before { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 0 4px #ffcf5a33; }
 .ds-main .ds-admin-band h1 { margin: .35rem 0 0; color: #f4f7fb; font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.2; letter-spacing: -.02em; }
 .ds-main .ds-admin-band-lead { margin: .35rem 0 0; max-width: 36rem; color: #d3dceb; }
-.ds-main .ds-admin-band-credit { width: fit-content; max-width: 100%; margin: .6rem 0 0 auto; padding: .1rem .5rem; border-radius: 6px; background: rgba(7, 17, 31, .78); font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); } /* C안: 오른쪽 밝은 사진 위에서도 대비 4.5 이상(남색 바탕) */ /* 출처는 모든 폭에서 글 흐름(겹쳐 놓으면 긴 출처가 두 줄일 때 안내와 겹침) */
-.ds-main .ds-admin-band a { color: inherit; }
 .ds-main .ds-admin-band a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
 @media (max-width: 700px) {
   .ds-admin-band-inner { padding-block: 1.1rem .7rem; }
   .ds-admin-band-media { object-position: 62% 50%; }
   .ds-admin-band::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .84) 55%, rgba(7, 17, 31, .72) 100%); } /* C안: 위쪽 머리말 대비 4.5 이상 */
 }
-@media (max-width: 900px) { .ds-main .ds-admin-band-credit { position: static; margin: .5rem 0 0; text-align: left; } }
 @media (max-width: 300px) { .ds-main .ds-admin-band h1 { font-size: 1.4rem; } }
 /* C안 2차(주인님 12-06): 자동화 키트 화면 위 얇은 띠(kit-photo-band.tsx). 키트 밖(.ds-main 밖)이라 따로 둔다. 768px 미만은 숨김(인스타 키트 휴대폰 메뉴 줄이 화면 위에 고정). */
 .ds-admin-band--kit { display: none; }
@@ -453,14 +440,12 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-admin-band--kit .ds-admin-band-inner { width: calc(100% - 2.5rem); padding-block: 1rem .6rem; }
 .ds-admin-band--kit .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
 .ds-admin-band--kit .ds-admin-band-title { margin: .25rem 0 0; color: #f4f7fb; font-size: clamp(1.3rem, 2.2vw, 1.6rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
-.ds-admin-band--kit .ds-admin-band-credit { width: fit-content; max-width: 100%; margin: .5rem 0 0 auto; padding: .1rem .5rem; border-radius: 6px; background: rgba(7, 17, 31, .78); font-size: .72rem; line-height: 1.5; text-align: right; color: rgba(244, 247, 251, .88); }
-.ds-admin-band--kit a { color: inherit; }
 .ds-admin-band--kit a:focus-visible { outline-color: #ffcf5a; box-shadow: 0 0 0 2px #07111f; }
 @media (forced-colors: active) {
   .ds-admin-band-media, .ds-admin-band::before { display: none; }
   .ds-admin-band { background: Canvas; color: CanvasText; }
-  .ds-main .ds-admin-band-kicker, .ds-main .ds-admin-band h1, .ds-main .ds-admin-band-lead, .ds-main .ds-admin-band-credit { color: CanvasText; }
-  .ds-admin-band--kit :is(.ds-admin-band-kicker, .ds-admin-band-title, .ds-admin-band-credit) { color: CanvasText; background: Canvas; }
+  .ds-main .ds-admin-band-kicker, .ds-main .ds-admin-band h1, .ds-main .ds-admin-band-lead { color: CanvasText; }
+  .ds-admin-band--kit :is(.ds-admin-band-kicker, .ds-admin-band-title) { color: CanvasText; background: Canvas; }
 }
 /* HOME-05 도전자 소개(challenger-profile.tsx). Design HOME-A-ABOUT-PROTO-20261123 §5 + HOME-05-ABOUT-TEMP-CONTENT-PROTO-20261128 A1·A2 */
 .ds-profile { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.6rem 2.4rem; align-items: start; margin: 1.6rem 0 2.4rem; }
