@@ -5,7 +5,7 @@ import { THIS_PROGRAM_SLUG } from "@/server/kit-instagram/lib/cardnews/access";
 import { getMemberInstagramAccount } from "./memberAccount";
 import { InstagramConnectionLostError, graphBaseFor, publishInstagramCarousel, publishInstagramPost } from "@/server/kit-instagram/lib/instagram/publish";
 import { exemptInFilter, loadRetentionExemptIds } from "@/server/kit-instagram/lib/retentionExempt";
-import { findSameRecentPost, isTooLate, isTransientPublishError, RETRY_DELAY_MS, TOO_LATE_MESSAGE, type RecentMedia } from "@/server/kit-instagram/lib/cardnews/schedule";
+import { findSameRecentPost, isTooLate, isTransientPublishError, TOO_LATE_MESSAGE, type RecentMedia } from "@/server/kit-instagram/lib/cardnews/schedule";
 
 // 인스타 게시 기록·예약 게시(v1.19). 즉시 게시와 예약 실행이 같은 함수(publishPaths)를 쓴다.
 // 게시 기록 표 cns_insta_posts — 회원 본인만 읽기(RLS), 쓰기는 이 서버 코드만. 생성 30일 뒤 삭제(cleanupOldPosts).
@@ -70,6 +70,15 @@ export async function fetchRecentMedia(userId: string): Promise<RecentMedia[] | 
 export const NO_PERMALINK_NOTE = "인스타그램에 게시됐지만 글 주소를 확인하지 못했습니다. 다시 올리지 말고 인스타그램 앱에서 확인해 주세요.";
 
 export const ALREADY_POSTED_NOTE = "응답이 늦었지만 인스타그램에 이미 올라간 것을 확인해 다시 올리지 않았습니다.";
+
+/**
+ * 예약 게시가 일시 오류(시간 초과·5xx·네트워크)로 끝났을 때의 실패 안내(2026-12-07, 주인님 결정 12-04 "게시 재시도 0").
+ * 시간 초과여도 실제로는 올라갔을 수 있어 자동으로 다시 올리지 않는다. 회원이 인스타에서 확인한 뒤 직접 다시 게시한다.
+ */
+export const CHECK_ON_INSTAGRAM_NOTE = "게시 결과를 확인하지 못했습니다. 인스타그램에 올라갔는지 먼저 확인해 주세요. 같은 글이 두 번 올라가지 않도록 자동으로 다시 올리지 않았습니다.";
+
+/** 예전 수정본(10분 뒤 한 번 더)이 남긴 「다시 시도 대기」 예약의 표시. 이 글은 다시 올리지 않고 중복 확인만 한다. */
+export const LEGACY_RETRY_PREFIX = "1차 실패";
 
 export interface PostRecordInput {
   userId: string;
@@ -142,8 +151,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
       results.push({ id: post.id, status: "failed" });
       continue;
     }
-    // 다시 시도하는 차례면, 1차 시도가 실제로는 올라갔는데 응답만 늦었던 경우를 먼저 확인해 중복 게시를 막는다(v1.21)
-    if (post.error_message) {
+    // 재시도 0(주인님 결정 12-04, 2026-12-07 맞춤): 예전 수정본이 남긴 「다시 시도 대기」 글은 두 번째 게시를 하지 않는다.
+    // 중복 확인 장치(v1.21)는 그대로 — 1차 시도가 실제로 올라갔으면 게시됨으로, 아니면 확인 안내와 함께 실패로 남긴다.
+    if (post.error_message?.startsWith(LEGACY_RETRY_PREFIX)) {
       const same = findSameRecentPost((await fetchRecentMedia(post.user_id)) ?? [], post.caption ?? "", Date.now(), post.updated_at ? Date.parse(post.updated_at) : undefined);
       if (same) {
         await finish({ status: "published", published_at: same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString(), permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
@@ -151,15 +161,16 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
         results.push({ id: post.id, status: "already_published" });
         continue;
       }
-    }
-    const out = await publishPaths(post.user_id, post.image_paths ?? [], post.caption ?? "");
-    // 일시 오류는 한 번만 10분 뒤 다시 시도(v1.20). 예약 상태로 되돌리고 실패 사유를 남겨 두면, 그 사유가 「이미 한 번 다시 시도했다」는 표시가 된다(이미지는 보관).
-    if (!out.ok && !out.needConnect && !post.error_message && isTransientPublishError(out.error)) {
-      await finish({ status: "scheduled", scheduled_at: new Date(Date.now() + RETRY_DELAY_MS).toISOString(), error_message: `1차 실패 — 10분 뒤 한 번 더 시도합니다. ${out.error}`.slice(0, 400) });
-      results.push({ id: post.id, status: "retry" });
+      // 다른 실패 기록과 똑같이 이미지를 지운다(다시 올릴 때는 스튜디오에서 새로 게시). 사유에 1차 오류를 함께 남긴다.
+      await finish({ status: "failed", error_message: `${CHECK_ON_INSTAGRAM_NOTE} (${post.error_message})`.slice(0, 400) });
+      await removeImages(post.image_paths ?? []);
+      results.push({ id: post.id, status: "failed" });
       continue;
     }
-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: out.permalink ? null : NO_PERMALINK_NOTE } : { status: "failed", error_message: out.error });
+    const out = await publishPaths(post.user_id, post.image_paths ?? [], post.caption ?? "");
+    // 일시 오류(시간 초과 포함)는 다시 시도하지 않고 실패로 남긴다. 실제로 올라갔을 수 있으니 확인 안내를 앞에 붙인다.
+    const failMessage = !out.ok && !out.needConnect && isTransientPublishError(out.error) ? `${CHECK_ON_INSTAGRAM_NOTE} ${out.error}`.slice(0, 400) : out.ok ? null : out.error;
+    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: out.permalink ? null : NO_PERMALINK_NOTE } : { status: "failed", error_message: failMessage });
     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
   }

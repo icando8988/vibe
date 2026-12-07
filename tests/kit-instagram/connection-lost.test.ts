@@ -119,10 +119,11 @@ describe("2. 게시: 끊김은 한 번에 멈추고(재시도 0) 쉬운 안내",
 });
 
 describe("3. 받는 쪽", () => {
-  it("카드뉴스 즉시·예약 게시: 끊김이면 needConnect(연결 단추) — 예약 재시도 조건(!out.needConnect)에 안 걸림", () => {
+  it("카드뉴스 즉시·예약 게시: 끊김이면 needConnect(연결 단추) — '인스타에서 확인' 안내 조건(!out.needConnect)에 안 걸림", () => {
     const src = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/posts.ts", "utf8");
     expect(src).toContain("if (err instanceof InstagramConnectionLostError) return { ok: false, error: err.message, needConnect: true };");
-    expect(src).toContain("if (!out.ok && !out.needConnect && !post.error_message && isTransientPublishError(out.error))");
+    // 2026-12-07 예약 재시도 0으로 바뀜(tests/kit-instagram/cardnews-no-publish-retry.test.ts). 끊김은 확인 안내 없이 원래 문구 그대로.
+    expect(src).toContain("!out.ok && !out.needConnect && isTransientPublishError(out.error) ? `${CHECK_ON_INSTAGRAM_NOTE} ${out.error}`");
   });
   it("예약 재시도 판정: 두 문구 모두 일시적 오류 아님", async () => {
     const { isTransientPublishError } = await import("@/server/kit-instagram/lib/cardnews/schedule");

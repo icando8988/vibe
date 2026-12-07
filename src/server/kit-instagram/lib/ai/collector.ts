@@ -381,7 +381,10 @@ export async function structureInstaCandidates(params: {
       ],
       response_format: { type: "json_object" },
       // 후보당 900~1400자를 여러 개(최대 maxItems) 한 번에 생성해야 해서 넉넉하게 잡는다.
-      max_tokens: 8000,
+      // 5건(2026-12-06): 한글은 글자당 약 1토큰으로 보고 후보 하나에 본문·제목·해시태그·JSON을
+      // 합쳐 약 1,700~2,400토큰(본문이 지시보다 길게 나오는 경우 포함)이다. 5건이면 8,000을 넘어
+      // 잘리고, 잘리면 JSON이 깨져 전부 실패한다. gpt-4o-mini 출력 한도 16,384 안에서 14,000으로 둔다.
+      max_tokens: 14000,
       temperature: 0.6,
     }),
   });
