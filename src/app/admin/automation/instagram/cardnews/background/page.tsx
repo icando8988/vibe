@@ -7,6 +7,8 @@ import { IMAGE_MODELS } from "@/server/kit-instagram/lib/cardnews/ai/imageModels
 import { CardCanvas } from "@/components/kit-instagram/cardnews/studio/CardCanvas";
 import { useStudio } from "@/components/kit-instagram/cardnews/studio/ProjectProvider";
 import { PhotoSearchPanel } from "@/components/kit-instagram/cardnews/studio/PhotoSearchPanel";
+import { LibraryPicker } from "@/components/library/LibraryPicker";
+import { KeepInLibrary } from "@/components/library/KeepInLibrary";
 import type { PhotoProvider } from "@/server/kit-instagram/lib/cardnews/photoSearch";
 import { toEnglishKeywords } from "@/server/kit-instagram/lib/cardnews/photoKeywords";
 import { BTN_GHOST, BTN_PRIMARY, Card, ErrorNote, Field, INPUT, NeedPlan, SELECT, StepHeader } from "@/components/kit-instagram/cardnews/studio/ui";
@@ -237,7 +239,11 @@ export default function BackgroundPage() {
                 )}
               </div>
               {st?.error && <ErrorNote message={st.error} />}
+              {/* 자료실에 보관(묶음 D 2026-12-07): 프로젝트를 지워도 내 자료실(비공개)에 남김 */}
+              {p.imageUrl && !st?.loading && <KeepInLibrary key={p.imageUrl} url={p.imageUrl} dark />}
               <PhotoSearchPanel defaultQuery={p.headline || plan.topic} ratio={plan.ratio} disabled={st?.loading} onPicked={(url) => addPhoto(p.id, url)} />
+              {/* 자료실에서 고르기(묶음 B 2026-12-07): 서버가 내 자료실 그림을 cardnews-images/<내 계정>/에 배경용 WebP로 복사 */}
+              <LibraryPicker target="cardnews" label="📚 자료실 그림으로 배경" disabled={st?.loading} onPicked={(url) => addPhoto(p.id, url)} />
               {(p.imageUrls?.length ?? 0) > 1 && (
                 <div>
                   <p className="mb-1 text-[11px] text-gray-500">만든 이미지(눌러서 선택)</p>

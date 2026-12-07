@@ -9,10 +9,16 @@ import {
 } from "@/kits/threads/lib/ai/generator";
 import { logProgramUsage, requireProgramAccess } from "@/kits/threads/lib/access";
 import { resolveApiKey } from "@/kits/threads/lib/apiKeys";
+import { COLLECTED_ID_RE, libraryDocReferenceBlock } from "@/server/kit-instagram/lib/cardnews/collected";
+import { readLibraryDocText } from "@/server/library/service";
 
 export interface GenerateContentState {
   content?: string;
   error?: string;
+  /** 참고 문서와 그대로 겹친 구절(다시 쓰기 뒤에도 남은 것) */
+  copied?: string[];
+  /** 자료실 문서를 보냈을 때만: 실제로 붙었는지 */
+  libraryDocUsed?: boolean;
 }
 
 export interface GenerateImageState {
@@ -28,9 +34,18 @@ export async function generateContentAction(input: GeneratePostInput): Promise<G
   }
 
   try {
-    const result = await generatePostContent(input, user.id);
+    // 📄 자료실 문서 글감(묶음 C 2단계 2026-12-07): id만 받고 글은 서버가 본인 자료실(txt·md, 앞 4,000자)에서 읽는다.
+    // 못 읽으면(남의·휴지통·형식) 조용히 빼고 libraryDocUsed=false. 새 AI 호출 없음(겹칠 때만 다시 쓰기 1번, 카드뉴스와 같은 규칙).
+    const docId = typeof input.libraryDocId === "string" && COLLECTED_ID_RE.test(input.libraryDocId) ? input.libraryDocId : "";
+    let reference: { block: string; source: string } | undefined;
+    if (docId) {
+      const doc = await readLibraryDocText({ id: docId });
+      const block = doc.ok ? libraryDocReferenceBlock(doc.title, doc.text, "이 게시글") : "";
+      if (doc.ok && block) reference = { block, source: doc.text };
+    }
+    const result = await generatePostContent({ ...input, libraryDocId: undefined }, user.id, reference);
     await logProgramUsage();
-    return { content: result.content };
+    return { content: result.content, ...(docId ? { libraryDocUsed: !!reference, copied: result.copied ?? [] } : {}) };
   } catch (err) {
     const message = err instanceof Error ? err.message : "AI 생성에 실패했습니다.";
     return { error: message };

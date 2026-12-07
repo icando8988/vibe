@@ -7,7 +7,8 @@ import type { AngleId } from "@/server/kit-instagram/lib/cardnews/types";
 import { COPY_WORDS, copiedPhrases } from "@/server/kit-instagram/lib/cardnews/referenceCopy";
 import { pageTexts, remakeGuardText } from "@/server/kit-instagram/lib/cardnews/collect";
 import { PAGE_COUNTS, TONES, type ToneId } from "@/server/kit-instagram/lib/cardnews/presets";
-import { COLLECTED_ID_RE, COLLECTED_REF_MAX_CHARS, collectedReferenceBlock } from "@/server/kit-instagram/lib/cardnews/collected";
+import { COLLECTED_ID_RE, COLLECTED_REF_MAX_CHARS, collectedReferenceBlock, libraryDocReferenceBlock } from "@/server/kit-instagram/lib/cardnews/collected";
+import { readLibraryDocText } from "@/server/library/service";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -58,12 +59,25 @@ export async function POST(request: Request) {
       }
     }
     const collectedUsed = !!collectedBlock;
-    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침). 수집 글 본문도 같은 검사
-    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : collectedText;
+    // 📄 자료실 문서 글감(묶음 C 2026-12-07): 문서 id만 받고, 글자는 서버가 본인 자료실(txt·md)에서 읽는다(리메이크가 아닐 때만). 새 AI 호출은 없고 같은 호출에 최대 4,000자가 붙음.
+    // C R2(Claude-master msg_30293acac998): 자료실에 바깥 기사를 올려 둘 수 있어 수집 글과 똑같이 6어절 베끼기 검사 대상(경고·다시 쓰기 1번).
+    const libraryDocId = !isRemake && typeof body.libraryDocId === "string" && COLLECTED_ID_RE.test(body.libraryDocId) ? body.libraryDocId : "";
+    let docBlock = "";
+    let docText = "";
+    if (libraryDocId) {
+      const doc = await readLibraryDocText({ id: libraryDocId });
+      if (doc.ok) {
+        docBlock = libraryDocReferenceBlock(doc.title, doc.text);
+        if (docBlock) docText = doc.text;
+      }
+    }
+    const libraryDocUsed = !!docBlock;
+    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침). 수집 글 본문·자료실 문서도 같은 검사
+    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : [collectedText, docText].filter(Boolean).join("\n");
     const ref = remakeGuardText(sourceText);
     const rule = ref ? `\n\n[원본 문장 사용 규칙] 원본 게시물의 사실·항목은 빠짐없이 쓰되, 문장은 완전히 새로 쓰세요. 원본과 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).` : "";
     const ask = async (extra = "") => {
-      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + collectedBlock + rule + extra, json: true });
+      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + collectedBlock + docBlock + rule + extra, json: true });
       return isRemake ? parseRemakeCopy(text, pageCount) : parseCopy(text, pageCount);
     };
     // 장 안의 모든 글자 칸(제목·부제·항목·숫자 설명 등)을 모아 검사
@@ -80,7 +94,7 @@ export async function POST(request: Request) {
         if (left.length < copied.length) { pages = again; copied = left; }
       }
     }
-    return NextResponse.json({ pages, copied, ...(collectedId ? { collectedUsed } : {}) });
+    return NextResponse.json({ pages, copied, ...(collectedId ? { collectedUsed } : {}), ...(libraryDocId ? { libraryDocUsed } : {}) });
   } catch (err) {
     if (err instanceof LlmError) return NextResponse.json({ error: err.message }, { status: err.status });
     console.error("copy error:", String((err as Error)?.message ?? "").slice(0, 200));

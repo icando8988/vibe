@@ -22,6 +22,8 @@ import { PhotoSearchPanel } from "@/components/kit-instagram/cardnews/studio/Pho
 import { PROVIDER_LABELS } from "@/server/kit-instagram/lib/apiKeyLabels";
 import type { ImageAspectRatio, InstaTone } from "@/server/kit-instagram/lib/ai/generator";
 import type { ApiKeyProvider, InstaPostType } from "@/server/kit-instagram/types/database.types";
+import { LibraryPicker } from "@/components/library/LibraryPicker";
+import { KeepInLibrary } from "@/components/library/KeepInLibrary";
 
 type PublishMode = "draft" | "schedule" | "now";
 type Tone = InstaTone;
@@ -819,6 +821,8 @@ export function PostForm({
                   >
                     {regeneratingIndex === index ? "생성/업로드 중..." : `슬라이드 ${index + 1} 다시 생성`}
                   </Button>
+                  {/* 자료실에 보관(묶음 D 2026-12-07): 30일 정리와 상관없이 내 자료실(비공개)에 남김 */}
+                  <KeepInLibrary url={slide.imageUrl} dark />
                   {/* v1.68: 이 장을 목록에서 뺀다(파일은 지우지 않음). 장 수가 모자라면 아래 파일 첨부·무료 사진 칸이 다시 나와 채울 수 있다. */}
                   <button
                     type="button"
@@ -949,6 +953,15 @@ export function PostForm({
                 disabled={addingUpload || isGeneratingAll}
                 onPicked={(url) => setSlides((prev) => (prev.length >= requiredSlides ? prev : [...prev, { imagePrompt: "", imageUrl: url, imageUrls: [url] }]))}
               />
+              {/* 자료실에서 고르기(묶음 B 2026-12-07): 서버가 내 자료실 그림을 insta-post-images/<내 계정>/에 JPEG로 복사(피드 게시는 JPEG만) */}
+              <div className="mt-2">
+                <LibraryPicker
+                  target="insta"
+                  disabled={addingUpload || isGeneratingAll}
+                  remaining={requiredSlides - slides.length}
+                  onPicked={(url) => setSlides((prev) => (prev.length >= requiredSlides ? prev : [...prev, { imagePrompt: "", imageUrl: url, imageUrls: [url] }]))}
+                />
+              </div>
             </div>
           )}
           {readyWithoutAi && (

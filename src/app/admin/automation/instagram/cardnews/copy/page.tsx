@@ -12,6 +12,7 @@ import type { CardPage } from "@/server/kit-instagram/lib/cardnews/types";
 import { copiedPhrases } from "@/server/kit-instagram/lib/cardnews/referenceCopy";
 import { pageTexts, remakeGuardText } from "@/server/kit-instagram/lib/cardnews/collect";
 import { BTN_GHOST, BTN_PRIMARY, Card, EnginePicker, ErrorNote, INPUT, NeedPlan, StepHeader } from "@/components/kit-instagram/cardnews/studio/ui";
+import { LibraryPicker } from "@/components/library/LibraryPicker";
 
 export default function CopyPage() {
   const { project, update, keys } = useStudio();
@@ -24,6 +25,9 @@ export default function CopyPage() {
   // v1.60 「⚠ 겹침」을 눌러 겹친 구절을 펼친 장(휴대폰에서도 보이게)
   const [openCopy, setOpenCopy] = useState<string[]>([]);
   const [collectedMiss, setCollectedMiss] = useState(false);
+  // 📄 자료실 문서 글감(묶음 C 2026-12-07): 고른 문서 id·제목(이 화면에서만, 문구를 만들 때 서버가 글을 읽음)
+  const [libraryDoc, setLibraryDoc] = useState<{ id: string; title: string } | null>(null);
+  const [libraryDocMiss, setLibraryDocMiss] = useState(false);
 
   if (!plan.topic.trim()) return <NeedPlan>먼저 1단계에서 분야와 핵심 주제를 입력해주세요.</NeedPlan>;
 
@@ -56,6 +60,7 @@ export default function CopyPage() {
             : {}),
           // 📥 수집 콘텐츠 불러오기(2026-12-07): 고른 글 id만 보낸다. 본문은 서버가 내 수집 글에서 읽어 문구 AI에 넘긴다.
           ...(collectedOn ? { collectedId: project.collected!.id } : {}),
+          ...(libraryDoc && project.startMode !== "remake" ? { libraryDocId: libraryDoc.id } : {}),
         }),
       });
       const data = await res.json();
@@ -66,6 +71,7 @@ export default function CopyPage() {
       const made = data.pages as Pick<CardPage, "headline" | "sub" | "icon" | "layout" | "points" | "number">[];
       setCopyNote(Array.isArray(data.copied) ? (data.copied as string[]) : []);
       setCollectedMiss(collectedOn && data.collectedUsed === false);
+      setLibraryDocMiss(!!libraryDoc && data.libraryDocUsed === false);
       update((d) => ({
         ...d,
         // 장 수가 같으면 이미 만든 배경 이미지는 그대로 둔다(장 번호 기준).
@@ -107,6 +113,23 @@ export default function CopyPage() {
             ? "📥 고른 수집 글을 찾지 못해(지워졌을 수 있습니다) 핵심 주제만으로 썼습니다. 1단계에서 다시 골라 주세요."
             : `📥 수집 콘텐츠: 「${project.collected?.title ?? ""}」 글의 본문을 함께 AI에 넘겨, 그 내용을 바탕으로 씁니다. 문장은 새로 쓰게 합니다.`}
         </p>
+      )}
+
+      {project.startMode !== "remake" && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-200">
+          {libraryDoc ? (
+            <>
+              <span>📄 참고 문서: 「{libraryDoc.title}」 — 글(앞 4,000자)을 문구 AI에 함께 넘깁니다. AI 사용량이 조금 늘 수 있습니다.</span>
+              <button type="button" className="min-h-[44px] rounded-lg border border-white/20 px-3" onClick={() => { setLibraryDoc(null); setLibraryDocMiss(false); }}>
+                문서 빼기
+              </button>
+            </>
+          ) : (
+            <span>내 자료실의 txt·md 문서를 참고 자료로 붙일 수 있습니다.</span>
+          )}
+          <LibraryPicker target="doc" label={libraryDoc ? "다른 문서 고르기" : undefined} disabled={loading} onPicked={(id, title) => { setLibraryDoc({ id, title }); setLibraryDocMiss(false); }} />
+          {libraryDocMiss && <span role="status">고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다.</span>}
+        </div>
       )}
 
       <Card className="space-y-4">

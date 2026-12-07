@@ -255,6 +255,49 @@ describe("미리보기 열·통계 함수", () => {
   });
 });
 
+describe("계정별 자료실(20261207140000, 주인님 결정: 같은 계정만 보임)", () => {
+  const B = "00000000-0000-4000-8000-0000000000e4"; // 다른 승인 관리자
+  const BR = "10000000-0000-4000-8000-0000000000b1"; // B가 올리는 중인 행
+  beforeAll(async () => {
+    await exec(
+      db,
+      `insert into auth.users (id) values ('${B}');
+       insert into public.profiles (id, display_name, approval_status) values ('${B}', 'b', 'approved')
+         on conflict (id) do update set approval_status = excluded.approval_status;
+       insert into public.role_assignments (user_id, role, granted_by) values ('${B}', 'admin', '${A}');
+       ${ins({ id: BR, storage_path: `${BR}.jpg`, uploaded_by: B, byte_size: 500 })};`,
+    );
+  });
+  afterAll(async () => {
+    await exec(db, `delete from public.library_items where id = '${BR}'`); // pending이라 지울 수 있음(다음 시험 숫자 그대로)
+  });
+
+  it("읽기 정책은 본인 행만: A는 자기 3행, B는 자기 1행, 서로의 행은 id로 찍어도 안 보임", async () => {
+    const a = await run(db, "authenticated", A, `select count(*)::int as n, count(*) filter (where uploaded_by <> '${A}')::int as other from public.library_items`);
+    expect(a.rows[0]).toEqual({ n: 3, other: 0 });
+    const b = await run(db, "authenticated", B, `select id from public.library_items`);
+    expect(b.rows).toEqual([{ id: BR }]);
+    expect((await run(db, "authenticated", B, `select id from public.library_items where id = '${R1}'`)).rows).toEqual([]);
+    expect((await run(db, "authenticated", A, `select id from public.library_items where id = '${BR}'`)).rows).toEqual([]);
+  });
+
+  it("통계: 개수는 본인 것만, 사용량은 보관함 전체(상한 기준), 승인 전·일반 회원은 0", async () => {
+    const q = `select all_count::int, reference_count::int, trash_count::int, pending_count::int, used_bytes::int, quota_bytes::bigint::text as q from public.library_stats()`;
+    expect((await run(db, "authenticated", A, q)).rows[0]).toEqual({ all_count: 1, reference_count: 1, trash_count: 1, pending_count: 1, used_bytes: 3500, q: "943718400" });
+    expect((await run(db, "authenticated", B, q)).rows[0]).toEqual({ all_count: 0, reference_count: 0, trash_count: 0, pending_count: 1, used_bytes: 3500, q: "943718400" });
+    expect((await run(db, "authenticated", P, q)).rows[0]).toMatchObject({ all_count: 0, pending_count: 0, used_bytes: 0 });
+    expect((await run(db, "authenticated", M, q)).rows[0]).toMatchObject({ all_count: 0, pending_count: 0, used_bytes: 0 });
+    expect((await run(db, "anon", null, `select * from public.library_stats()`)).code).toBe("42501");
+  });
+
+  it("정책 이름이 바뀌고(옛 공용 정책 없음), 통계 함수는 정의자 권한·search_path 비움", async () => {
+    const p = await run(db, null, null, `select policyname from pg_policies where schemaname = 'public' and tablename = 'library_items' order by 1`);
+    expect(p.rows).toEqual([{ policyname: "library_items_owner_read" }]);
+    const f = await run(db, null, null, `select prosecdef, proconfig::text as cfg from pg_proc where proname = 'library_stats'`);
+    expect(f.rows[0]).toEqual({ prosecdef: true, cfg: '{"search_path=\\"\\""}' });
+  });
+});
+
 describe("지우기(service_role)", () => {
   it("ready이고 휴지통이 아니면 영구 삭제 불가", async () => {
     expect((await svc(`delete from public.library_items where id = '${R1}'`)).code).toBe("23514");

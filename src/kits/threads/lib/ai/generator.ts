@@ -5,6 +5,7 @@ import { ensureParagraphBreaks } from "./formatContent";
 import { getNanoBananaConfig, type NanoBananaModelType } from "./nanoBananaModels";
 import { generateGeminiImage } from "./geminiImage";
 import { generateOperatorJson } from "./operatorJson";
+import { COPY_WORDS, copiedPhrases } from "@/server/kit-instagram/lib/cardnews/referenceCopy";
 
 // blog(AutoBlog) AI 글쓰기 폼의 5가지 톤 옵션과 동일하게 맞춘다.
 export type ThreadsTone = "전문적" | "친근함" | "설득력있는" | "격식있는" | "위트있는";
@@ -15,11 +16,18 @@ export interface GeneratePostInput {
   keywords?: string[];
   referenceUrls?: string[];
   cta?: { text: string; url: string };
+  /** 자료실 문서 글감(묶음 C 2단계 2026-12-07): 문서 id만 받고 글은 서버 액션이 본인 자료실에서 읽는다 */
+  libraryDocId?: string;
 }
 
 export interface GeneratePostResult {
   content: string;
+  /** 참고 문서와 연속 6어절 이상 같은 구절(다시 쓰기 뒤에도 남은 것) */
+  copied?: string[];
 }
+
+/** 서버가 읽은 참고 문서(프롬프트 묶음 + 베끼기 검사 원문) */
+export type PostReference = { block: string; source: string };
 
 // 반말 기조는 고정, 톤 옵션은 그 위에서 에너지/분위기만 바꾼다
 // (예전 "전문적"/"격식있는" 옵션이 존댓말을 유도해 형식이 깨지던 문제 방지).
@@ -85,6 +93,7 @@ async function fetchUrlExcerpt(url: string): Promise<string | null> {
 export async function generatePostContent(
   input: GeneratePostInput,
   actorId: string,
+  reference?: PostReference,
 ): Promise<GeneratePostResult> {
   const toneInstruction = TONE_INSTRUCTIONS[input.tone ?? "친근함"];
   const keywords = (input.keywords ?? []).filter((k) => k.trim().length > 0);
@@ -107,23 +116,42 @@ export async function generatePostContent(
       ? `\n\n[CTA 지시사항] 게시글 맨 마지막 줄에 아래 문구와 URL을 "👉 {문구}\n{URL}" 형태로 자연스럽게 추가하세요 (450자 제한에 포함되니 본문 분량을 그만큼 줄여서 넣으세요).\nCTA 문구: ${input.cta.text?.trim() || "자세히 보기"}\nCTA URL: ${input.cta.url.trim()}`
       : "";
 
-  const result = await generateOperatorJson(
-    actorId,
-    `${THREADS_SYSTEM_PROMPT}\n\n응답은 반드시 {"content":"게시글 본문"} 형식의 JSON 하나만 출력해.`,
-    `상품/주제 정보: ${input.topic}\n(참고 톤: ${toneInstruction})${keywordLine}${referenceLine}${ctaLine}`,
-    1200,
-  );
+  // 📄 자료실 문서(묶음 C 2단계): 카드뉴스와 같은 참고 자료 묶음 + 6어절 베끼기 검사(겹치면 다시 쓰기 1번)
+  const docBlock = reference?.block ?? "";
+  const docRule = docBlock
+    ? `\n\n[원본 문장 사용 규칙] 참고 문서의 사실·항목은 써도 되지만 문장은 완전히 새로 쓰세요. 문서와 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).`
+    : "";
+  const ask = async (extra = "") => {
+    const result = await generateOperatorJson(
+      actorId,
+      `${THREADS_SYSTEM_PROMPT}\n\n응답은 반드시 {"content":"게시글 본문"} 형식의 JSON 하나만 출력해.`,
+      `상품/주제 정보: ${input.topic}\n(참고 톤: ${toneInstruction})${keywordLine}${referenceLine}${ctaLine}${docBlock}${docRule}${extra}`,
+      1200,
+    );
+    const rawContent = typeof result.content === "string" ? result.content.trim() : "";
+    if (!rawContent) {
+      throw new Error("AI가 빈 응답을 반환했습니다.");
+    }
+    // 모델이 지시(1~2문장마다 줄바꿈)를 안 지키고 한 줄로 붙여 쓴 경우를 보정한다.
+    const content = ensureParagraphBreaks(rawContent);
+    // 모델이 지시를 넘겨서 450자를 초과하는 경우를 대비한 안전장치
+    return content.length > 450 ? content.slice(0, 450).trim() : content;
+  };
 
-  const rawContent = typeof result.content === "string" ? result.content.trim() : "";
-  if (!rawContent) {
-    throw new Error("AI가 빈 응답을 반환했습니다.");
+  let content = await ask();
+  if (!reference?.source) return { content };
+  let copied = copiedPhrases([content], reference.source);
+  if (copied.length) {
+    const again = await ask(
+      `\n\n[다시 쓰기] 직전 글에 참고 문서 문장을 그대로 옮긴 구절이 있습니다. 아래 구절은 쓰지 말고 같은 뜻을 다른 표현으로 쓰세요:\n${copied.map((c) => `- ${c}`).join("\n")}`,
+    );
+    const left = copiedPhrases([again], reference.source);
+    if (left.length < copied.length) {
+      content = again;
+      copied = left;
+    }
   }
-
-  // 모델이 지시(1~2문장마다 줄바꿈)를 안 지키고 한 줄로 붙여 쓴 경우를 보정한다.
-  const content = ensureParagraphBreaks(rawContent);
-
-  // 모델이 지시를 넘겨서 450자를 초과하는 경우를 대비한 안전장치
-  return { content: content.length > 450 ? content.slice(0, 450).trim() : content };
+  return { content, copied };
 }
 
 export interface GeneratePostImageInput {
