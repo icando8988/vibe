@@ -9,6 +9,10 @@ import { CandidateList } from "@/components/kit-instagram/candidates/CandidateLi
 import { MissingApiKeyNotice } from "@/components/kit-instagram/settings/MissingApiKeyNotice";
 import type { ApiKeyProvider, InstaSourceType } from "@/server/kit-instagram/types/database.types";
 
+// 이 화면의 서버 액션(주제 수집)이 같은 함수 시간을 쓴다. 5건 수집은 AI 출력이 길어(최대 약 14,000토큰)
+// 1~2분이 걸릴 수 있어 Vercel 상한 300초를 명시한다(자료실 cron도 300초로 배포됨).
+export const maxDuration = 300;
+
 const REQUIRED_PROVIDERS: ApiKeyProvider[] = ["openai", "perplexity"];
 
 const SOURCE_LABELS: Record<InstaSourceType, string> = {

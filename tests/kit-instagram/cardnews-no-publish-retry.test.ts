@@ -1,0 +1,198 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * 카드뉴스 예약 게시 재시도 0(주인님 결정 2026-12-04 "게시는 다시 보내지 않기", master msg_a63558f88b20, CC-BACKEND-01 2026-12-07).
+ * 일시 오류·시간 초과는 다시 예약하지 않고 실패로 남기며 '인스타에서 확인' 안내를 붙인다. 중복 확인 장치는 그대로.
+ * Meta·Supabase 실호출 없음(가짜 DB·가짜 게시 함수·가짜 fetch).
+ */
+vi.mock("server-only", () => ({}));
+vi.mock("@/server/kit-instagram/lib/cardnews/access", () => ({ THIS_PROGRAM_SLUG: "cardnews-studio" }));
+vi.mock("@/server/kit-instagram/lib/cardnews/programAccess", () => ({ checkProgramAccess: async () => ({ allowed: true }) }));
+vi.mock("@/server/kit-instagram/lib/retentionExempt", () => ({ loadRetentionExemptIds: async () => new Set(), exemptInFilter: () => null }));
+vi.mock("@/server/kit-instagram/lib/cardnews/instagram/memberAccount", () => ({
+  getMemberInstagramAccount: async () => ({ igUserId: "1784", accessToken: "TOK-secret", authMethod: "facebook_login", username: "me", expired: false }),
+}));
+
+const g = vi.hoisted(() => ({
+  due: [] as Record<string, unknown>[],
+  updates: [] as Record<string, unknown>[],
+  removed: [] as string[][],
+  publishCalls: 0,
+  publishImpl: (async () => ({ mediaId: "m1", permalink: "https://instagram.com/p/x" })) as () => Promise<{ mediaId: string; permalink: string }>,
+}));
+
+vi.mock("@/server/kit-instagram/lib/instagram/publish", async (orig) => {
+  const real = await orig<typeof import("@/server/kit-instagram/lib/instagram/publish")>();
+  const fake = async () => {
+    g.publishCalls += 1;
+    return g.publishImpl();
+  };
+  return { ...real, publishInstagramPost: fake, publishInstagramCarousel: fake };
+});
+
+vi.mock("@/server/kit-instagram/lib/cardnews/supabase/admin", () => ({
+  createAdminClient: () => ({
+    storage: {
+      from: () => ({
+        getPublicUrl: (p: string) => ({ data: { publicUrl: `https://cdn.example/${p}` } }),
+        remove: async (paths: string[]) => {
+          g.removed.push(paths);
+          return { error: null };
+        },
+      }),
+    },
+    from: () => {
+      let fields: Record<string, unknown> | null = null;
+      const b = {
+        select: () => b,
+        eq: () => b,
+        lte: () => b,
+        not: () => b,
+        order: () => b,
+        limit: async () => ({ data: g.due }),
+        update: (f: Record<string, unknown>) => {
+          fields = f;
+          return b;
+        },
+        maybeSingle: async () => ({ data: { id: "claimed" } }),
+        then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
+          if (fields) g.updates.push(fields);
+          return Promise.resolve({ error: null }).then(res, rej);
+        },
+      };
+      return b;
+    },
+  }),
+}));
+
+const CAPTION = "🌿 오늘의 카드뉴스\n\n본문";
+const post = (over: Record<string, unknown> = {}) => ({
+  id: "p1",
+  user_id: "u1",
+  image_paths: ["u1/insta/a.jpg", "u1/insta/b.jpg"],
+  caption: CAPTION,
+  error_message: null,
+  updated_at: new Date().toISOString(),
+  scheduled_at: new Date(Date.now() - 60_000).toISOString(),
+  ...over,
+});
+const lastUpdate = () => g.updates[g.updates.length - 1]!;
+
+beforeEach(() => {
+  g.due = [post()];
+  g.updates.length = 0;
+  g.removed.length = 0;
+  g.publishCalls = 0;
+  g.publishImpl = async () => ({ mediaId: "m1", permalink: "https://instagram.com/p/x" });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function dispatch() {
+  const { dispatchDuePosts } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+  return dispatchDuePosts(10);
+}
+
+describe("1. 일시 오류는 다시 예약하지 않고 실패 + 확인 안내", () => {
+  it.each([["Timeout"], ["Graph API 요청이 실패했습니다. (500)"], ["fetch failed"], ["Service temporarily unavailable"]])("%s → 게시 1번, failed, 확인 안내", async (msg) => {
+    g.publishImpl = async () => {
+      throw new Error(msg);
+    };
+    const { CHECK_ON_INSTAGRAM_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+    const r = await dispatch();
+    expect(g.publishCalls).toBe(1);
+    expect(r).toEqual([{ id: "p1", status: "failed" }]);
+    expect(g.updates.some((u) => u.status === "scheduled")).toBe(false);
+    expect(lastUpdate().status).toBe("failed");
+    expect(String(lastUpdate().error_message).startsWith(CHECK_ON_INSTAGRAM_NOTE)).toBe(true);
+    expect(String(lastUpdate().error_message)).toContain(msg);
+    expect(String(lastUpdate().error_message)).not.toContain("TOK-secret");
+    expect(String(lastUpdate().error_message).length).toBeLessThanOrEqual(400);
+  });
+
+  it("같은 실행 안에서도, 다음 실행에서도 두 번째 게시 없음", async () => {
+    g.publishImpl = async () => {
+      throw new Error("Timeout");
+    };
+    await dispatch();
+    g.due = []; // 실패로 끝나 예약 목록에서 빠짐
+    await dispatch();
+    expect(g.publishCalls).toBe(1);
+  });
+});
+
+describe("2. 일시 오류가 아니면 예전 문구 그대로", () => {
+  it("연결 끊김 → 확인 안내 없이 다시 연결 안내", async () => {
+    const { InstagramConnectionLostError } = await import("@/server/kit-instagram/lib/instagram/publish");
+    g.publishImpl = async () => {
+      throw new InstagramConnectionLostError("token", 190, 460);
+    };
+    const { CHECK_ON_INSTAGRAM_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+    await dispatch();
+    expect(lastUpdate().status).toBe("failed");
+    expect(String(lastUpdate().error_message)).not.toContain(CHECK_ON_INSTAGRAM_NOTE);
+  });
+  it("형식 오류 → 실패 문구 그대로", async () => {
+    g.publishImpl = async () => {
+      throw new Error("Invalid image format");
+    };
+    await dispatch();
+    expect(lastUpdate()).toEqual({ status: "failed", error_message: "인스타그램 게시에 실패했습니다. Invalid image format", updated_at: expect.any(String) });
+  });
+  it("성공 → 게시됨", async () => {
+    await dispatch();
+    expect(g.publishCalls).toBe(1);
+    expect(lastUpdate().status).toBe("published");
+  });
+});
+
+describe("3. 예전 수정본이 남긴 '다시 시도 대기' 글", () => {
+  const legacy = () => post({ error_message: "1차 실패 — 10분 뒤 한 번 더 시도합니다. 인스타그램 게시에 실패했습니다. Timeout" });
+
+  it("인스타에 같은 캡션이 있으면 게시됨으로(중복 확인 장치 유지), 게시 0번", async () => {
+    g.due = [legacy()];
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ data: [{ caption: CAPTION, timestamp: new Date().toISOString(), permalink: "https://instagram.com/p/dup" }] }), { status: 200 }),
+    );
+    const { ALREADY_POSTED_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+    const r = await dispatch();
+    expect(g.publishCalls).toBe(0);
+    expect(r).toEqual([{ id: "p1", status: "already_published" }]);
+    expect(lastUpdate()).toMatchObject({ status: "published", permalink: "https://instagram.com/p/dup", error_message: ALREADY_POSTED_NOTE });
+  });
+
+  it("인스타에 없으면 두 번째 게시 없이 실패 + 확인 안내(1차 오류도 남김)", async () => {
+    g.due = [legacy()];
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const { CHECK_ON_INSTAGRAM_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+    const r = await dispatch();
+    expect(g.publishCalls).toBe(0);
+    expect(r).toEqual([{ id: "p1", status: "failed" }]);
+    expect(lastUpdate().status).toBe("failed");
+    expect(String(lastUpdate().error_message).startsWith(CHECK_ON_INSTAGRAM_NOTE)).toBe(true);
+    expect(String(lastUpdate().error_message)).toContain("1차 실패");
+    expect(g.removed).toEqual([["u1/insta/a.jpg", "u1/insta/b.jpg"]]);
+  });
+
+  it("최근 글 조회가 실패해도 게시 0번, 실패로", async () => {
+    g.due = [legacy()];
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("x", { status: 500 }));
+    await dispatch();
+    expect(g.publishCalls).toBe(0);
+    expect(lastUpdate().status).toBe("failed");
+  });
+});
+
+describe("4. 소스 고정", () => {
+  const src = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/posts.ts", "utf8");
+  it("예약 게시가 글을 다시 scheduled로 돌리는 곳이 없음", () => {
+    expect(src).not.toMatch(/status:\s*"scheduled"/);
+    expect(src).not.toContain("RETRY_DELAY_MS");
+  });
+  it("즉시 게시 경로도 다시 게시하지 않음(중복 확인만)", () => {
+    const route = readFileSync("src/app/api/automation/instagram/cardnews/instagram/publish/route.ts", "utf8");
+    expect(route.match(/publishPaths\(/g)).toHaveLength(1);
+  });
+});

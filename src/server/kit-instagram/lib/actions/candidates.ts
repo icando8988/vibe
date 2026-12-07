@@ -51,15 +51,17 @@ async function insertCandidates(
   if (error) throw new Error(error.message);
 }
 
+// 목록 페이지로 볼지 가르는 기준(링크 수). 뽑는 건수와는 별개다.
 const CATEGORY_PAGE_MIN_LINKS = 3;
-// 후보 하나당 900~1400자를 생성하다 보니(예전 450자보다 훨씬 김), 한 번의 AI 호출에서
-// 너무 많이 뽑으면 출력 토큰 한도에 걸릴 수 있어 3건으로 줄였다.
-const CATEGORY_PAGE_PICK_COUNT = 3;
+// 한 번에 모으는 게시글 주제 수(세 방식 공통). 주인님 지시로 3건 → 5건(2026-12-06).
+// 후보 하나당 900~1400자라 5건이면 출력이 길어진다. structureInstaCandidates의 출력 토큰 상한을
+// 함께 올렸다(collector.ts). 글이 5건보다 적으면 있는 만큼만 만든다.
+const COLLECT_COUNT = 5;
 
 /**
  * 방식 1: HTTP — 주어진 URL이 특정 게시글이면 그 글로 게시글 주제 1건을,
  * 여러 게시글이 나열된 카테고리/목록 페이지(예: 네이버 뉴스 섹션)면
- * 그중 무작위 3건을 골라 각각 게시글 주제를 생성한다.
+ * 그중 무작위 최대 5건을 골라 각각 게시글 주제를 생성한다.
  */
 export async function collectFromHttpAction(
   _prevState: CollectState,
@@ -78,7 +80,7 @@ export async function collectFromHttpAction(
 
     if (links.length >= CATEGORY_PAGE_MIN_LINKS) {
       // 카테고리/목록 페이지로 판단 → 무작위 게시글 몇 건을 골라 각각 본문을 가져온다.
-      const picked = pickRandom(links, CATEGORY_PAGE_PICK_COUNT);
+      const picked = pickRandom(links, COLLECT_COUNT);
       const articles = await Promise.all(
         picked.map(async (link) => {
           try {
@@ -133,7 +135,7 @@ export async function collectFromRssAction(
 
     const apiKey = await resolveApiKey(supabase, user.id, "openai");
     const sessionCookie = await newsblurLogin(account.username, account.password);
-    const items = await fetchNewsblurStories(sessionCookie, feedId, 3);
+    const items = await fetchNewsblurStories(sessionCookie, feedId, COLLECT_COUNT);
     if (items.length === 0) return { error: "가져올 글이 없습니다." };
 
     const rawText = items
@@ -162,7 +164,7 @@ export async function collectFromPerplexityAction(
     const perplexityKey = await resolveApiKey(supabase, user.id, "perplexity");
     const openaiKey = await resolveApiKey(supabase, user.id, "openai");
     const trendText = await searchPerplexityTrending(topic, perplexityKey ?? "");
-    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: 3, apiKey: openaiKey ?? "" });
+    const drafts = await structureInstaCandidates({ rawText: trendText, maxItems: COLLECT_COUNT, apiKey: openaiKey ?? "" });
     await insertCandidates(supabase, user.id, "perplexity", topic, drafts);
     revalidatePath("/admin/automation/instagram/candidates");
     return { success: true, count: drafts.length };
