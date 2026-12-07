@@ -176,6 +176,17 @@ describe("3. 예전 수정본이 남긴 '다시 시도 대기' 글", () => {
     expect(g.removed).toEqual([["u1/insta/a.jpg", "u1/insta/b.jpg"]]);
   });
 
+  // 대기 글 판정은 「1차 실패」로 시작하는 사유만(Tester 참고 2026-12-07). 판정을 '사유가 있으면 모두'나 '중간에 있어도'로 넓히면 아래가 깨진다.
+  it.each([["메모가 남은 예약 글"], ["메모 1차 실패 — 이전 기록"], [" 1차 실패 — 앞에 빈칸"]])("사유가 「1차 실패」로 시작하지 않으면(%s) 대기 글이 아님 → 보통 게시 1번", async (note) => {
+    g.due = [post({ error_message: note })];
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const r = await dispatch();
+    expect(fetchSpy).not.toHaveBeenCalled(); // 중복 확인(최근 글 조회)을 돌리지 않음
+    expect(g.publishCalls).toBe(1);
+    expect(r).toEqual([{ id: "p1", status: "published" }]);
+    expect(lastUpdate().status).toBe("published");
+  });
+
   it("최근 글 조회가 실패해도 게시 0번, 실패로", async () => {
     g.due = [legacy()];
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("x", { status: 500 }));
@@ -185,7 +196,25 @@ describe("3. 예전 수정본이 남긴 '다시 시도 대기' 글", () => {
   });
 });
 
-describe("4. 소스 고정", () => {
+describe("4. 게시 기록 시각 문구(postTimeLabel)", () => {
+  const at = "2026-12-07T03:00:00.000Z";
+  const row = (over: Record<string, unknown>) => ({ status: "scheduled", scheduled_at: at, published_at: null, created_at: at, error_message: null, ...over }) as never;
+  it("예전 대기 글은 '다시 시도'로 보이지 않고 결과 확인 대기", async () => {
+    const { postTimeLabel } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    const label = postTimeLabel(row({ error_message: "1차 실패 — 10분 뒤 한 번 더 시도합니다. Timeout" }));
+    expect(label).toMatch(/게시 결과 확인 대기$/);
+    expect(label).not.toMatch(/다시|재시도/);
+  });
+  it("보통 예약 글은 예전처럼 예약", async () => {
+    const { postTimeLabel } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    expect(postTimeLabel(row({}))).toMatch(/ 예약$/);
+  });
+  it("소스에 '다시 시도 예정' 문구가 남지 않음", () => {
+    expect(readFileSync("src/server/kit-instagram/lib/cardnews/instagram/postsClient.ts", "utf8")).not.toContain("다시 시도 예정");
+  });
+});
+
+describe("5. 소스 고정", () => {
   const src = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/posts.ts", "utf8");
   it("예약 게시가 글을 다시 scheduled로 돌리는 곳이 없음", () => {
     expect(src).not.toMatch(/status:\s*"scheduled"/);
