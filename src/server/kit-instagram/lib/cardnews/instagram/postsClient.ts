@@ -55,7 +55,8 @@ type TimedPost = { status: InstaPostStatus; scheduled_at: string | null; publish
 
 /** 게시 기록 한 줄의 시각 문구 — 예약·취소는 예약 시각, 게시는 게시 시각 기준 */
 export function postTimeLabel(p: TimedPost): string {
-  if (p.status === "scheduled") return `${formatKst(p.scheduled_at)} ${p.error_message ? "다시 시도 예정" : "예약"}`;
+  // 예약 글에 사유가 있으면 예전 수정본의 「1차 실패」 대기 글뿐이다. 이제 다시 올리지 않고 다음 실행에서 게시 여부만 확인해 끝내므로(2026-12-07 재시도 0) '다시 시도'로 보이지 않게 한다.
+  if (p.status === "scheduled") return `${formatKst(p.scheduled_at)} ${p.error_message ? "게시 결과 확인 대기" : "예약"}`;
   if (p.status === "canceled" && p.scheduled_at) return `${formatKst(p.scheduled_at)} 예약 → 취소`;
   if (p.published_at) return `${formatKst(p.published_at)} 게시`;
   return `${formatKst(p.created_at)} 등록`;
