@@ -1,7 +1,7 @@
 /**
  * 자료실 — 실제 연결(server-only). 판정·흐름은 core.ts.
  * - 관리자 확인: getViewer()(Supabase Auth 서버 검증 + RLS 하의 본인 프로필·역할)로 로그인 + 승인(approved) + admin.
- * - 읽기(목록·상세·개수·올린 사람 이름): 로그인 세션 클라이언트 → RLS(library_items_admin_read)와 열 권한이 그대로 걸린다.
+ * - 읽기(목록·상세·개수·올린 사람 이름): 로그인 세션 클라이언트 → RLS(library_items_owner_read, 본인 자료만)와 열 권한이 그대로 걸린다.
  *   src/lib/supabase/admin.ts 머리말대로 service_role 읽기를 새로 늘리지 않는다.
  * - 쓰기(올리기 예약·완료·고치기·휴지통·영구 삭제)와 storage 서명: service_role. DB 트리거가 불변 조건을 다시 지킨다.
  * - 예외 하나: 매일 정리(cron)는 로그인 세션이 없어 service_role로 만료 행만 읽는다(purgeExpiredLibraryItems).
@@ -11,11 +11,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getViewer } from "@/lib/auth/viewer";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { makeKitCopier, makeKitKeeper } from "./kit-copier";
 import {
   LIBRARY_BUCKET,
   LIBRARY_FORMAT_KINDS,
   cancelUpload,
   completeUpload,
+  copyToKit,
+  readDocText,
+  keepFromKit,
   downloadUrl,
   getItem,
   libraryStatus,
@@ -34,7 +38,7 @@ import {
   type LibraryRepo,
   type LibraryRow,
   type LibraryStorage,
-  type ListFilter,
+  type OwnedListFilter,
   type Res,
 } from "./core";
 
@@ -52,8 +56,9 @@ const err = (e: { code?: string; message?: string } | null | undefined): { ok: f
 function applyListFilter<Q extends {
   eq(c: string, v: unknown): Q; in(c: string, v: readonly string[]): Q; is(c: string, v: null): Q; not(c: string, op: string, v: null): Q;
   contains(c: string, v: string[]): Q; or(f: string): Q; order(c: string, o: { ascending: boolean }): Q; range(a: number, b: number): Q;
-}>(q: Q, f: ListFilter): Q {
-  let x = q.eq("status", "ready");
+}>(q: Q, f: OwnedListFilter): Q {
+  // 본인 자료만(DB 읽기 정책과 같은 조건을 한 번 더)
+  let x = q.eq("uploaded_by", f.owner).eq("status", "ready");
   x = f.tab === "trash" ? x.not("deleted_at", "is", null) : x.is("deleted_at", null);
   if (f.tab === "general" || f.tab === "reference") x = x.eq("section", f.tab);
   if (f.refKind) x = x.eq("ref_kind", f.refKind);
@@ -191,4 +196,25 @@ export async function purgeExpiredLibraryItems(now = new Date()) {
   const service = createSupabaseServiceClient();
   if (!service) return { ok: false as const, code: "not_ready" as const };
   return purgeExpired({ repo: makeLibraryRepo(service, service), storage: makeLibraryStorage(service) }, now);
+}
+
+/** 자료실 txt·md 문서 글자(본인 자료만, core.readDocText) — 카드뉴스 문구 AI 참고 자료(묶음 C) */
+export async function readLibraryDocText(input: { id?: unknown }) {
+  const service = createSupabaseServiceClient();
+  if (!service) return { ok: false as const, code: "not_ready" as const };
+  return readDocText(libraryDeps, makeKitCopier(service).download, input);
+}
+
+/** 자료실 그림을 키트 공개 보관함으로 복사(본인 자료만, core.copyToKit) */
+export async function copyLibraryItemToKit(input: { id?: unknown; target?: unknown }) {
+  const service = createSupabaseServiceClient();
+  if (!service) return { ok: false as const, code: "not_ready" as const };
+  return copyToKit(libraryDeps, makeKitCopier(service), input);
+}
+
+/** 키트 그림을 자료실(비공개)에 보관(본인 키트 폴더 그림만, core.keepFromKit) — 묶음 D */
+export async function keepKitImageInLibrary(input: { url?: unknown }) {
+  const service = createSupabaseServiceClient();
+  if (!service) return { ok: false as const, code: "not_ready" as const };
+  return keepFromKit(libraryDeps, makeKitKeeper(service), input);
 }

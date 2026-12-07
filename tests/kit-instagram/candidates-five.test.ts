@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * 인스타 게시글 주제 수집 3건 → 5건(주인님 직접 지시, master msg_7c9cf52b66f1, CC-BACKEND-01 2026-12-06).
@@ -64,6 +64,11 @@ const form = (o: Record<string, string>) => {
   for (const [k, v] of Object.entries(o)) f.set(k, v);
   return f;
 };
+
+// 무거운 서버 모듈을 처음 불러오는 시간이 전체 시험 부하 때 첫 시험의 5초 제한을 넘곤 해서(Tester 12-07 두 번 관찰) 미리 한 번 불러 둔다.
+beforeAll(async () => {
+  await import("@/server/kit-instagram/lib/actions/candidates");
+}, 60_000);
 
 beforeEach(() => {
   inserted.length = 0;

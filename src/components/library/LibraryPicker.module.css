@@ -1,0 +1,44 @@
+/* 키트 화면 「자료실에서 고르기」 전용(묶음 B). 키트마다 꾸밈 체계가 달라 이 부품 안에서만 쓴다. */
+.open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-weight: 650; cursor: pointer; }
+.open:hover:not(:disabled) { border-color: #2563eb; color: #1d4ed8; }
+.open:disabled { opacity: .5; cursor: not-allowed; }
+.open:focus-visible, .dialog button:focus-visible, .dialog input:focus-visible, .dialog a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.dialog { width: min(760px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 1rem 1.1rem 1.2rem; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: #0f172a; }
+.dialog::backdrop { background: rgb(15 23 42 / .55); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.head h2 { margin: 0; font-size: 1.1rem; font-weight: 750; }
+.x { width: 44px; height: 44px; border: 0; border-radius: 10px; background: #f1f5f9; font-size: 1.4rem; cursor: pointer; }
+.search { display: flex; gap: .5rem; margin: .8rem 0 .4rem; }
+.search input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 .75rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+.search button, .pages button { min-height: 44px; padding: 0 1rem; border: 1px solid #1d4ed8; border-radius: 10px; background: #1d4ed8; color: #fff; font-weight: 700; cursor: pointer; }
+.pages button:disabled { opacity: .45; cursor: not-allowed; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.note { margin: .35rem 0; color: #475569; font-size: .88rem; overflow-wrap: anywhere; }
+.note a { color: #1d4ed8; font-weight: 700; }
+.error { margin: .35rem 0; color: #b91c1c; font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.grid button { display: grid; gap: .3rem; width: 100%; min-height: 44px; padding: .4rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
+.grid button:hover:not(:disabled) { border-color: #2563eb; }
+.grid button:disabled { opacity: .55; cursor: not-allowed; }
+.grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #f1f5f9; }
+.mark { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 8px; background: #f1f5f9; font-size: 2rem; }
+.title { font-size: .85rem; font-weight: 650; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.why { color: #b91c1c; font-size: .78rem; font-weight: 700; }
+.pages { display: flex; align-items: center; justify-content: center; gap: .8rem; margin: .8rem 0 0; }
+/* 어두운 키트용(Design 12-07): 인스타·카드뉴스 BTN_GHOST(#161922·#262c3d·slate-300)와 같은 색, 옆 「무료 사진」 단추처럼 한 줄 가득 */
+.openDark { justify-content: center; border-color: #262c3d; background: #161922; color: #cbd5e1; font-size: .875rem; font-weight: 700; }
+/* 한 줄 가득은 옆 「무료 사진」(w-full)과 나란한 사진 고르기만. 문서 고르기(doc)는 안내 글·「문서 빼기」와 한 줄에 흐르는 칸이라 글자 폭 */
+.openWide { width: 100%; }
+.openDark:hover:not(:disabled) { border-color: #3b4560; background: #1e2230; color: #f1f5f9; }
+.dark { border-color: #262c3d; background: #161922; color: #e2e8f0; }
+.dark .x { background: #1e2230; color: #e2e8f0; }
+.dark .search input { border-color: #262c3d; background: #0d0f17; color: #e2e8f0; }
+.dark .search input::placeholder { color: #94a3b8; }
+.dark .note { color: #94a3b8; }
+.dark .note a { color: #93c5fd; }
+.dark .error, .dark .why { color: #fca5a5; }
+.dark .grid button { border-color: #262c3d; background: #0d0f17; color: #e2e8f0; }
+.dark .grid button:hover:not(:disabled) { border-color: #60a5fa; }
+.dark .grid img, .dark .mark { background: #1e2230; }
+.dark .open:focus-visible, .dark button:focus-visible, .dark input:focus-visible, .dark a:focus-visible, .openDark:focus-visible { outline-color: #60a5fa; }
+@media (forced-colors: active) { .grid button, .open { border: 1px solid CanvasText; } }

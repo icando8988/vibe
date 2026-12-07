@@ -10,6 +10,7 @@ import { TextAlign } from '@tiptap/extension-text-align'
 import { Youtube } from '@tiptap/extension-youtube'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { Highlight } from '@tiptap/extension-highlight'
+import { LibraryPicker } from '@/components/library/LibraryPicker'
 import { Color } from '@tiptap/extension-color'
 import { TextStyle } from '@tiptap/extension-text-style'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -380,6 +381,9 @@ function Toolbar({ editor }: { editor: Editor }) {
             {uploading ? <span className="animate-pulse text-[10px] text-blue-600">...</span> : <ImageIcon size={15} />}
           </ToolbarButton>
         </div>
+
+        {/* 자료실에서 고르기(묶음 B 2026-12-07): 서버가 내 자료실 그림을 blog-post-images/<내 계정>/ai-auto-blog/에 JPEG로 복사해(직접 첨부와 같은 자리·같은 30일 정리) 본문에 넣는다 */}
+        <LibraryPicker target="blog" label="📚 자료실" disabled={uploading} onPicked={(url) => editor.chain().focus().setImage({ src: url }).run()} />
 
         <div className="relative">
           <ToolbarButton

@@ -93,7 +93,12 @@ export type LibraryErrorCode =
   | "not_found"
   | "not_in_trash"
   | "storage_error"
-  | "db_error";
+  | "db_error"
+  | "kit_unsupported"
+  | "doc_unsupported";
+
+/** 글감 문서 크기 상한(묶음 C: 내려받아 메모리에서 읽으므로 작게) */
+export const LIBRARY_DOC_MAX_BYTES = 2 * 1024 * 1024;
 
 /** 상한 안내용 MB 표기(1MB = 1,048,576바이트, 소수 없이) */
 export function mbText(bytes: number): string {
@@ -101,6 +106,8 @@ export function mbText(bytes: number): string {
 }
 
 export const LIBRARY_ERROR_TEXT: Record<LibraryErrorCode, string> = {
+  kit_unsupported: "프로그램에는 jpg·png·webp 그림만 가져갈 수 있습니다(heic·음악·영상·문서는 아직 안 됨).",
+  doc_unsupported: `글감으로는 ${mbText(LIBRARY_DOC_MAX_BYTES)} 이하 txt·md 문서만 쓸 수 있습니다(pdf·docx·hwp는 아직 안 됨).`,
   denied: "승인된 관리자만 자료실을 쓸 수 있습니다.",
   not_ready: "자료실 저장소가 아직 연결되지 않았습니다.",
   not_installed: "자료실이 아직 설치되지 않았습니다(DB 적용 전).",
@@ -209,6 +216,8 @@ export type ListFilter = {
   offset: number;
   limit: number;
 };
+/** 저장소가 받는 목록 조건: 화면 조건 + 본인 계정(계정별 자료실, 주인님 결정 2026-12-07) */
+export type OwnedListFilter = ListFilter & { owner: string };
 export type StatsRow = {
   all_count: number; general_count: number; reference_count: number; trash_count: number; pending_count: number;
   used_bytes: number; quota_bytes: number;
@@ -223,7 +232,7 @@ export type LibraryPatch = Partial<
 
 export interface LibraryRepo {
   stats(): Promise<Res<StatsRow>>;
-  list(filter: ListFilter): Promise<Res<{ rows: LibraryRow[]; total: number }>>;
+  list(filter: OwnedListFilter): Promise<Res<{ rows: LibraryRow[]; total: number }>>;
   get(id: string): Promise<Res<LibraryRow | null>>;
   insertPending(row: NewPendingRow): Promise<Res<LibraryRow>>;
   update(id: string, patch: LibraryPatch): Promise<Res<LibraryRow | null>>;
@@ -437,7 +446,7 @@ export async function listItems(deps: LibraryDeps, query?: LibraryListQuery): Pr
   const g = await gate(deps);
   if ("ok" in g) return g;
   const filter = normalizeListQuery(query);
-  const [stats, list] = await Promise.all([g.repo.stats(), g.repo.list(filter)]);
+  const [stats, list] = await Promise.all([g.repo.stats(), g.repo.list({ ...filter, owner: g.userId })]);
   if (!stats.ok) return fail(codeOfDbError(stats.error));
   if (!list.ok) return fail(codeOfDbError(list.error));
   const rows = list.data.rows;
@@ -461,9 +470,20 @@ export async function listItems(deps: LibraryDeps, query?: LibraryListQuery): Pr
   };
 }
 
+/**
+ * 본인 자료만 읽는다(계정별 자료실, 주인님 결정 2026-12-07 "다른 계정 파일은 절대 안 보이게").
+ * DB 읽기 정책도 본인 것만 돌려주지만, 쓰기는 service_role이라 정책이 막지 않으므로 여기서 한 번 더 확인한다.
+ * 남의 자료는 "없음"과 똑같이 답한다(있는지조차 알리지 않음).
+ */
+async function ownRow(g: Ctx, id: string): Promise<Res<LibraryRow | null>> {
+  const r = await g.repo.get(id);
+  if (!r.ok) return r;
+  return { ok: true, data: r.data && r.data.uploaded_by === g.userId ? r.data : null };
+}
+
 async function readyRow(g: Ctx, id: unknown): Promise<LibraryRow | Fail> {
   if (!isUuid(id)) return fail("invalid_input");
-  const r = await g.repo.get(id);
+  const r = await ownRow(g, id);
   if (!r.ok) return fail(codeOfDbError(r.error));
   if (!r.data || r.data.status !== "ready") return fail("not_found");
   return r.data;
@@ -580,7 +600,7 @@ export async function completeUpload(
   const g = await gate(deps);
   if ("ok" in g) return g;
   if (!isUuid(input?.id)) return fail("invalid_input");
-  const r = await g.repo.get(input.id);
+  const r = await ownRow(g, input.id);
   if (!r.ok) return fail(codeOfDbError(r.error));
   const row = r.data;
   if (!row || row.status !== "pending") return fail("not_found");
@@ -627,7 +647,7 @@ export async function cancelUpload(deps: LibraryDeps, input: { id?: unknown }): 
   const g = await gate(deps);
   if ("ok" in g) return g;
   if (!isUuid(input?.id)) return fail("invalid_input");
-  const r = await g.repo.get(input.id);
+  const r = await ownRow(g, input.id);
   if (!r.ok) return fail(codeOfDbError(r.error));
   if (!r.data || r.data.status !== "pending") return fail("not_found");
   await g.storage.remove([r.data.storage_path, thumbPath(r.data.id)]);
@@ -743,4 +763,174 @@ export async function purgeExpired(
     else failed++;
   }
   return { ok: true, purged, failed };
+}
+
+// ---------------------------------------------------------------------------
+// 키트로 가져가기(묶음 B, 주인님 결정 2026-12-07): 자료실(비공개) 그림을 키트 공개 보관함으로 복사해 그 공개 주소를 돌려준다.
+// 키트는 원래 "올리기 끝"에 받던 것과 같은 공개 주소를 받으므로 키트 안쪽 코드는 그대로. 원본은 비공개로 남는다.
+// 복사본 경로 = 각 키트가 원래 올리는 경로(R2, Tester 보완): 키트의 정리 작업(쓰레드 30일·블로그 30일·인스타 장 지우기·카드뉴스 프로젝트 지우기)이
+// 원래 그림과 똑같이 복사본도 치운다. 키트 정리 규칙은 넓히지 않는다(키트 그대로 원칙). 모두 <본인 계정 번호>/로 시작해 본인 폴더 정책과도 맞음.
+// ---------------------------------------------------------------------------
+export type LibraryKitTarget = "threads" | "insta" | "cardnews" | "blog";
+export const LIBRARY_KIT_TARGETS: Record<LibraryKitTarget, { label: string; bucket: string; dir: string }> = {
+  threads: { label: "쓰레드", bucket: "post-images", dir: "" }, // PostForm·photos: <계정>/<id>.<확장자>, 정리는 계정 폴더 바로 아래만
+  insta: { label: "인스타", bucket: "insta-post-images", dir: "" }, // 피드 무료 사진과 같은 <계정>/<id>.jpg
+  cardnews: { label: "카드뉴스", bucket: "cardnews-images", dir: "" }, // 배경 무료 사진과 같은 <계정>/<id>.webp
+  blog: { label: "블로그", bucket: "blog-post-images", dir: "ai-auto-blog/" }, // 편집기 첨부와 같은 <계정>/ai-auto-blog/<id>.<확장자>
+};
+/** 키트 보관함 안 복사본 경로(키트 원래 경로와 같은 모양) */
+export const kitCopyPath = (target: LibraryKitTarget, userId: string, id: string, ext: string) => `${userId}/${LIBRARY_KIT_TARGETS[target].dir}${id}.${ext}`;
+/** 서버에서 변환할 수 있는 그림만(heic는 sharp 기본 꾸러미가 못 읽음) */
+export const LIBRARY_KIT_EXTS: readonly string[] = ["jpg", "jpeg", "png", "webp"];
+export const isKitTarget = (v: unknown): v is LibraryKitTarget => typeof v === "string" && Object.hasOwn(LIBRARY_KIT_TARGETS, v);
+export const kitUsable = (item: { kind: string; ext: string }) => item.kind === "image" && LIBRARY_KIT_EXTS.includes(item.ext);
+
+export type KitImage = { bytes: Uint8Array; mime: string; ext: string };
+export type KitCopier = {
+  download(path: string): Promise<Res<Uint8Array>>;
+  /** 키트별 형식으로 바꿈(인스타·쓰레드·블로그 JPEG, 카드뉴스 배경 WebP). 못 읽으면 null */
+  convert(target: LibraryKitTarget, bytes: Uint8Array, mime: string): Promise<KitImage | null>;
+  upload(bucket: string, path: string, img: KitImage): Promise<Res<true>>;
+  publicUrl(bucket: string, path: string): string;
+};
+
+export async function copyToKit(
+  deps: LibraryDeps,
+  kit: KitCopier,
+  input: { id?: unknown; target?: unknown },
+): Promise<{ ok: true; url: string } | Fail> {
+  const g = await gate(deps);
+  if ("ok" in g) return g;
+  if (!isKitTarget(input?.target)) return fail("invalid_input");
+  const row = await readyRow(g, input?.id);
+  if ("ok" in row) return row;
+  if (row.deleted_at) return fail("not_found"); // 휴지통 것은 못 가져감
+  if (!kitUsable(row)) return fail("kit_unsupported");
+  const src = await kit.download(row.storage_path);
+  if (!src.ok) return fail("storage_error");
+  const img = await kit.convert(input.target, src.data, row.mime_type);
+  if (!img) return fail("kit_unsupported");
+  const { bucket } = LIBRARY_KIT_TARGETS[input.target];
+  const path = kitCopyPath(input.target, g.userId, deps.newId(), img.ext);
+  const up = await kit.upload(bucket, path, img);
+  if (!up.ok) return fail("storage_error");
+  return { ok: true, url: kit.publicUrl(bucket, path) };
+}
+
+// ── 묶음 C: 자료실 문서를 AI 글감으로(주인님 결정 2026-12-07, 1단계 txt·md) ──
+/** 글감으로 읽는 문서 형식(그대로 읽힘). pdf·docx·hwp는 글자 뽑는 꾸러미가 필요해 2단계 */
+export const LIBRARY_DOC_EXTS: readonly string[] = ["txt", "md"];
+/** 문구 AI에 넘기는 최대 글자 수(카드뉴스 수집 글과 같은 4,000자) */
+export const LIBRARY_DOC_MAX_CHARS = 4000;
+export const docUsable = (item: { kind: string; ext: string; byteSize?: number; byte_size?: number }) =>
+  item.kind === "document" && LIBRARY_DOC_EXTS.includes(item.ext) && Number(item.byteSize ?? item.byte_size ?? 0) <= LIBRARY_DOC_MAX_BYTES;
+
+/** UTF-8로 읽고(깨진 글자는 대체), 첫 BOM 제거, 줄끝 통일, 글자 수 상한(이모지 안 쪼갬) */
+export function docText(bytes: Uint8Array, max = LIBRARY_DOC_MAX_CHARS): string {
+  const t = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+  return Array.from(t).slice(0, max).join("").trim();
+}
+
+export async function readDocText(
+  deps: LibraryDeps,
+  download: (path: string) => Promise<Res<Uint8Array>>,
+  input: { id?: unknown },
+): Promise<{ ok: true; title: string; text: string } | Fail> {
+  const g = await gate(deps);
+  if ("ok" in g) return g;
+  const row = await readyRow(g, input?.id);
+  if ("ok" in row) return row;
+  if (row.deleted_at) return fail("not_found");
+  if (!docUsable(row)) return fail("doc_unsupported");
+  const src = await download(row.storage_path);
+  if (!src.ok) return fail("storage_error");
+  return { ok: true, title: row.title, text: docText(src.data) };
+}
+
+// ── 묶음 D: 키트 그림 → 자료실에 보관(주인님 결정 2026-12-07, 키트 → 자료실 비공개 복사, 900MiB 안) ──
+/** 키트 그림 주소에서 보관함·경로를 읽는다. 내 계정 폴더(<본인>/…)의 jpg·png·webp만, 경로 조각은 안전한 글자만. */
+export function parseKitImageUrl(
+  url: unknown,
+  publicPrefix: (bucket: string) => string,
+  userId: string,
+): { target: LibraryKitTarget; bucket: string; path: string; ext: string; name: string } | null {
+  if (typeof url !== "string" || url.length > 2000) return null;
+  const clean = url.split("#")[0]!.split("?")[0]!;
+  for (const target of Object.keys(LIBRARY_KIT_TARGETS) as LibraryKitTarget[]) {
+    const { bucket } = LIBRARY_KIT_TARGETS[target];
+    const prefix = publicPrefix(bucket);
+    if (!clean.startsWith(prefix)) continue;
+    // 조각으로 먼저 나눈 뒤 조각마다 푼다(%2F가 빗금이 되어 폴더를 바꾸지 못하게)
+    let parts: string[];
+    try {
+      parts = clean.slice(prefix.length).split("/").map((p) => decodeURIComponent(p));
+    } catch {
+      return null;
+    }
+    const path = parts.join("/");
+    if (parts.length < 2 || parts.length > 4 || parts[0] !== userId) return null;
+    if (!parts.every((p) => /^[A-Za-z0-9._-]+$/.test(p) && p !== "." && p !== "..")) return null;
+    const name = parts[parts.length - 1]!;
+    const ext = extOf(name);
+    if (!ext || !LIBRARY_KIT_EXTS.includes(ext)) return null;
+    return { target, bucket, path, ext, name };
+  }
+  return null;
+}
+
+export type KitProbe = { width: number; height: number; thumb: Uint8Array | null };
+export type KitKeeper = {
+  publicPrefix(bucket: string): string;
+  downloadKit(bucket: string, path: string): Promise<Res<Uint8Array>>;
+  /** 자료실 보관함에 올림(service_role) */
+  put(path: string, bytes: Uint8Array, mime: string): Promise<Res<true>>;
+  /** 그림 크기와 미리보기(긴 변 480 WebP, 300KB 이하). 못 읽는 파일이면 null */
+  probe(bytes: Uint8Array): Promise<KitProbe | null>;
+};
+
+/** 키트 그림 → 자료실(일반 칸, 제목 "<키트> 그림 날짜", 태그 <키트>). 용량은 DB 상한이 최종 판정. */
+export async function keepFromKit(
+  deps: LibraryDeps,
+  kit: KitKeeper,
+  input: { url?: unknown },
+): Promise<{ ok: true; id: string; title: string } | Fail> {
+  const g = await gate(deps);
+  if ("ok" in g) return g;
+  const src = parseKitImageUrl(input?.url, kit.publicPrefix, g.userId);
+  if (!src) return fail("invalid_input");
+  const dl = await kit.downloadKit(src.bucket, src.path);
+  if (!dl.ok) return fail("storage_error");
+  const size = dl.data.byteLength;
+  if (size < 1) return fail("upload_missing");
+  if (size > LIBRARY_MAX_FILE_BYTES) return fail("too_large");
+  const probe = await kit.probe(dl.data);
+  if (!probe) return fail("kit_unsupported");
+
+  const label = LIBRARY_KIT_TARGETS[src.target].label;
+  const day = deps.now().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const title = `${label} 그림 ${day}`;
+  const id = deps.newId();
+  const type = LIBRARY_TYPES[src.ext]!;
+  const storagePath = `${id}.${src.ext}`;
+  const ins = await g.repo.insertPending({
+    id, section: "general", ref_kind: null, title, original_name: src.name, ext: src.ext, kind: type.kind, mime_type: type.mime,
+    byte_size: size, storage_path: storagePath, uploaded_by: g.userId,
+  });
+  if (!ins.ok) return fail(codeOfDbError(ins.error));
+  const up = await kit.put(storagePath, dl.data, type.mime);
+  if (!up.ok) {
+    await g.repo.remove(id);
+    return fail("storage_error");
+  }
+  let hasThumb = false;
+  if (probe.thumb && probe.thumb.byteLength >= 1 && probe.thumb.byteLength <= LIBRARY_THUMB_MAX_BYTES) {
+    hasThumb = (await kit.put(thumbPath(id), probe.thumb, "image/webp")).ok;
+  }
+  const u = await g.repo.update(id, { status: "ready", width: probe.width, height: probe.height, has_thumb: hasThumb, tags: [label] });
+  if (!u.ok || !u.data) {
+    await g.storage.remove([storagePath, thumbPath(id)]);
+    await g.repo.remove(id);
+    return fail(u.ok ? "not_found" : codeOfDbError(u.error));
+  }
+  return { ok: true, id, title };
 }

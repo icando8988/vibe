@@ -9,6 +9,8 @@ import { generateContentAction, generateImageAction } from "@/kits/threads/lib/a
 import { createClient } from "@/kits/threads/lib/supabase/client";
 import { FreePhotoPicker } from "@/kits/threads/components/posts/FreePhotoPicker";
 import type { ThreadsTone } from "@/kits/threads/lib/ai/generator";
+import { LibraryPicker } from "@/components/library/LibraryPicker";
+import { KeepInLibrary } from "@/components/library/KeepInLibrary";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -155,6 +157,9 @@ export function PostForm({
   const [keywordInput, setKeywordInput] = useState("");
   const [keywords, setKeywords] = useState<string[]>(initialKeywords);
   const [referenceUrls, setReferenceUrls] = useState<string[]>(["", "", ""]);
+  // 📄 자료실 문서 글감(묶음 C 2단계 2026-12-07): 고른 문서 id·제목(글은 AI 글쓰기 때 서버가 읽음)
+  const [libraryDoc, setLibraryDoc] = useState<{ id: string; title: string } | null>(null);
+  const [libraryDocNote, setLibraryDocNote] = useState<string | null>(null);
   const [ctaText, setCtaText] = useState("");
   const [ctaUrl, setCtaUrl] = useState("");
   const [aiError, setAiError] = useState<string | null>(null);
@@ -247,7 +252,15 @@ export function PostForm({
         keywords,
         referenceUrls: validReferenceUrls,
         cta: ctaUrl.trim() ? { text: ctaText.trim(), url: ctaUrl.trim() } : undefined,
+        ...(libraryDoc ? { libraryDocId: libraryDoc.id } : {}),
       });
+      setLibraryDocNote(
+        libraryDoc && textResult.libraryDocUsed === false
+          ? "고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다."
+          : textResult.copied?.length
+            ? `AI 글에 문서 문장과 그대로 겹치는 구절이 남았습니다: ${textResult.copied.join(" / ")} — 직접 고쳐 주세요.`
+            : null,
+      );
       if (textResult.error) {
         setAiError(textResult.error);
         setStatusMsg(null);
@@ -454,6 +467,29 @@ export function PostForm({
           </div>
         </div>
 
+        {/* 📄 자료실 문서 글감(묶음 C 2단계 2026-12-07): 내 자료실 txt·md를 참고 자료로(카드뉴스 문구와 같은 규칙) */}
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-neutral-500">참고 자료실 문서 (선택)</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+            {libraryDoc ? (
+              <>
+                <span>📄 「{libraryDoc.title}」 — 글(앞 4,000자)을 AI 글쓰기에 함께 넘깁니다. AI 사용량이 조금 늘 수 있습니다.</span>
+                <button type="button" className="min-h-[44px] rounded-lg border border-neutral-300 px-3" onClick={() => { setLibraryDoc(null); setLibraryDocNote(null); }}>
+                  문서 빼기
+                </button>
+              </>
+            ) : null}
+            <LibraryPicker
+              target="doc"
+              theme="light"
+              label={libraryDoc ? "다른 문서 고르기" : undefined}
+              disabled={isGeneratingAll}
+              onPicked={(id, title) => { setLibraryDoc({ id, title }); setLibraryDocNote(null); }}
+            />
+          </div>
+          {libraryDocNote && <p role="status" className="text-xs text-amber-700">{libraryDocNote}</p>}
+        </div>
+
         <div className="space-y-1.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <label className="block text-xs font-medium text-neutral-500">
             🔗 홍보 링크 (선택) — 게시글 하단에 자연스럽게 삽입됩니다
@@ -592,6 +628,15 @@ export function PostForm({
             remaining={20 - imageUrls.length}
             onPicked={(url) => setImageUrls((prev) => (prev.length >= 20 ? prev : [...prev, url]))}
           />
+          {/* 자료실에서 고르기(묶음 B 2026-12-07): 서버가 내 자료실 그림을 post-images/<내 계정>/에 JPEG로 복사(직접 올린 그림과 같은 자리·같은 30일 정리) */}
+          <div className="mt-2">
+            <LibraryPicker
+              target="threads"
+              disabled={isUploading || isGeneratingAll}
+              remaining={20 - imageUrls.length}
+              onPicked={(url) => setImageUrls((prev) => (prev.length >= 20 ? prev : [...prev, url]))}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -661,6 +706,10 @@ export function PostForm({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
                   </button>
+                  {/* 자료실에 보관(묶음 D 2026-12-07): 30일 정리와 상관없이 내 자료실(비공개)에 남김 */}
+                  <div className="mt-1">
+                    <KeepInLibrary url={url} />
+                  </div>
                 </div>
               ))}
             </div>

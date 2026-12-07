@@ -577,3 +577,48 @@ describe("자료실 v2 운영 파일", () => {
     expect(pre).toContain("<= 104857600 from storage.objects) as ok_to_apply");
   });
 });
+
+describe("계정별 자료실(묶음 A, 주인님 결정: 다른 계정 파일은 절대 안 보이게)", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000b2";
+  it("목록은 본인 계정 조건을 붙여 저장소에 넘김", async () => {
+    const f = fakes([row()]);
+    await listItems(f.deps(), {});
+    expect(f.calls.find((c) => c.startsWith("list:"))).toContain(`"owner":"${ADMIN}"`);
+  });
+  it("남이 올린 자료는 상세·이름·고치기·휴지통·되살리기·영구 삭제·내려받기 모두 '없음', 저장소에 쓰기 없음", async () => {
+    const f = fakes([row({ uploaded_by: OTHER }), row({ id: ID(2), uploaded_by: OTHER, deleted_at: "2026-12-05T00:00:00.000Z" })]);
+    const d = f.deps();
+    expect(await getItem(d, ID(1))).toEqual({ ok: false, code: "not_found" });
+    expect(await renameItem(d, { id: ID(1), title: "x" })).toEqual({ ok: false, code: "not_found" });
+    expect(await updateItem(d, { id: ID(1), title: "x", description: "", tags: [], section: "general" })).toEqual({ ok: false, code: "not_found" });
+    expect(await trashItem(d, { id: ID(1) })).toEqual({ ok: false, code: "not_found" });
+    expect(await restoreItem(d, { id: ID(2) })).toEqual({ ok: false, code: "not_found" });
+    expect(await purgeItem(d, { id: ID(2) })).toEqual({ ok: false, code: "not_found" });
+    expect(await downloadUrl(d, { id: ID(1) })).toEqual({ ok: false, code: "not_found" });
+    expect(f.calls.filter((c) => /^(update|remove|storageRemove|signDownload)/.test(c))).toEqual([]);
+    expect(f.rows.size).toBe(2);
+  });
+  it("남이 올리는 중인 자료는 완료·취소 모두 '없음'(남의 예약을 치우지 못함)", async () => {
+    const f = fakes([row({ status: "pending", ready_at: null, uploaded_by: OTHER })]);
+    f.objects.set(`${ID(1)}.jpg`, 1000);
+    expect(await completeUpload(f.deps(), { id: ID(1) })).toEqual({ ok: false, code: "not_found" });
+    expect(await cancelUpload(f.deps(), { id: ID(1) })).toEqual({ ok: false, code: "not_found" });
+    expect(f.rows.get(ID(1))?.status).toBe("pending");
+    expect(f.objects.has(`${ID(1)}.jpg`)).toBe(true);
+  });
+  it("올린 계정이 지워져 주인이 빈 자료도 아무에게나 보이지 않음", async () => {
+    const f = fakes([row({ uploaded_by: null })]);
+    expect(await getItem(f.deps(), ID(1))).toEqual({ ok: false, code: "not_found" });
+  });
+  it("본인 자료는 그대로 됨(이름 바꾸기·휴지통)", async () => {
+    const f = fakes([row()]);
+    expect(await renameItem(f.deps(), { id: ID(1), title: "새" })).toMatchObject({ ok: true });
+    expect(await trashItem(f.deps(), { id: ID(1) })).toEqual({ ok: true });
+  });
+  it("서비스 목록 조회도 uploaded_by = 본인을 먼저 검", () => {
+    const svc = readFileSync("src/server/library/service.ts", "utf8");
+    expect(svc).toContain(`let x = q.eq("uploaded_by", f.owner).eq("status", "ready");`);
+    const core = readFileSync("src/server/library/core.ts", "utf8");
+    expect(core.match(/g\.repo\.get\(/g)).toHaveLength(1); // 행 읽기는 본인 확인 함수 한 곳뿐
+  });
+});

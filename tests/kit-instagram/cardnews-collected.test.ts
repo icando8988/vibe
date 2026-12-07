@@ -280,6 +280,27 @@ describe("5. 문구 기획: 수집 글 본문도 문구 AI에(주인님 지시 2
     expect(g.llmUsers[1]).toContain("[다시 쓰기]");
     expect((body.copied as string[]).length).toBeGreaterThan(0);
   });
+  it("리메이크 요청이면 수집 글 id가 와도 DB 조회 0번·참고 자료 안 붙음(리메이크는 자기 원문을 씀, Tester 참고)", async () => {
+    const { VIRAL_ANGLES } = await import("@/server/kit-instagram/lib/cardnews/ai/remakePrompts");
+    const angleId = VIRAL_ANGLES[0]!.id;
+    g.rows = [row({ id: MINE, caption: BODY })];
+    const { body } = await copy({
+      collectedId: MINE,
+      remake: { analysis: { summary: "요약", angles: [{ id: angleId, hook: "훅" }] }, angleId, sourceText: "리메이크 원문" },
+    });
+    expect(g.calls).toHaveLength(0);
+    expect(body).not.toHaveProperty("collectedUsed");
+    expect(g.llmUsers.join("")).not.toContain("참고 자료");
+    expect(g.llmUsers.join("")).not.toContain(BODY);
+  });
+  it("베끼기로 다시 쓰기를 요청할 때도 같은 참고 자료가 그대로 붙음(Tester 참고)", async () => {
+    g.rows = [row({ id: MINE, caption: BODY })];
+    g.llmSub = BODY;
+    await copy({ collectedId: MINE });
+    expect(g.llmUsers).toHaveLength(2);
+    for (const u of g.llmUsers) expect(u).toContain(`본문: ${BODY}`);
+    expect(g.calls.filter((c) => c[0] === "select")).toHaveLength(1); // DB는 한 번만 읽음
+  });
   it("문구 화면은 id만 보내고 본문을 보내지 않음", () => {
     const page = readFileSync("src/app/admin/automation/instagram/cardnews/copy/page.tsx", "utf8");
     expect(page).toContain("...(collectedOn ? { collectedId: project.collected!.id } : {}),");
