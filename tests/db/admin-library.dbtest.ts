@@ -71,7 +71,7 @@ describe("읽기 권한", () => {
   it("관리자 화면 권한은 열 단위 읽기(저장소 관례), 표 전체 권한 없음", async () => {
     const r = await run(db, null, null, `select privilege_type, count(*)::int as n from information_schema.column_privileges
       where table_schema = 'public' and table_name = 'library_items' and grantee = 'authenticated' group by 1`);
-    expect(r.rows).toEqual([{ privilege_type: "SELECT", n: 21 }]);
+    expect(r.rows).toEqual([{ privilege_type: "SELECT", n: 22 }]); // v1 21칸 + 형식 순번 kind_rank(20261207130000)
     const t = await run(db, null, null, `select count(*)::int as n from information_schema.table_privileges
       where table_schema = 'public' and table_name = 'library_items' and grantee in ('authenticated', 'anon')`);
     expect(t.rows[0]).toEqual({ n: 0 });
@@ -144,15 +144,51 @@ describe("넣기(service_role)", () => {
     }
   });
 
-  it("합계 700MiB: 50MB 14개(=700MiB)까지 되고 15번째는 거절", async () => {
+  it("합계 900MiB(20261207130000): 50MB 18개(=900MiB)까지 되고 넘으면 거절", async () => {
     // 이미 있는 3행(1000B씩)을 빼고 꽉 채우기 위해 마지막 하나는 줄인다
     const fill = `insert into public.library_items (id, section, title, original_name, ext, kind, mime_type, byte_size, storage_path, uploaded_by)
       select g.id, 'general', '큰 파일', '큰.zip', 'zip', 'archive', 'application/zip', ${50 * MB}, g.id::text || '.zip', '${A}'
       from (select gen_random_uuid() as id from generate_series(1, $N)) g`;
-    const ok = await svc(`do $$ begin ${fill.replace("$N", "13")}; ${ins({ ext: "zip", kind: "archive", mime_type: "application/zip", storage_path: "20000000-0000-4000-8000-000000000001.zip", byte_size: 50 * MB - 3000 })}; end $$`);
+    const ok = await svc(`do $$ begin ${fill.replace("$N", "17")}; ${ins({ ext: "zip", kind: "archive", mime_type: "application/zip", storage_path: "20000000-0000-4000-8000-000000000001.zip", byte_size: 50 * MB - 3000 })}; end $$`);
     expect(ok.ok).toBe(true);
-    const over = await svc(`do $$ begin ${fill.replace("$N", "13")}; ${ins({ ext: "zip", kind: "archive", mime_type: "application/zip", storage_path: "20000000-0000-4000-8000-000000000001.zip", byte_size: 50 * MB - 2999 })}; end $$`);
+    const over = await svc(`do $$ begin ${fill.replace("$N", "17")}; ${ins({ ext: "zip", kind: "archive", mime_type: "application/zip", storage_path: "20000000-0000-4000-8000-000000000001.zip", byte_size: 50 * MB - 2999 })}; end $$`);
     expect(over.code).toBe("23514");
+  });
+});
+
+describe("음악·영상 형식(20261207130000)", () => {
+  it("mp3·m4a·wav는 audio, mp4·mov·webm은 video로 들어가고, 갈래·MIME이 다르면 거절", async () => {
+    const cases: [string, string, string][] = [
+      ["mp3", "audio", "audio/mpeg"], ["m4a", "audio", "audio/mp4"], ["wav", "audio", "audio/wav"],
+      ["mp4", "video", "video/mp4"], ["mov", "video", "video/quicktime"], ["webm", "video", "video/webm"],
+    ];
+    for (const [ext, kind, mime] of cases) {
+      const r = await svc(ins({ ext, kind, mime_type: mime, original_name: `a.${ext}`, storage_path: `20000000-0000-4000-8000-000000000001.${ext}` }));
+      expect(r.ok, ext).toBe(true);
+    }
+    expect((await svc(ins({ ext: "mp4", kind: "image", mime_type: "video/mp4", storage_path: "20000000-0000-4000-8000-000000000001.mp4" }))).code).toBe("23514");
+    expect((await svc(ins({ ext: "mp4", kind: "video", mime_type: "video/x-m4v", storage_path: "20000000-0000-4000-8000-000000000001.mp4" }))).code).toBe("23514");
+  });
+  it("형식 순번 kind_rank: 이미지1·음악2·영상3·문서4·지도5·압축6, 앱은 쓸 수 없음(R2)", async () => {
+    const vals = [["zip", "archive", "application/zip"], ["gpx", "map", "application/gpx+xml"], ["pdf", "document", "application/pdf"],
+      ["mov", "video", "video/quicktime"], ["wav", "audio", "audio/wav"], ["png", "image", "image/png"]]
+      .map(([ext, kind, mime], i) => {
+        const id = `30000000-0000-4000-8000-00000000000${i + 1}`;
+        return `('${id}', 'general', 't', 'a.${ext}', '${ext}', '${kind}', '${mime}', 10, '${id}.${ext}', '${A}')`;
+      }).join(", ");
+    const r = await svc(`with x as (insert into public.library_items (id, section, title, original_name, ext, kind, mime_type, byte_size, storage_path, uploaded_by)
+      values ${vals} returning kind, kind_rank) select kind, kind_rank::int as r from x order by kind_rank`);
+    expect(r.rows).toEqual([
+      { kind: "image", r: 1 }, { kind: "audio", r: 2 }, { kind: "video", r: 3 }, { kind: "document", r: 4 }, { kind: "map", r: 5 }, { kind: "archive", r: 6 },
+    ]);
+    expect((await svc(`update public.library_items set kind_rank = 1 where id = '${R1}'`)).ok).toBe(false);
+    // 화면 권한으로 순번 정렬이 된다(열 읽기 권한)
+    expect((await run(db, "authenticated", A, `select id from public.library_items order by kind_rank, ext, title limit 1`)).ok).toBe(true);
+  });
+
+  it("기존 확장자 갈래는 그대로, 목록 밖 확장자는 여전히 null", async () => {
+    const r = await svc(`select public.library_kind_for_ext('jpg') as j, public.library_kind_for_ext('gpx') as g, public.library_kind_for_ext('txt') as t, public.library_kind_for_ext('exe') as e, public.library_quota_bytes()::text as q`);
+    expect(r.rows[0]).toEqual({ j: "image", g: "map", t: "document", e: null, q: "943718400" });
   });
 });
 
@@ -212,7 +248,7 @@ describe("미리보기 열·통계 함수", () => {
 
   it("통계: 승인 관리자는 실제 값, 일반 회원은 0(RLS), 비로그인은 권한 없음", async () => {
     const admin = await run(db, "authenticated", A, `select all_count::int, general_count::int, reference_count::int, trash_count::int, pending_count::int, used_bytes::int, quota_bytes::bigint::text as q from public.library_stats()`);
-    expect(admin.rows[0]).toEqual({ all_count: 1, general_count: 0, reference_count: 1, trash_count: 1, pending_count: 1, used_bytes: 3000, q: "734003200" });
+    expect(admin.rows[0]).toEqual({ all_count: 1, general_count: 0, reference_count: 1, trash_count: 1, pending_count: 1, used_bytes: 3000, q: "943718400" });
     const member = await run(db, "authenticated", M, `select all_count::int, used_bytes::int from public.library_stats()`);
     expect(member.rows[0]).toEqual({ all_count: 0, used_bytes: 0 });
     expect((await run(db, "anon", null, `select * from public.library_stats()`)).code).toBe("42501");

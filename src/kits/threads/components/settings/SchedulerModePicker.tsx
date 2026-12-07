@@ -26,18 +26,18 @@ export function SchedulerModePicker({ initialMode, platformAvailable, hasKey }: 
   const option = (value: Mode, title: string, desc: string, disabled: boolean) => {
     const selected = mode === value;
     return <button type="button" role="radio" aria-checked={selected} disabled={disabled || busy} onClick={() => void choose(value)}
-      className={`w-full rounded-xl border-2 p-3 text-left transition ${selected ? "border-amber-500 bg-amber-50" : "border-neutral-200 bg-white hover:border-neutral-300"} disabled:cursor-not-allowed disabled:opacity-50`}>
-      <span className="flex items-center gap-2 text-sm font-bold text-neutral-900"><span className={`inline-block h-3.5 w-3.5 rounded-full border-2 ${selected ? "border-amber-500 bg-amber-500" : "border-neutral-400"}`} />{title}</span>
-      <span className="mt-1 block text-xs text-neutral-600">{desc}</span>
+      className={`w-full rounded-xl border-2 p-3 text-left transition ${selected ? "border-amber-500 bg-amber-500/10" : "border-neutral-700 bg-neutral-900/60 hover:border-neutral-500"} disabled:cursor-not-allowed disabled:opacity-50`}>
+      <span className="flex items-center gap-2 text-sm font-bold text-white"><span className={`inline-block h-3.5 w-3.5 rounded-full border-2 ${selected ? "border-amber-500 bg-amber-500" : "border-neutral-500"}`} />{title}</span>
+      <span className="mt-1 block text-xs text-neutral-400">{desc}</span>
     </button>;
   };
 
   return <div className="mb-4">
-    <p className="mb-2 text-xs font-semibold text-neutral-800">실행 방식 선택</p>
+    <p className="mb-2 text-xs font-semibold text-neutral-200">실행 방식 선택</p>
     <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
       {option("cronjob", "내 cron-job.org", hasKey ? "관리자가 연결한 cron-job.org가 1분마다 확인합니다. 예약 시 회원별 작업이 켜지고, 예약이 없으면 자동으로 멈춥니다." : "관리자가 cron-job.org를 연결하면 예약 발행을 사용할 수 있습니다.", !hasKey && mode !== "cronjob")}
       {option("vercel", IS_STANDALONE ? "관리자 선택: Vercel 예약 호출" : "AIMaster 기본 (Vercel) · 기본값", platformAvailable ? "예약만 하면 사이트의 Vercel 예약 호출이 확인해 발행합니다." : "사이트 Vercel 예약 호출은 기본 꺼짐입니다. 사이트 기본 cron-job.org를 사용하세요.", !platformAvailable && mode !== "vercel")}
     </div>
-    {message && <p className="mt-2 text-xs text-neutral-700" role="status">{message}</p>}
+    {message && <p className="mt-2 text-xs text-neutral-300" role="status">{message}</p>}
   </div>;
 }

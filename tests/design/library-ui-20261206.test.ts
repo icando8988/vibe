@@ -83,8 +83,8 @@ describe("표기 도우미", () => {
     expect(daysLeft("2026-12-31T00:00:00Z", Date.parse("2026-12-06T00:00:00Z"))).toBe(25);
     expect(daysLeft("2026-12-01T00:00:00Z", Date.parse("2026-12-06T00:00:00Z"))).toBe(0);
   });
-  it("허용 형식은 Backend 한도(msg_e0327f41e581)와 같다", () => {
-    expect([...LIBRARY_ALLOWED_EXT].sort()).toEqual(["docx", "geojson", "gpx", "heic", "hwp", "jpeg", "jpg", "kml", "kmz", "md", "pdf", "png", "pptx", "txt", "webp", "xlsx", "zip"]);
+  it("허용 형식은 Backend 한도(msg_e0327f41e581, 음악·영상 6개는 BE-LIBRARY-FIX 2026-12-07)와 같다", () => {
+    expect([...LIBRARY_ALLOWED_EXT].sort()).toEqual(["docx", "geojson", "gpx", "heic", "hwp", "jpeg", "jpg", "kml", "kmz", "m4a", "md", "mov", "mp3", "mp4", "pdf", "png", "pptx", "txt", "wav", "webm", "webp", "xlsx", "zip"]);
   });
 });
 

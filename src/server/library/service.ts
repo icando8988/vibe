@@ -13,6 +13,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   LIBRARY_BUCKET,
+  LIBRARY_FORMAT_KINDS,
   cancelUpload,
   completeUpload,
   downloadUrl,
@@ -22,6 +23,7 @@ import {
   prepareUploads,
   purgeExpired,
   purgeItem,
+  renameItem,
   restoreItem,
   trashItem,
   updateItem,
@@ -48,19 +50,21 @@ const err = (e: { code?: string; message?: string } | null | undefined): { ok: f
 
 /** 목록 질의 조립(검색어는 core.cleanQuery가 PostgREST 구분 글자를 이미 뺐다) */
 function applyListFilter<Q extends {
-  eq(c: string, v: unknown): Q; is(c: string, v: null): Q; not(c: string, op: string, v: null): Q;
+  eq(c: string, v: unknown): Q; in(c: string, v: readonly string[]): Q; is(c: string, v: null): Q; not(c: string, op: string, v: null): Q;
   contains(c: string, v: string[]): Q; or(f: string): Q; order(c: string, o: { ascending: boolean }): Q; range(a: number, b: number): Q;
 }>(q: Q, f: ListFilter): Q {
   let x = q.eq("status", "ready");
   x = f.tab === "trash" ? x.not("deleted_at", "is", null) : x.is("deleted_at", null);
   if (f.tab === "general" || f.tab === "reference") x = x.eq("section", f.tab);
   if (f.refKind) x = x.eq("ref_kind", f.refKind);
+  if (f.format) x = x.in("kind", LIBRARY_FORMAT_KINDS[f.format]);
   if (f.tag) x = x.contains("tags", [f.tag]);
   if (f.q) {
     const v = f.q;
     x = x.or(`title.ilike.*${v}*,description.ilike.*${v}*,original_name.ilike.*${v}*,tags.cs.{"${v}"}`);
   }
   if (f.sort === "name") x = x.order("title", { ascending: true }).order("created_at", { ascending: false });
+  else if (f.sort === "type") x = x.order("kind_rank", { ascending: true }).order("ext", { ascending: true }).order("title", { ascending: true });
   else if (f.sort === "size") x = x.order("byte_size", { ascending: false }).order("created_at", { ascending: false });
   else x = x.order(f.tab === "trash" ? "deleted_at" : "created_at", { ascending: false });
   return x.range(f.offset, f.offset + f.limit - 1);
@@ -176,6 +180,7 @@ export const prepareLibraryUploads = (input: { files?: unknown }) => prepareUplo
 export const completeLibraryUpload = (input: { id?: unknown; width?: unknown; height?: unknown; hasThumb?: unknown }) => completeUpload(libraryDeps, input);
 export const cancelLibraryUpload = (input: { id?: unknown }) => cancelUpload(libraryDeps, input);
 export const updateLibraryItem = (input: Parameters<typeof updateItem>[1]) => updateItem(libraryDeps, input);
+export const renameLibraryItem = (input: { id?: unknown; title?: unknown }) => renameItem(libraryDeps, input);
 export const trashLibraryItem = (input: { id?: unknown }) => trashItem(libraryDeps, input);
 export const restoreLibraryItem = (input: { id?: unknown }) => restoreItem(libraryDeps, input);
 export const purgeLibraryItem = (input: { id?: unknown }) => purgeItem(libraryDeps, input);

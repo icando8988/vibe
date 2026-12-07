@@ -1,4 +1,4 @@
-import { LIBRARY_MAX_FILE_BYTES, LIBRARY_MAX_FILES_PER_BATCH, LIBRARY_PREVIEWABLE_EXTS, LIBRARY_TYPES, type LibraryKind, type LibraryRefKind, type LibrarySort, type LibraryTab } from "@/server/library/core";
+import { LIBRARY_FORMATS, LIBRARY_MAX_BATCH_BYTES, LIBRARY_MAX_FILE_BYTES, LIBRARY_MAX_FILES_PER_BATCH, LIBRARY_PREVIEWABLE_EXTS, LIBRARY_TYPES, formatOfKind, type LibraryFormat, type LibraryKind, type LibraryRefKind, type LibrarySort, type LibraryTab } from "@/server/library/core";
 
 /** 자료실 화면 공용 표기(주인님 12-06 승인 시안 DESIGN-LIBRARY-UI-ON-EBEEA96E). 서버 규칙은 Backend core가 기준이고, 여기 값은 화면 안내·미리 거르기용이다. */
 export const TAB_OPTIONS: readonly { key: LibraryTab; label: string }[] = [
@@ -17,18 +17,22 @@ export const SORT_OPTIONS: readonly { key: LibrarySort; label: string }[] = [
   { key: "latest", label: "최신 순" },
   { key: "name", label: "이름 순" },
   { key: "size", label: "크기 순" },
+  { key: "type", label: "형식 순" },
 ];
-export const KIND_LABEL: Record<LibraryKind, string> = { image: "그림", document: "문서", map: "지도", archive: "압축" };
-export const KIND_MARK: Record<LibraryKind, string> = { image: "▧", document: "≡", map: "⌖", archive: "▣" };
+/** 형식 분류(주인님 확정 순서: 이미지 / 음악 / 영상 / 문서 / 파일). 앞의 '전체'는 거르기 없음. */
+export const FORMAT_LABEL: Record<LibraryFormat, string> = { image: "이미지", audio: "음악", video: "영상", document: "문서", file: "파일" };
+export const FORMAT_OPTIONS: readonly { key: LibraryFormat; label: string }[] = LIBRARY_FORMATS.map((key) => ({ key, label: FORMAT_LABEL[key] }));
+export const KIND_LABEL: Record<LibraryKind, string> = { image: "이미지", audio: "음악", video: "영상", document: "문서", map: "지도", archive: "압축" };
+export const KIND_MARK: Record<LibraryKind, string> = { image: "▧", audio: "♪", video: "▶", document: "≡", map: "⌖", archive: "▣" };
 
 /** 화면에서 미리 거르는 값: Backend core 값을 그대로 쓴다(같은 규칙은 한 곳에만). 최종 판정은 서버. */
 export const LIBRARY_MAX_FILES = LIBRARY_MAX_FILES_PER_BATCH;
 export const LIBRARY_MAX_BYTES = LIBRARY_MAX_FILE_BYTES;
-/** 안내 문구용: 갈래별 확장자(core LIBRARY_TYPES 순서) */
-export const LIBRARY_ALLOWED: Readonly<Record<string, readonly string[]>> = Object.entries(LIBRARY_TYPES).reduce<Record<string, string[]>>((acc, [ext, t]) => {
-  (acc[KIND_LABEL[t.kind]] ??= []).push(ext);
-  return acc;
-}, {});
+export const LIBRARY_MAX_BATCH = LIBRARY_MAX_BATCH_BYTES;
+/** 안내 문구용: 형식 분류별 확장자(분류 순서 → core LIBRARY_TYPES 순서) */
+export const LIBRARY_ALLOWED: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  LIBRARY_FORMATS.map((fmt) => [FORMAT_LABEL[fmt], Object.entries(LIBRARY_TYPES).filter(([, t]) => formatOfKind(t.kind) === fmt).map(([ext]) => ext)] as const).filter(([, exts]) => exts.length > 0),
+);
 export const LIBRARY_ALLOWED_EXT: readonly string[] = Object.keys(LIBRARY_TYPES);
 /** 브라우저가 미리보기(긴 변 480px webp)를 만들 수 있는 그림 */
 export const THUMB_EXT: readonly string[] = LIBRARY_PREVIEWABLE_EXTS;

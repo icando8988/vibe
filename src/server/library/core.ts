@@ -6,9 +6,12 @@
  */
 
 export const LIBRARY_BUCKET = "library-files";
+// 용량 상한 — 유료 전환 때는 이 세 값과 DB public.library_quota_bytes()(·파일 하나는 byte_size check·버킷 file_size_limit)만 바꾼다.
+// 화면 안내 문구는 모두 이 값을 읽어 만든다(LIBRARY_ERROR_TEXT·format.ts).
 export const LIBRARY_MAX_FILE_BYTES = 52_428_800; // 50MB — Supabase 무료 요금제 파일 상한(DB check·버킷과 같음)
+export const LIBRARY_MAX_BATCH_BYTES = 209_715_200; // 200MB — 한 번에 올리는 파일 합계(주인님 지시 2026-12-07)
+export const LIBRARY_QUOTA_BYTES = 943_718_400; // 900MiB — DB public.library_quota_bytes()와 같음(무료 1GB 중 100MB는 키트 그림용)
 export const LIBRARY_MAX_FILES_PER_BATCH = 10;
-export const LIBRARY_QUOTA_BYTES = 734_003_200; // 700MiB — DB public.library_quota_bytes()와 같음
 export const LIBRARY_TRASH_DAYS = 30;
 export const LIBRARY_PENDING_HOURS = 24; // 올리기 시작 뒤 이 시간 안에 완료 안 된 것은 cron이 치운다
 export const LIBRARY_SIGNED_TTL_SECONDS = 600;
@@ -24,14 +27,28 @@ export const LIBRARY_Q_MAX = 100;
 
 export type LibrarySection = "general" | "reference";
 export type LibraryRefKind = "map" | "trip_photo" | "document" | "other";
-export type LibraryKind = "image" | "document" | "map" | "archive";
+export type LibraryKind = "image" | "audio" | "video" | "document" | "map" | "archive";
 export type LibraryTab = "all" | "general" | "reference" | "trash";
-export type LibrarySort = "latest" | "name" | "size";
+export type LibrarySort = "latest" | "name" | "size" | "type";
+/** 화면 형식 분류(주인님 확정 순서 2026-12-07: 이미지 / 음악 / 영상 / 문서 / 파일) */
+export type LibraryFormat = "image" | "audio" | "video" | "document" | "file";
 
 export const LIBRARY_SECTIONS: readonly LibrarySection[] = ["general", "reference"];
 export const LIBRARY_REF_KINDS: readonly LibraryRefKind[] = ["map", "trip_photo", "document", "other"];
 export const LIBRARY_TABS: readonly LibraryTab[] = ["all", "general", "reference", "trash"];
-export const LIBRARY_SORTS: readonly LibrarySort[] = ["latest", "name", "size"];
+export const LIBRARY_SORTS: readonly LibrarySort[] = ["latest", "name", "size", "type"];
+export const LIBRARY_FORMATS: readonly LibraryFormat[] = ["image", "audio", "video", "document", "file"];
+/** 형식 분류 → 파일 갈래. 글 파일(txt·md)은 문서, 지도·압축은 파일 */
+export const LIBRARY_FORMAT_KINDS: Readonly<Record<LibraryFormat, readonly LibraryKind[]>> = {
+  image: ["image"],
+  audio: ["audio"],
+  video: ["video"],
+  document: ["document"],
+  file: ["map", "archive"],
+};
+export function formatOfKind(kind: LibraryKind): LibraryFormat {
+  return (LIBRARY_FORMATS.find((f) => LIBRARY_FORMAT_KINDS[f].includes(kind)) ?? "file");
+}
 
 /** 확장자 → 갈래·MIME. DB 함수 library_kind_for_ext·library_mime_for_ext·버킷 allowed_mime_types와 같은 목록(시험으로 맞춤). */
 export const LIBRARY_TYPES: Readonly<Record<string, { kind: LibraryKind; mime: string }>> = {
@@ -40,6 +57,12 @@ export const LIBRARY_TYPES: Readonly<Record<string, { kind: LibraryKind; mime: s
   png: { kind: "image", mime: "image/png" },
   webp: { kind: "image", mime: "image/webp" },
   heic: { kind: "image", mime: "image/heic" },
+  mp3: { kind: "audio", mime: "audio/mpeg" },
+  m4a: { kind: "audio", mime: "audio/mp4" },
+  wav: { kind: "audio", mime: "audio/wav" },
+  mp4: { kind: "video", mime: "video/mp4" },
+  mov: { kind: "video", mime: "video/quicktime" },
+  webm: { kind: "video", mime: "video/webm" },
   pdf: { kind: "document", mime: "application/pdf" },
   docx: { kind: "document", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
   xlsx: { kind: "document", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
@@ -64,6 +87,7 @@ export type LibraryErrorCode =
   | "unsupported_type"
   | "too_large"
   | "too_many_files"
+  | "batch_too_large"
   | "quota_exceeded"
   | "upload_missing"
   | "not_found"
@@ -71,15 +95,21 @@ export type LibraryErrorCode =
   | "storage_error"
   | "db_error";
 
+/** 상한 안내용 MB 표기(1MB = 1,048,576바이트, 소수 없이) */
+export function mbText(bytes: number): string {
+  return `${Math.round(bytes / 1_048_576)}MB`;
+}
+
 export const LIBRARY_ERROR_TEXT: Record<LibraryErrorCode, string> = {
   denied: "승인된 관리자만 자료실을 쓸 수 있습니다.",
   not_ready: "자료실 저장소가 아직 연결되지 않았습니다.",
   not_installed: "자료실이 아직 설치되지 않았습니다(DB 적용 전).",
   invalid_input: "입력값을 확인해 주세요.",
   unsupported_type: "올릴 수 없는 파일 형식입니다.",
-  too_large: "파일 하나는 50MB까지 올릴 수 있습니다.",
-  too_many_files: "한 번에 10개까지 올릴 수 있습니다.",
-  quota_exceeded: "자료실 용량(700MB)이 모자랍니다. 휴지통을 비우거나 다른 파일을 지운 뒤 다시 올려 주세요.",
+  too_large: `파일 하나는 ${mbText(LIBRARY_MAX_FILE_BYTES)}까지 올릴 수 있습니다.`,
+  too_many_files: `한 번에 ${LIBRARY_MAX_FILES_PER_BATCH}개까지 올릴 수 있습니다.`,
+  batch_too_large: `한 번에 올리는 파일은 합계 ${mbText(LIBRARY_MAX_BATCH_BYTES)}까지입니다. 나눠서 올려 주세요.`,
+  quota_exceeded: `자료실 용량(${mbText(LIBRARY_QUOTA_BYTES)})이 모자랍니다. 휴지통을 비우거나 다른 파일을 지운 뒤 다시 올려 주세요.`,
   upload_missing: "파일이 저장소에 올라가지 않았습니다. 다시 올려 주세요.",
   not_found: "자료를 찾을 수 없습니다.",
   not_in_trash: "휴지통에 있는 자료만 영구 삭제할 수 있습니다.",
@@ -148,6 +178,7 @@ export type LibraryUsage = { usedBytes: number; quotaBytes: number };
 export type LibraryListQuery = {
   tab?: LibraryTab;
   refKind?: LibraryRefKind;
+  format?: LibraryFormat;
   tag?: string;
   q?: string;
   sort?: LibrarySort;
@@ -169,6 +200,8 @@ export type Res<T> = { ok: true; data: T } | { ok: false; error: DbError };
 export type ListFilter = {
   tab: LibraryTab;
   refKind: LibraryRefKind | null;
+  /** 형식 분류(이미지·음악·영상·문서·파일). null이면 모두 */
+  format: LibraryFormat | null;
   tag: string | null;
   /** 이미 다듬은 검색어(제목·설명·원본 이름 부분 일치, 태그는 정확히 일치) */
   q: string | null;
@@ -315,7 +348,8 @@ export function normalizeListQuery(q: LibraryListQuery | undefined): ListFilter 
   const tag = tagList && tagList.length === 1 ? tagList[0]! : null;
   const pageSize = Number.isInteger(q?.pageSize) ? Math.min(Math.max(q!.pageSize!, 1), LIBRARY_PAGE_SIZE_MAX) : LIBRARY_PAGE_SIZE_DEFAULT;
   const page = Number.isInteger(q?.page) && q!.page! >= 1 ? Math.min(q!.page!, 10_000) : 1;
-  return { tab, refKind, tag, q: cleanQuery(q?.q), sort, offset: (page - 1) * pageSize, limit: pageSize };
+  const format = LIBRARY_FORMATS.includes(q?.format as LibraryFormat) ? (q!.format as LibraryFormat) : null;
+  return { tab, refKind, format, tag, q: cleanQuery(q?.q), sort, offset: (page - 1) * pageSize, limit: pageSize };
 }
 
 export function thumbPath(id: string): string {
@@ -474,6 +508,9 @@ export async function prepareUploads(deps: LibraryDeps, input: { files?: unknown
   if ("ok" in g) return g;
   if (!Array.isArray(input?.files) || input.files.length === 0) return fail("invalid_input");
   if (input.files.length > LIBRARY_MAX_FILES_PER_BATCH) return fail("too_many_files");
+  // 한 번에 올리는 합계(신고 크기). 넘으면 하나도 예약하지 않는다. 실제 크기는 완료 때 다시 재고, 합계 상한은 DB가 최종 판정.
+  const declared = (input.files as UploadRequestFile[]).reduce((n, f) => n + (typeof f?.size === "number" && Number.isFinite(f.size) && f.size > 0 ? f.size : 0), 0);
+  if (declared > LIBRARY_MAX_BATCH_BYTES) return fail("batch_too_large");
 
   const uploads: PreparedUpload[] = [];
   const rejected: { clientKey: string; code: LibraryErrorCode }[] = [];
@@ -612,6 +649,26 @@ export async function updateItem(
   const placement = parsePlacement(input.section, input.refKind);
   if (title === null || description === null || tags === null || placement === null) return fail("invalid_input");
   const u = await g.repo.update(row.id, { title, description, tags, ...placement });
+  if (!u.ok) return fail(codeOfDbError(u.error));
+  if (!u.data) return fail("not_found");
+  return { ok: true, item: toItem(u.data, await namesFor(g.repo, [u.data]), null) };
+}
+
+/**
+ * 이름만 바꾸기(목록에서 바로, 주인님 지시 2026-12-07). 다른 칸은 그대로.
+ * 내려받기 이름은 제목+원래 확장자라(downloadName) 확장자는 못 바꾼다. 끝에 같은 확장자를 붙여 쓰면 떼어 낸다(사진.jpg → 사진).
+ */
+export async function renameItem(deps: LibraryDeps, input: { id?: unknown; title?: unknown }): Promise<{ ok: true; item: LibraryItem } | Fail> {
+  const g = await gate(deps);
+  if ("ok" in g) return g;
+  const row = await readyRow(g, input?.id);
+  if ("ok" in row) return row;
+  let raw = typeof input.title === "string" ? input.title.trim() : input.title;
+  if (typeof raw === "string" && raw.toLowerCase().endsWith(`.${row.ext}`) && raw.length > row.ext.length + 1) raw = raw.slice(0, -(row.ext.length + 1));
+  const title = parseTitle(raw);
+  if (title === null) return fail("invalid_input");
+  if (title === row.title) return { ok: true, item: toItem(row, await namesFor(g.repo, [row]), null) };
+  const u = await g.repo.update(row.id, { title });
   if (!u.ok) return fail(codeOfDbError(u.error));
   if (!u.data) return fail("not_found");
   return { ok: true, item: toItem(u.data, await namesFor(g.repo, [u.data]), null) };
