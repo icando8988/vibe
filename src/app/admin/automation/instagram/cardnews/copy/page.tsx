@@ -23,12 +23,14 @@ export default function CopyPage() {
   const [copyNote, setCopyNote] = useState<string[]>([]);
   // v1.60 「⚠ 겹침」을 눌러 겹친 구절을 펼친 장(휴대폰에서도 보이게)
   const [openCopy, setOpenCopy] = useState<string[]>([]);
+  const [collectedMiss, setCollectedMiss] = useState(false);
 
   if (!plan.topic.trim()) return <NeedPlan>먼저 1단계에서 분야와 핵심 주제를 입력해주세요.</NeedPlan>;
 
   const engineReady = keys ? keys[project.engine.provider] : true;
   // 리메이크는 원본 항목을 담느라 글자 수 기준이 넉넉하다(remakePrompts.ts 규칙과 같게)
   const remakeOn = project.startMode === "remake" && !!project.remake?.angleId;
+  const collectedOn = project.startMode === "collected" && !!project.collected?.id;
   const headMax = remakeOn ? 22 : 18;
   const subMax = remakeOn ? 120 : 70;
   // v1.58 장마다 원문과 그대로 겹치는지 브라우저에서 다시 검사(고치면 바로 사라짐) — 문구 API와 같은 검사 대상
@@ -52,6 +54,8 @@ export default function CopyPage() {
           ...(project.startMode === "remake" && project.remake?.analysis && project.remake.angleId
             ? { remake: { analysis: project.remake.analysis, angleId: project.remake.angleId, sourceText: project.remake.sourceText ?? "" } }
             : {}),
+          // 📥 수집 콘텐츠 불러오기(2026-12-07): 고른 글 id만 보낸다. 본문은 서버가 내 수집 글에서 읽어 문구 AI에 넘긴다.
+          ...(collectedOn ? { collectedId: project.collected!.id } : {}),
         }),
       });
       const data = await res.json();
@@ -61,6 +65,7 @@ export default function CopyPage() {
       }
       const made = data.pages as Pick<CardPage, "headline" | "sub" | "icon" | "layout" | "points" | "number">[];
       setCopyNote(Array.isArray(data.copied) ? (data.copied as string[]) : []);
+      setCollectedMiss(collectedOn && data.collectedUsed === false);
       update((d) => ({
         ...d,
         // 장 수가 같으면 이미 만든 배경 이미지는 그대로 둔다(장 번호 기준).
@@ -93,6 +98,14 @@ export default function CopyPage() {
           {project.remake?.angleId
             ? `🔥 떡상 리메이크: 「${VIRAL_ANGLES.find((a) => a.id === project.remake?.angleId)?.label ?? ""}」 관점과 분석한 핵심 사실 ${project.remake?.analysis?.keyFacts.length ?? 0}개를 반영해 씁니다.`
             : "🔥 떡상 리메이크: 1단계에서 떡상 분석 후 관점을 고르면 그 관점으로 문구를 씁니다(지금은 일반 문구로 씁니다)."}
+        </p>
+      )}
+
+      {collectedOn && (
+        <p className="rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100">
+          {collectedMiss
+            ? "📥 고른 수집 글을 찾지 못해(지워졌을 수 있습니다) 핵심 주제만으로 썼습니다. 1단계에서 다시 골라 주세요."
+            : `📥 수집 콘텐츠: 「${project.collected?.title ?? ""}」 글의 본문을 함께 AI에 넘겨, 그 내용을 바탕으로 씁니다. 문장은 새로 쓰게 합니다.`}
         </p>
       )}
 

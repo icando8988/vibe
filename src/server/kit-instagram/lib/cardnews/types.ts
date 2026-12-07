@@ -126,9 +126,11 @@ export interface RemakeState {
 
 export interface ProjectData {
   title: string;
-  /** 시작 방식: 주제로 시작(기본) / 떡상 리메이크(v1.16) */
-  startMode?: "topic" | "remake";
+  /** 시작 방식: 직접 입력(기본) / 수집 콘텐츠 불러오기(2026-12-07) / 떡상 리메이크(v1.16) */
+  startMode?: "topic" | "collected" | "remake";
   remake?: RemakeState;
+  /** 수집 콘텐츠 불러오기에서 고른 글(insta_candidates id·제목). 표시용, 원문은 저장하지 않음 */
+  collected?: { id: string; title: string };
   plan: CardPlan;
   style: CardStyle;
   pages: CardPage[];
