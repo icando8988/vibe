@@ -28,8 +28,8 @@ const FLOW_STEPS = [
 ];
 
 const UTILITY_ITEMS = [
+  { href: "/admin/automation/threads/settings", icon: "🔑", label: "API키등록·플랫폼연동" }, // 12-07 주인님: 매뉴얼 위로
   { href: "/admin/automation/threads/guide", icon: "📖", label: "연동 & 사용 매뉴얼" },
-  { href: "/admin/automation/threads/settings", icon: "🔑", label: "API키등록·플랫폼연동" },
 ];
 
 export function Sidebar({ userEmail }: { userEmail: string }) {

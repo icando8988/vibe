@@ -12,6 +12,7 @@ import {
   getLibraryDownloadUrl,
   prepareLibraryUploads,
   purgeLibraryItem,
+  renameLibraryItem,
   restoreLibraryItem,
   trashLibraryItem,
   updateLibraryItem,
@@ -46,6 +47,13 @@ export async function updateLibraryItemAction(input: {
   refKind?: string | null;
 }) {
   const r = await updateLibraryItem(input);
+  if (r.ok) refresh(input.id);
+  return r;
+}
+
+/** 목록에서 이름만 바꾸기(확장자는 그대로) */
+export async function renameLibraryItemAction(input: { id: string; title: string }) {
+  const r = await renameLibraryItem(input);
   if (r.ok) refresh(input.id);
   return r;
 }

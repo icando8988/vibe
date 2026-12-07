@@ -1,5 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  LIBRARY_ERROR_TEXT,
+  LIBRARY_FORMAT_KINDS,
+  LIBRARY_FORMATS,
+  LIBRARY_MAX_BATCH_BYTES,
+  LIBRARY_QUOTA_BYTES,
+  formatOfKind,
+  mbText,
+  renameItem,
   LIBRARY_MAX_FILE_BYTES,
   LIBRARY_THUMB_MAX_BYTES,
   LIBRARY_TYPES,
@@ -37,7 +46,7 @@ import {
 const ADMIN = "00000000-0000-4000-8000-0000000000a1";
 const ID = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const NOW = new Date("2026-12-06T12:00:00.000Z");
-const QUOTA = 734_003_200;
+const QUOTA = 943_718_400;
 
 function row(over: Partial<LibraryRow> = {}): LibraryRow {
   const id = over.id ?? ID(1);
@@ -178,9 +187,9 @@ describe("순수 도움 함수", () => {
   it("검색어는 PostgREST 구분 글자를 빼고, 목록 질의는 기본값·상한으로", () => {
     expect(cleanQuery("a,b(c){d}*e%f\\g\"h")).toBe("a b c d e f g h");
     expect(cleanQuery("   ")).toBeNull();
-    expect(normalizeListQuery(undefined)).toEqual({ tab: "all", refKind: null, tag: null, q: null, sort: "latest", offset: 0, limit: 24 });
+    expect(normalizeListQuery(undefined)).toEqual({ tab: "all", refKind: null, format: null, tag: null, q: null, sort: "latest", offset: 0, limit: 24 });
     expect(normalizeListQuery({ tab: "trash", sort: "size", page: 3, pageSize: 500, refKind: "map", tag: " 유럽 " }))
-      .toEqual({ tab: "trash", refKind: "map", tag: "유럽", q: null, sort: "size", offset: 200, limit: 100 });
+      .toEqual({ tab: "trash", refKind: "map", format: null, tag: "유럽", q: null, sort: "size", offset: 200, limit: 100 });
     expect(normalizeListQuery({ tab: "general", refKind: "map" }).refKind).toBeNull();
     expect(normalizeListQuery({ tab: "x" as never, page: -1 })).toMatchObject({ tab: "all", offset: 0 });
   });
@@ -416,5 +425,155 @@ describe("매일 정리", () => {
     g.set.failRemove(true);
     expect(await purgeExpired({ repo: g.repo, storage: g.storage }, NOW)).toEqual({ ok: true, purged: 0, failed: 1 });
     expect(g.rows.size).toBe(1);
+  });
+});
+
+describe("자료실 고치기 1~6(BE-LIBRARY-FIX 2026-12-07)", () => {
+  it("형식 분류: 주인님 확정 순서 이미지/음악/영상/문서/파일, 모든 갈래가 정확히 한 분류에", () => {
+    expect(LIBRARY_FORMATS).toEqual(["image", "audio", "video", "document", "file"]);
+    const all = LIBRARY_FORMATS.flatMap((x) => LIBRARY_FORMAT_KINDS[x]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(["archive", "audio", "document", "image", "map", "video"]);
+    expect(formatOfKind("map")).toBe("file");
+    expect(formatOfKind("archive")).toBe("file");
+    // 글 파일은 문서, 지도·압축은 파일
+    expect(formatOfKind(LIBRARY_TYPES.txt!.kind)).toBe("document");
+    expect(formatOfKind(LIBRARY_TYPES.md!.kind)).toBe("document");
+    expect(formatOfKind(LIBRARY_TYPES.gpx!.kind)).toBe("file");
+    expect(formatOfKind(LIBRARY_TYPES.zip!.kind)).toBe("file");
+  });
+  it("음악·영상 형식: 확장자 → 갈래·MIME(서버가 정한 값으로 올림)", () => {
+    expect(LIBRARY_TYPES.mp3).toEqual({ kind: "audio", mime: "audio/mpeg" });
+    expect(LIBRARY_TYPES.m4a).toEqual({ kind: "audio", mime: "audio/mp4" });
+    expect(LIBRARY_TYPES.wav).toEqual({ kind: "audio", mime: "audio/wav" });
+    expect(LIBRARY_TYPES.mp4).toEqual({ kind: "video", mime: "video/mp4" });
+    expect(LIBRARY_TYPES.mov).toEqual({ kind: "video", mime: "video/quicktime" });
+    expect(LIBRARY_TYPES.webm).toEqual({ kind: "video", mime: "video/webm" });
+    expect(extOf("공연.MP4")).toBe("mp4");
+  });
+  it("상한은 한곳: 합계 900MiB·한 번에 200MB·파일 하나 50MB, 안내 문구가 그 값을 읽음", () => {
+    expect(LIBRARY_QUOTA_BYTES).toBe(943_718_400);
+    expect(LIBRARY_MAX_BATCH_BYTES).toBe(209_715_200);
+    expect(LIBRARY_MAX_FILE_BYTES).toBe(52_428_800);
+    expect(mbText(LIBRARY_QUOTA_BYTES)).toBe("900MB");
+    expect(LIBRARY_ERROR_TEXT.quota_exceeded).toContain("900MB");
+    expect(LIBRARY_ERROR_TEXT.batch_too_large).toContain("200MB");
+    expect(LIBRARY_ERROR_TEXT.too_large).toContain("50MB");
+    const core = readFileSync("src/server/library/core.ts", "utf8");
+    const start = core.indexOf("export const LIBRARY_ERROR_TEXT");
+    expect(core.slice(start, core.indexOf("};", start))).not.toMatch(/\d+MB/); // 상한 숫자를 문구에 직접 쓰지 않음(상수에서 만듦)
+  });
+  it("한 번에 합계 200MB: 넘으면 하나도 예약하지 않음, 딱 200MB는 됨", async () => {
+    const f = fakes();
+    const over = await prepareUploads(f.deps(), { files: [
+      { clientKey: "a", name: "a.mp4", size: 50 * 1048576, section: "general" },
+      { clientKey: "b", name: "b.mp4", size: 50 * 1048576, section: "general" },
+      { clientKey: "c", name: "c.mp4", size: 50 * 1048576, section: "general" },
+      { clientKey: "d", name: "d.mp4", size: 50 * 1048576, section: "general" },
+      { clientKey: "e", name: "e.mp3", size: 1, section: "general" },
+    ] });
+    expect(over).toEqual({ ok: false, code: "batch_too_large" });
+    expect(f.rows.size).toBe(0);
+    const okFour = await prepareUploads(f.deps(), { files: ["a", "b", "c", "d"].map((k) => ({ clientKey: k, name: `${k}.mp4`, size: 50 * 1048576, section: "general" })) });
+    expect(okFour).toMatchObject({ ok: true, rejected: [] });
+    expect(f.rows.size).toBe(4);
+    expect([...f.rows.values()].map((r) => [r.kind, r.mime_type])).toEqual(Array(4).fill(["video", "video/mp4"]));
+  });
+  it("올릴 때 고른 구분이 그대로 저장(레퍼런스·여행 사진)", async () => {
+    const f = fakes();
+    const r = await prepareUploads(f.deps(), { files: [{ clientKey: "a", name: "오로라.jpg", size: 10, section: "reference", refKind: "trip_photo" }] });
+    expect(r.ok).toBe(true);
+    expect([...f.rows.values()][0]).toMatchObject({ section: "reference", ref_kind: "trip_photo" });
+  });
+  it("이름 바꾸기: 제목만 바뀌고(다른 칸 그대로), 같은 확장자를 붙여 써도 떼어 냄, 내려받기 이름 = 새 이름.원래 확장자", async () => {
+    const f = fakes([row({ section: "reference", ref_kind: "map", tags: ["a"], description: "설명" })]);
+    const r = await renameItem(f.deps(), { id: ID(1), title: "  알마티 지도.JPG " });
+    expect(r).toMatchObject({ ok: true, item: { title: "알마티 지도", section: "reference", refKind: "map", tags: ["a"], description: "설명", ext: "jpg" } });
+    expect(f.calls.filter((c) => c.startsWith("update:"))).toEqual([`update:${ID(1)}:{"title":"알마티 지도"}`]);
+    await downloadUrl(f.deps(), { id: ID(1) });
+    expect(f.calls.at(-1)).toContain("알마티 지도.jpg");
+  });
+  it("이름 바꾸기: 다른 확장자는 이름의 일부로 둠(확장자는 바뀌지 않음), 빈 이름·너무 긴 이름·없는 자료·관리자 아님은 거절", async () => {
+    const f = fakes([row()]);
+    expect(await renameItem(f.deps(), { id: ID(1), title: "사진.png" })).toMatchObject({ ok: true, item: { title: "사진.png", ext: "jpg" } });
+    expect(await renameItem(f.deps(), { id: ID(1), title: "   " })).toEqual({ ok: false, code: "invalid_input" });
+    expect(await renameItem(f.deps(), { id: ID(1), title: "가".repeat(121) })).toEqual({ ok: false, code: "invalid_input" });
+    expect(await renameItem(f.deps(), { id: ID(9), title: "x" })).toEqual({ ok: false, code: "not_found" });
+    expect(await renameItem(f.deps({ ok: false, reason: "denied" }), { id: ID(1), title: "x" })).toEqual({ ok: false, code: "denied" });
+  });
+  it("목록 거르기: 형식(fmt) 값만 받고 모르는 값은 무시", () => {
+    expect(normalizeListQuery({ format: "video" }).format).toBe("video");
+    expect(normalizeListQuery({ format: "file" }).format).toBe("file");
+    expect(normalizeListQuery({ format: "exe" as never }).format).toBeNull();
+    expect(normalizeListQuery({}).format).toBeNull();
+    expect(normalizeListQuery({ sort: "type" }).sort).toBe("type");
+  });
+  it("서비스: 형식 거르기는 kind in (분류 갈래), 형식 순 정렬", () => {
+    const svc = readFileSync("src/server/library/service.ts", "utf8");
+    expect(svc).toContain(`if (f.format) x = x.in("kind", LIBRARY_FORMAT_KINDS[f.format]);`);
+    expect(svc).toContain(`f.sort === "type") x = x.order("kind_rank", { ascending: true }).order("ext", { ascending: true })`);
+  });
+});
+
+describe("자료실 고치기 화면 소스", () => {
+  const up = readFileSync("src/components/library/upload-form.tsx", "utf8");
+  const items = readFileSync("src/components/library/library-items.tsx", "utf8");
+  const act = readFileSync("src/components/library/item-actions.tsx", "utf8");
+  const page = readFileSync("src/app/admin/library/page.tsx", "utf8");
+  it("1. 올리는 중·끝난 뒤 구분·종류·태그·파일 고르기 잠김, 완료 안내에 실제 저장된 구분", () => {
+    expect(up).toContain("const locked = busy || finished;");
+    expect(up.match(/disabled=\{locked\} \/> (일반|레퍼런스)<\/label>/g)).toHaveLength(2);
+    expect(up).toContain("onChange={(e) => setRefKind(e.target.value as LibraryRefKind)} disabled={locked}>");
+    expect(up).not.toMatch(/disabled=\{busy\}/);
+    expect(up).toContain("saved: placementLabel(fin.item)");
+  });
+  it("2. 다 올리면 안내·자료실로 가기·새로 올리기(완료 목록 비움)", () => {
+    expect(up).toContain("다 올렸습니다(");
+    expect(up).toContain(">자료실로 가기</Link>");
+    expect(up).toContain("onClick={reset}>새로 올리기</button>");
+    expect(up).toMatch(/const reset = \(\) => \{\n\s+setRows\(\[\]\);/);
+  });
+  it("3. 화면에서도 한 번에 합계 200MB를 먼저 거름, 안내에 파일 하나 50MB(음악·영상도)", () => {
+    expect(up).toContain('liveBytes + file.size > LIBRARY_MAX_BATCH');
+    expect(up).toContain("파일 하나는 {mbText(LIBRARY_MAX_BYTES)}까지(음악·영상도 같음)");
+  });
+  it("4. 목록에 형식 칸(전체 + 다섯), 형식 순 정렬", () => {
+    expect(page).toContain('aria-label="파일 형식"');
+    expect(page).toContain("listLibraryItems({ tab, refKind, format, tag, q, sort, page })");
+  });
+  it("5. 목록 각 줄에 이름 바꾸기·삭제(휴지통, 한 번 더 눌러 확인), 휴지통 줄에는 없음", () => {
+    expect(items.match(/<LibraryItemActions /g)).toHaveLength(2);
+    expect(act).toContain("trashLibraryItemAction({ id })");
+    expect(act).not.toContain("purgeLibraryItemAction");
+    expect(act).toContain("정말 삭제(휴지통)");
+    expect(act).toContain(".{ext}</span>");
+  });
+});
+
+describe("자료실 v2 운영 파일", () => {
+  const v1 = readFileSync("supabase/migrations/20261206120000_admin_library.sql", "utf8");
+  const v2 = readFileSync("supabase/migrations/20261207130000_library_media_quota.sql", "utf8");
+  const rb = readFileSync("supabase/operations/library-v2/ROLLBACK.sql", "utf8");
+  const pre = readFileSync("supabase/operations/library-v2/PRECHECK.sql", "utf8");
+  const body = (sql: string, name: string) => {
+    const i = sql.indexOf(`function public.${name}(`);
+    const a = sql.indexOf("$$", i);
+    return sql.slice(a, sql.indexOf("$$", a + 2) + 2);
+  };
+  it("되돌리기는 v1 함수와 글자 그대로 같고, 음악·영상 행이나 700MiB 넘음이 있으면 멈춤", () => {
+    for (const n of ["library_kind_for_ext", "library_mime_for_ext", "library_quota_bytes"]) expect(body(rb, n)).toBe(body(v1, n));
+    expect(rb.indexOf("LIBRARY_V2_ROLLBACK_BLOCKED")).toBeLessThan(rb.indexOf("create or replace function"));
+    expect(rb).toContain("ext in ('mp3', 'm4a', 'wav', 'mp4', 'mov', 'webm')");
+    expect(rb).toContain("v_used > 734003200");
+  });
+  it("v2는 v1 갈래를 하나도 바꾸지 않음(기존 행 영향 없음)", () => {
+    const pairs = (b: string) => new Map([...b.matchAll(/when '([a-z0-9]+)' then '([^']+)'/g)].map((m) => [m[1], m[2]]));
+    const k1 = pairs(body(v1, "library_kind_for_ext"));
+    const k2 = pairs(body(v2, "library_kind_for_ext"));
+    for (const [ext, kind] of k1) expect(k2.get(ext), ext).toBe(kind);
+  });
+  it("PRECHECK는 읽기만, 전체 사용량 100MB 넘으면 적용 안 함", () => {
+    expect(pre).not.toMatch(/\b(insert|update|delete|create|alter|drop)\b/i);
+    expect(pre).toContain("<= 104857600 from storage.objects) as ok_to_apply");
   });
 });

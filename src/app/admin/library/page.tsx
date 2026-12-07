@@ -4,14 +4,14 @@ import { PageMain } from "../../_components/page-main";
 import { StatusNotice } from "@/components/status-notice";
 import { LIBRARY_BAND, libraryGate } from "@/components/library/gate";
 import { LibraryCard, LibraryTable } from "@/components/library/library-items";
-import { REF_KIND_OPTIONS, SORT_OPTIONS, TAB_OPTIONS, formatBytes } from "@/components/library/format";
-import { LIBRARY_ERROR_TEXT, type LibraryRefKind, type LibrarySort, type LibraryTab } from "@/server/library/core";
+import { FORMAT_OPTIONS, REF_KIND_OPTIONS, SORT_OPTIONS, TAB_OPTIONS, formatBytes } from "@/components/library/format";
+import { LIBRARY_ERROR_TEXT, type LibraryFormat, type LibraryRefKind, type LibrarySort, type LibraryTab } from "@/server/library/core";
 import { listLibraryItems } from "@/server/library/service";
 
 export const metadata: Metadata = { title: "자료실", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-type Search = { tab?: string; kind?: string; tag?: string; q?: string; sort?: string; view?: string; page?: string };
+type Search = { tab?: string; kind?: string; fmt?: string; tag?: string; q?: string; sort?: string; view?: string; page?: string };
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 const pick = <T extends string>(v: string | undefined, list: readonly { key: T }[], fallback?: T) => (list.some((x) => x.key === v) ? (v as T) : fallback);
 
@@ -27,17 +27,18 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const s: Search = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, one(v)]));
   const tab: LibraryTab = pick(s.tab, TAB_OPTIONS, "all")!;
   const refKind: LibraryRefKind | undefined = tab === "reference" ? pick(s.kind, REF_KIND_OPTIONS) : undefined;
+  const format: LibraryFormat | undefined = pick(s.fmt, FORMAT_OPTIONS);
   const sort: LibrarySort = pick(s.sort, SORT_OPTIONS, "latest")!;
   const view = s.view === "table" ? "table" : "grid";
   const tag = s.tag?.trim() || undefined;
   const q = s.q?.trim() || undefined;
   const page = Math.max(1, Number.parseInt(s.page ?? "1", 10) || 1);
 
-  const res = await listLibraryItems({ tab, refKind, tag, q, sort, page });
+  const res = await listLibraryItems({ tab, refKind, format, tag, q, sort, page });
 
   /** 지금 조건을 지키며 일부만 바꾼 주소 */
   const href = (over: Partial<Record<keyof Search, string | undefined>>) => {
-    const next: Record<string, string | undefined> = { tab: tab === "all" ? undefined : tab, kind: refKind, tag, q, sort: sort === "latest" ? undefined : sort, view: view === "grid" ? undefined : view, ...over };
+    const next: Record<string, string | undefined> = { tab: tab === "all" ? undefined : tab, kind: refKind, fmt: format, tag, q, sort: sort === "latest" ? undefined : sort, view: view === "grid" ? undefined : view, ...over };
     if (next.tab !== "reference") next.kind = undefined;
     const qs = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== ""));
     const str = qs.toString();
@@ -57,7 +58,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const tabLabel = TAB_OPTIONS.find((t) => t.key === tab)!.label;
   const pages = Math.max(1, Math.ceil(res.total / res.pageSize));
   const usedPct = Math.min(100, (res.usage.usedBytes / res.usage.quotaBytes) * 100);
-  const filtered = Boolean(refKind || tag || q);
+  const filtered = Boolean(refKind || format || tag || q);
 
   return (
     <PageMain title="자료실" band={LIBRARY_BAND}>
@@ -89,9 +90,17 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </nav>
         ) : null}
 
+        <nav className="ds-lib-chips ds-lib-formats" aria-label="파일 형식">
+          <Link href={href({ fmt: undefined, page: undefined })} aria-current={!format ? "page" : undefined}>전체</Link>
+          {FORMAT_OPTIONS.map((o) => (
+            <Link key={o.key} href={href({ fmt: o.key, page: undefined })} aria-current={format === o.key ? "page" : undefined}>{o.label}</Link>
+          ))}
+        </nav>
+
         <form className="ds-lib-tools" role="search" action="/admin/library" method="get">
           {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
           {refKind ? <input type="hidden" name="kind" value={refKind} /> : null}
+          {format ? <input type="hidden" name="fmt" value={format} /> : null}
           {tag ? <input type="hidden" name="tag" value={tag} /> : null}
           {view === "table" ? <input type="hidden" name="view" value="table" /> : null}
           <label className="ds-visually-hidden" htmlFor="lib-q">자료 찾기</label>
@@ -106,6 +115,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         <div className="ds-lib-bar">
           <p className="ds-lib-result" aria-live="polite">
             {tabLabel} {res.total}개{pages > 1 ? ` · ${res.page}/${pages}쪽` : ""}
+            {format ? <> · <Link className="ds-lib-tag-on" href={href({ fmt: undefined, page: undefined })} aria-label={`형식 ${FORMAT_OPTIONS.find((o) => o.key === format)?.label ?? ""} 거르기 풀기`}>{FORMAT_OPTIONS.find((o) => o.key === format)?.label} <span aria-hidden="true">×</span></Link></> : null}
             {tag ? <> · <Link className="ds-lib-tag-on" href={href({ tag: undefined, page: undefined })} aria-label={`태그 #${tag} 거르기 풀기`}>#{tag} <span aria-hidden="true">×</span></Link></> : null}
           </p>
           <nav className="ds-lib-view" aria-label="보기 방식">
@@ -117,7 +127,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         {res.items.length === 0 ? (
           <div className="ds-lib-empty">
             {filtered ? (
-              <><p>조건에 맞는 자료가 없습니다.</p><Link className="ds-text-link" href={href({ kind: undefined, tag: undefined, q: undefined, page: undefined })}>거르기 모두 풀기</Link></>
+              <><p>조건에 맞는 자료가 없습니다.</p><Link className="ds-text-link" href={href({ kind: undefined, fmt: undefined, tag: undefined, q: undefined, page: undefined })}>거르기 모두 풀기</Link></>
             ) : tab === "trash" ? (
               <p>휴지통이 비어 있습니다.</p>
             ) : (

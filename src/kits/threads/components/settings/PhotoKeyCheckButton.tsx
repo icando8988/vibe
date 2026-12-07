@@ -26,10 +26,10 @@ export function PhotoKeyCheckButton({ provider }: { provider: "pixabay" }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-photo-key-check={provider}>
-      <button type="button" onClick={() => void check()} disabled={state.busy} className="whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
+      <button type="button" onClick={() => void check()} disabled={state.busy} className="whitespace-nowrap rounded-lg border border-neutral-600 bg-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-100 hover:bg-neutral-700 disabled:opacity-50">
         {state.busy ? "확인 중…" : `${name} 연결 확인`}
       </button>
-      {state.message && <span className={`text-xs ${state.ok ? "text-emerald-700" : "text-red-600"}`}>{state.ok ? "✅ " : "⚠ "}{state.message}</span>}
+      {state.message && <span className={`text-xs ${state.ok ? "text-emerald-400" : "text-red-400"}`}>{state.ok ? "✅ " : "⚠ "}{state.message}</span>}
     </div>
   );
 }

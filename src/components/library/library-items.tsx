@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LibraryItem } from "@/server/library/core";
 import { KIND_LABEL, KIND_MARK, REF_KIND_OPTIONS, daysLeft, formatBytes, formatDate } from "./format";
 import { TrashActions } from "./trash-actions";
+import { LibraryItemActions } from "./item-actions";
 
 const refLabel = (item: LibraryItem) => (item.section === "reference" ? `레퍼런스${item.refKind ? ` · ${REF_KIND_OPTIONS.find((k) => k.key === item.refKind)?.label ?? ""}` : ""}` : "일반");
 
@@ -46,7 +47,9 @@ export function LibraryCard({ item, tagHref }: { item: LibraryItem; tagHref: (ta
           <p>{daysLeft(item.purgeAt)}일 뒤 자동 삭제</p>
           <TrashActions id={item.id} title={item.title} />
         </div>
-      ) : null}
+      ) : (
+        <LibraryItemActions id={item.id} title={item.title} ext={item.ext} />
+      )}
     </li>
   );
 }
@@ -65,7 +68,7 @@ export function LibraryTable({ items, tagHref }: { items: LibraryItem[]; tagHref
             <th scope="col">형식</th>
             <th scope="col">크기</th>
             <th scope="col">{trash ? "자동 삭제" : "올린 날"}</th>
-            <th scope="col">{trash ? "동작" : "태그"}</th>
+            <th scope="col">{trash ? "동작" : "태그·동작"}</th>
           </tr>
         </thead>
         <tbody>
@@ -77,7 +80,7 @@ export function LibraryTable({ items, tagHref }: { items: LibraryItem[]; tagHref
               <td>{item.ext.toUpperCase()} <span className="ds-muted">{KIND_LABEL[item.kind]}</span></td>
               <td className="ds-nowrap">{formatBytes(item.byteSize)}</td>
               <td className="ds-nowrap">{item.deletedAt && item.purgeAt ? `${daysLeft(item.purgeAt)}일 뒤` : formatDate(item.createdAt)}</td>
-              <td>{item.deletedAt ? <TrashActions id={item.id} title={item.title} /> : <Tags item={item} tagHref={tagHref} />}</td>
+              <td>{item.deletedAt ? <TrashActions id={item.id} title={item.title} /> : <><Tags item={item} tagHref={tagHref} /><LibraryItemActions id={item.id} title={item.title} ext={item.ext} /></>}</td>
             </tr>
           ))}
         </tbody>

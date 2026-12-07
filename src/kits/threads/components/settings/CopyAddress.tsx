@@ -23,15 +23,15 @@ export function CopyAddress({ value }: { value: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-3 py-2 shadow-xs">
-      <code className="min-w-0 flex-1 break-all text-neutral-900 font-mono text-xs">{value}</code>
+    <div className="flex items-center gap-2 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 shadow-xs">
+      <code className="min-w-0 flex-1 break-all text-neutral-100 font-mono text-xs">{value}</code>
       <button
         type="button"
         onClick={copy}
         className={`shrink-0 rounded-md border px-2 py-1 text-[11px] max-sm:min-h-[44px] max-sm:px-3 font-medium transition-colors ${
           copied
-            ? "border-green-300 bg-green-50 text-green-700"
-            : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
+            ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300"
+            : "border-neutral-600 bg-neutral-800 text-neutral-100 hover:bg-neutral-700"
         }`}
       >
         {copied ? "✓ 복사됨" : "복사"}

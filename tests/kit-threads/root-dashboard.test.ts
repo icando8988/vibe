@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * 쓰레드 첫 화면 = 키트 원본 대시보드(IT12master msg_7c431bd94cc3, 주인님 지적 '이 페이지 아니잖아').
  * 원본 Threads_Auto_Posting_Kit_v1.04: 루트→/dashboard, Sidebar OVERVIEW_ITEM = 🏠 대시보드,
- * 메뉴는 대시보드·게시글 주제 수집·게시글 관리·연동 & 사용 매뉴얼·API키등록·플랫폼연동.
+ * 메뉴는 대시보드·게시글 주제 수집·게시글 관리·API키등록·플랫폼연동·연동 & 사용 매뉴얼(12-07 주인님 지시로 두 칸 순서 바꿈).
  */
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
@@ -40,8 +40,8 @@ describe("쓰레드 사이드바 = 원본 메뉴", () => {
       'label: "게시글 주제 수집"',
       'href: "/admin/automation/threads/posts"',
       'label: "게시글 관리"',
+      '{ href: "/admin/automation/threads/settings", icon: "🔑", label: "API키등록·플랫폼연동" }', // 12-07 주인님: 매뉴얼 위로
       '{ href: "/admin/automation/threads/guide", icon: "📖", label: "연동 & 사용 매뉴얼" }',
-      '{ href: "/admin/automation/threads/settings", icon: "🔑", label: "API키등록·플랫폼연동" }',
     ];
     let at = -1;
     for (const part of order) {
