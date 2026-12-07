@@ -7,6 +7,8 @@ import type { AngleId } from "@/server/kit-instagram/lib/cardnews/types";
 import { COPY_WORDS, copiedPhrases } from "@/server/kit-instagram/lib/cardnews/referenceCopy";
 import { pageTexts, remakeGuardText } from "@/server/kit-instagram/lib/cardnews/collect";
 import { PAGE_COUNTS, TONES, type ToneId } from "@/server/kit-instagram/lib/cardnews/presets";
+import { COLLECTED_ID_RE, COLLECTED_REF_MAX_CHARS, collectedReferenceBlock } from "@/server/kit-instagram/lib/cardnews/collected";
+import { createClient } from "@/server/kit-instagram/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -38,12 +40,30 @@ export async function POST(request: Request) {
     const prompt = isRemake
       ? buildRemakeCopyPrompt({ category, topic, tone, pageCount, analysis: analysis!, angleId: angleId! })
       : buildCopyPrompt({ category, topic, tone, pageCount });
-    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침)
-    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : "";
+    // 📥 수집 콘텐츠 불러오기(2026-12-07 "본문도 문구 AI에"): 고른 수집 글 id만 받고, 본문은 서버가 회원 본인 글에서 읽는다(리메이크가 아닐 때만).
+    const collectedId = !isRemake && typeof body.collectedId === "string" && COLLECTED_ID_RE.test(body.collectedId) ? body.collectedId : "";
+    let collectedBlock = "";
+    let collectedText = "";
+    if (collectedId) {
+      const supabase = await createClient();
+      const { data: picked } = await supabase
+        .from("insta_candidates")
+        .select("title, caption")
+        .eq("user_id", gate.auth.user.id)
+        .eq("id", collectedId)
+        .maybeSingle();
+      if (picked) {
+        collectedBlock = collectedReferenceBlock(picked.title, picked.caption);
+        collectedText = String(picked.caption ?? "").slice(0, COLLECTED_REF_MAX_CHARS);
+      }
+    }
+    const collectedUsed = !!collectedBlock;
+    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침). 수집 글 본문도 같은 검사
+    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : collectedText;
     const ref = remakeGuardText(sourceText);
     const rule = ref ? `\n\n[원본 문장 사용 규칙] 원본 게시물의 사실·항목은 빠짐없이 쓰되, 문장은 완전히 새로 쓰세요. 원본과 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).` : "";
     const ask = async (extra = "") => {
-      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + rule + extra, json: true });
+      const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + collectedBlock + rule + extra, json: true });
       return isRemake ? parseRemakeCopy(text, pageCount) : parseCopy(text, pageCount);
     };
     // 장 안의 모든 글자 칸(제목·부제·항목·숫자 설명 등)을 모아 검사
@@ -60,7 +80,7 @@ export async function POST(request: Request) {
         if (left.length < copied.length) { pages = again; copied = left; }
       }
     }
-    return NextResponse.json({ pages, copied });
+    return NextResponse.json({ pages, copied, ...(collectedId ? { collectedUsed } : {}) });
   } catch (err) {
     if (err instanceof LlmError) return NextResponse.json({ error: err.message }, { status: err.status });
     console.error("copy error:", String((err as Error)?.message ?? "").slice(0, 200));

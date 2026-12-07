@@ -6,6 +6,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { CATEGORIES, CUSTOM_CATEGORY, PAGE_COUNTS, RATIOS, TONES, type ToneId } from "@/server/kit-instagram/lib/cardnews/presets";
 import { useStudio } from "@/components/kit-instagram/cardnews/studio/ProjectProvider";
 import { RemakePanel } from "@/components/kit-instagram/cardnews/studio/RemakePanel";
+import { CollectedPanel } from "@/components/kit-instagram/cardnews/studio/CollectedPanel";
 import { BTN_PRIMARY, Card, EnginePicker, ErrorNote, Field, INPUT, SELECT, StepHeader } from "@/components/kit-instagram/cardnews/studio/ui";
 
 export default function PlanPage() {
@@ -42,6 +43,8 @@ export default function PlanPage() {
 
   const engineReady = keys ? keys[project.engine.provider] : true;
   const remakeMode = project.startMode === "remake";
+  const collectedMode = project.startMode === "collected";
+  const mode = remakeMode ? "remake" : collectedMode ? "collected" : "topic";
 
   return (
     <div className="space-y-6">
@@ -51,17 +54,18 @@ export default function PlanPage() {
         desc="인스타그램 타겟 분야와 핵심 주제, 문구 어조, 피드 규격 비율(4:5 세로형 / 1:1 정방형)을 정합니다."
       />
 
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#262c3d] bg-[#161922] p-1.5" role="group" aria-label="시작 방식">
+      <div className="grid gap-2 sm:grid-cols-3 rounded-2xl border border-[#262c3d] bg-[#161922] p-1.5" role="group" aria-label="시작 방식">
         {([
-          ["topic", "✍️ 주제로 시작", "분야와 주제만 정하면 AI가 문구를 씁니다"],
+          ["topic", "✍️ 직접 입력", "분야와 핵심 주제를 직접 적어 시작합니다"],
+          ["collected", "📥 수집 콘텐츠 불러오기", "내가 수집한 글에서 골라 시작합니다"],
           ["remake", "🔥 떡상 리메이크", "반응 좋았던 레퍼런스를 분석해 더 나은 카드로"],
         ] as const).map(([v, label, hint]) => (
           <button
             key={v}
             type="button"
-            aria-pressed={(remakeMode ? "remake" : "topic") === v}
+            aria-pressed={mode === v}
             onClick={() => update((d) => ({ ...d, startMode: v }))}
-            className={`rounded-xl px-3 py-2.5 text-left transition-colors ${(remakeMode ? "remake" : "topic") === v ? "bg-gradient-to-r from-pink-500/25 via-purple-500/25 to-amber-500/25 ring-1 ring-purple-400" : "hover:bg-[#1e2230]"}`}
+            className={`rounded-xl px-3 py-2.5 text-left transition-colors ${mode === v ? "bg-gradient-to-r from-pink-500/25 via-purple-500/25 to-amber-500/25 ring-1 ring-purple-400" : "hover:bg-[#1e2230]"}`}
           >
             <span className="block text-sm font-bold text-slate-100">{label}</span>
             <span className="block text-[11px] text-slate-400">{hint}</span>
@@ -112,9 +116,10 @@ export default function PlanPage() {
           </div>
         )}
 
+        {collectedMode && <CollectedPanel />}
         {remakeMode && <RemakePanel />}
 
-        <Field label="핵심 주제" hint={remakeMode ? "떡상 분석에서 관점을 고르면 자동으로 채워집니다. 직접 고쳐도 됩니다." : "카드 전체를 관통하는 한 줄 주제입니다. 위 추천 주제를 누르면 채워집니다."}>
+        <Field label="핵심 주제" hint={remakeMode ? "떡상 분석에서 관점을 고르면 자동으로 채워집니다. 직접 고쳐도 됩니다." : collectedMode ? "수집한 글을 고르면 제목이 채워지고, 문구를 쓸 때 본문도 함께 참고합니다. 이미 쓴 주제가 있으면 먼저 물어보고, 불러온 뒤에도 직접 고칠 수 있습니다." : "카드 전체를 관통하는 한 줄 주제입니다. 위 추천 주제를 누르면 채워집니다."}>
           <textarea className={`${INPUT} min-h-20`} value={plan.topic} maxLength={200} placeholder="예: 매일 1시간 독서의 기적" onChange={(e) => patchPlan({ topic: e.target.value })} />
         </Field>
 

@@ -4,6 +4,7 @@ import { defaultProject, defaultStyle } from "./defaults";
 import { COMPOSITIONS, DISPLAY_STYLES, FONTS, MOODS, PAGE_COUNTS, PLACEMENTS, RATIOS, THEME_COLORS, TONES, VISUAL_STYLES } from "./presets";
 import { ICON_PATHS } from "./iconData";
 import type { AngleId, CardPage, CardStyle, ProjectData, TextStyle } from "./types";
+import { COLLECTED_ID_RE } from "./collected";
 import { parseRemakeAnalysis } from "./ai/remakePrompts";
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
@@ -134,12 +135,18 @@ export function sanitizeProject(
       }
     : undefined;
 
+  // 📥 수집 콘텐츠 불러오기(2026-12-07): 고른 글의 id·제목만(id는 uuid 모양일 때만)
+  const rc = r.collected && typeof r.collected === "object" ? rec(r.collected) : null;
+  const collectedId = rc && typeof rc.id === "string" && COLLECTED_ID_RE.test(rc.id) ? rc.id : "";
+  const collected = collectedId ? { id: collectedId, title: str(rc!.title, 200) } : undefined;
+
   return {
     ok: true,
     data: {
       title: str(r.title, 80, fb.title).trim() || fb.title,
-      startMode: r.startMode === "remake" ? "remake" : "topic",
+      startMode: r.startMode === "remake" ? "remake" : r.startMode === "collected" ? "collected" : "topic",
       ...(remake ? { remake } : {}),
+      ...(collected ? { collected } : {}),
       plan: {
         category: str(plan.category, 40, fb.plan.category) || fb.plan.category,
         topic: str(plan.topic, 200),
