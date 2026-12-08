@@ -96,6 +96,11 @@ beforeEach(() => {
 const mod = () => import("@/kits/threads/lib/ai/generator");
 const pub = (path: string) => `http://a.pub.test:${port}${path}`;
 
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/kits/threads/lib/ai/generator");
+}, 60_000);
+
 describe("참고 주소 발췌: 공개 주소만, 시간·크기 제한", () => {
   it("정상 공개 주소는 예전과 같은 모양([제목] 본문 앞 400자, style·script 빼고 공백 하나로)", async () => {
     const { fetchUrlExcerpt } = await mod();

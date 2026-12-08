@@ -91,6 +91,14 @@ const fast = async (p: Promise<unknown>, msg: string) => {
   expect(Date.now() - t0).toBeLessThan(1500);
 };
 
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/app/admin/automation/blog/_utils/ai/collector");
+  await import("@/kits/threads/lib/ai/collector");
+  await import("@/server/kit-instagram/lib/ai/collector");
+  await import("@/app/admin/automation/blog/_utils/news/collector");
+}, 60_000);
+
 describe.each(KITS)("%s 키트 NewsBlur 요청", (_name, load) => {
   it("기본값 20초", async () => {
     expect((await load()).COLLECT_FETCH_TIMEOUT_MS).toBe(20_000);

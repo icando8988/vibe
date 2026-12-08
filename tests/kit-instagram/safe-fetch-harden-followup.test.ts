@@ -68,6 +68,15 @@ beforeEach(() => {
 
 const sf = () => import("@/server/kit-instagram/lib/cardnews/safeFetch");
 
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/server/kit-instagram/lib/cardnews/safeFetch");
+  await import("@/kits/threads/lib/ai/generator");
+  await import("@/app/admin/automation/blog/_utils/ai/collector");
+  await import("@/kits/threads/lib/ai/collector");
+  await import("@/server/kit-instagram/lib/ai/collector");
+}, 60_000);
+
 describe("safeFetch: IPv4를 품은 IPv6", () => {
   it("NAT64·6to4 안의 사설 IPv4는 막음(주소를 바로 적어도, DNS가 돌려줘도)", async () => {
     const { assertPublicUrl, BlockedUrlError } = await sf();

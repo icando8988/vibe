@@ -1,5 +1,6 @@
 import "server-only";
 import type { InstagramAuthMethod } from "@/server/kit-instagram/types/database.types";
+import { timedFetch, META_LOGIN_TIMEOUT_MS, META_LOGIN_TIMEOUT_MESSAGE } from "@/server/http/timed-fetch";
 
 // 이 모듈은 서버 코드에서만 import 해야 한다. Access Token이 브라우저로 전달되지 않도록
 // 여기서만 Instagram/Facebook Graph API(Meta)를 호출한다.
@@ -15,6 +16,11 @@ export type { InstagramAuthMethod };
 // 게시 함수·graphBaseFor는 공용 기준 코드 publish.ts로 옮겼다(2026-10-19, 동작 같음). 기존 import 호환을 위해 다시 내보낸다.
 export { graphBaseFor, publishInstagramPost, publishInstagramCarousel, isInstagramPublishOutcomeUnknown, InstagramPublishOutcomeUnknownError } from "./publish";
 export type { PublishInstagramPostInput, PublishInstagramPostResult, PublishInstagramCarouselInput } from "./publish";
+
+/** 로그인 요청 한 번에 15초(시간 제한 2026-12-09). 넘으면 다시 연결 안내. 게시 요청은 publish.ts가 따로 맡는다. */
+function metaLoginFetch(url: string): Promise<Response> {
+  return timedFetch(url, undefined, META_LOGIN_TIMEOUT_MS, META_LOGIN_TIMEOUT_MESSAGE);
+}
 
 async function parseGraphResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
@@ -62,7 +68,7 @@ export async function exchangeFacebookCode(code: string, appId: string, appSecre
     redirect_uri: redirectUri,
     code,
   });
-  const response = await fetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const response = await metaLoginFetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
   const data = await parseGraphResponse<{ access_token: string }>(response);
   return data.access_token;
 }
@@ -78,7 +84,7 @@ export async function exchangeForLongLivedFacebookToken(shortLivedToken: string,
     client_secret: appSecret,
     fb_exchange_token: shortLivedToken,
   });
-  const response = await fetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const response = await metaLoginFetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
   const data = await parseGraphResponse<{ access_token: string; expires_in: number }>(response);
   return { accessToken: data.access_token, expiresInSeconds: data.expires_in };
 }
@@ -96,18 +102,18 @@ export interface InstagramBusinessAccount {
  * 자동으로 고르지 않고, 후보 전체를 반환해서 사용자가 직접 선택하게 한다 (accounts/select 페이지 참고).
  */
 export async function findInstagramBusinessAccounts(userAccessToken: string): Promise<InstagramBusinessAccount[]> {
-  const pagesRes = await fetch(`${FACEBOOK_GRAPH_BASE}/me/accounts?access_token=${userAccessToken}`);
+  const pagesRes = await metaLoginFetch(`${FACEBOOK_GRAPH_BASE}/me/accounts?access_token=${userAccessToken}`);
   const pages = await parseGraphResponse<{ data: { id: string; access_token: string; name: string }[] }>(pagesRes);
 
   const results: InstagramBusinessAccount[] = [];
   for (const page of pages.data ?? []) {
-    const igRes = await fetch(
+    const igRes = await metaLoginFetch(
       `${FACEBOOK_GRAPH_BASE}/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`,
     );
     const igData = await parseGraphResponse<{ instagram_business_account?: { id: string } }>(igRes);
     const igUserId = igData.instagram_business_account?.id;
     if (igUserId) {
-      const usernameRes = await fetch(
+      const usernameRes = await metaLoginFetch(
         `${FACEBOOK_GRAPH_BASE}/${igUserId}?fields=username&access_token=${page.access_token}`,
       );
       const usernameData = await parseGraphResponse<{ username: string }>(usernameRes);
@@ -157,7 +163,7 @@ export async function exchangeUnifiedCode(
   redirectUri: string,
 ): Promise<{ accessToken: string; expiresInSeconds: number | null }> {
   const params = new URLSearchParams({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code });
-  const response = await fetch(`${UNIFIED_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const response = await metaLoginFetch(`${UNIFIED_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
   const data = await parseGraphResponse<{ access_token?: string; expires_in?: number }>(response);
   if (!data.access_token) throw new Error("통합 로그인 토큰을 받지 못했습니다. 다시 연결해 주세요.");
   const exp = Number(data.expires_in);
@@ -169,7 +175,7 @@ export async function findUnifiedInstagramAccounts(accessToken: string): Promise
   const results: InstagramBusinessAccount[] = [];
   let url: string | null = `${UNIFIED_GRAPH_BASE}/me/assigned_instagram_accounts?fields=id,username&limit=100&access_token=${encodeURIComponent(accessToken)}`;
   for (let page = 0; url && page < 10; page++) {
-    const res: Response = await fetch(url);
+    const res: Response = await metaLoginFetch(url);
     const body: { data?: { id?: string; username?: string }[]; paging?: { next?: string } } = await parseGraphResponse(res);
     for (const a of body.data ?? []) {
       if (a.id) results.push({ pageId: a.id, pageName: "", igUserId: a.id, igUsername: a.username ?? "" });

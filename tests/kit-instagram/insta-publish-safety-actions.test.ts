@@ -3,7 +3,7 @@
  * 게시 중(멈춤 포함)·결과 모름(publish_unknown)은 바로 게시하지 않고, 「안 올라감 확인 — 다시 게시」로만 조건부로 한 번 보낸다. 수정도 막는다.
  * 게시 핵심(publishPost)과 DB는 흉내.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -39,6 +39,11 @@ vi.mock("@/server/kit-instagram/lib/posts/publish-core", async (orig) => ({
   ...(await orig<typeof import("@/server/kit-instagram/lib/posts/publish-core")>()),
   publishPost: async (p: Record<string, unknown>) => { act.publishCalls.push(p); return { success: true }; },
 }));
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/server/kit-instagram/lib/actions/posts");
+}, 60_000);
 
 describe("4. 즉시 게시 동작", () => {
   const now = Date.parse("2026-12-09T10:00:00Z");

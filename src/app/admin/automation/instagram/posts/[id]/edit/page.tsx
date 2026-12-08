@@ -9,7 +9,11 @@ import { toDatetimeLocalValue } from "@/server/kit-instagram/lib/date";
 
 // "즉시 게시" 선택 시 이 페이지의 서버 액션(updatePostAction)이 publishPost()까지 호출한다.
 // posts/new/page.tsx와 동일한 이유로 넉넉하게 늘린다.
-export const maxDuration = 120;
+// 글 만들기 화면 한도(BE-LOGIN-AI-TIMEOUT R2): 카드뉴스 캡션 90초 뒤 이어쓰기 45초가 붙으면 135초라 180초로 둔다.
+// 즉시 게시: 앞 단계(틀 만들기, 처리 완료 기다리기)가 짧으면 마지막 게시(120초) 한도가 먼저 와 결과 모름으로 남는다.
+// 앞 단계가 길면(틀 약 95초 + 기다리기 최대 60초 + 마지막 120초) 180초에서 화면이 먼저 끊겨 글이 게시 중으로 남고,
+// 6분(PUBLISH_STUCK_THRESHOLD_MS) 뒤 멈춘 글로 잡혀 확인 뒤 다시 게시로만 다룬다(저절로 다시 게시하지 않음).
+export const maxDuration = 180;
 
 export default async function PostEditPage({
   params,

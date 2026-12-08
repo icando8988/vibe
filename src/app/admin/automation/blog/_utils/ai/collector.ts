@@ -2,6 +2,7 @@ import 'server-only'
 import { callPerplexityAgent } from '@/server/ai/perplexity-agent'
 import * as cheerio from 'cheerio'
 import { safeFetch } from '@/server/kit-instagram/lib/cardnews/safeFetch'
+import { timedFetch, AI_TIMEOUT_MESSAGE, OPENAI_BATCH_TIMEOUT_MS } from '@/server/http/timed-fetch'
 
 // threads/shots의 "AI 콘텐츠 3종 수집 패턴"(docs/PLATFORM_PATTERNS.md §2)을 blog에 이식한 버전.
 // 다른 점: threads/shots는 후보 자체가 곧 게시글 본문이지만, blog는 후보가 "주제 + 키워드"
@@ -388,7 +389,8 @@ export async function structureBlogCandidates(params: {
     throw new Error('OpenAI API 키가 없습니다. 설정 > API 키 설정에서 본인의 OpenAI API 키를 등록해주세요.')
   }
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  // 시간 제한 240초(2026-12-09): 블로그 후보 여러 개를 한 번에 만든다(인스타 글감 요약과 같은 값).
+  const response = await timedFetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -406,7 +408,7 @@ export async function structureBlogCandidates(params: {
       response_format: { type: 'json_object' },
       temperature: 0.6,
     }),
-  })
+  }, OPENAI_BATCH_TIMEOUT_MS, AI_TIMEOUT_MESSAGE)
 
   if (!response.ok) {
     const errorBody = await response.text()

@@ -143,6 +143,14 @@ const KITS: [string, () => Promise<Collector>][] = [
   ["인스타", () => import("@/server/kit-instagram/lib/ai/collector") as Promise<Collector>],
 ];
 
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/app/admin/automation/blog/_utils/ai/collector");
+  await import("@/kits/threads/lib/ai/collector");
+  await import("@/server/kit-instagram/lib/ai/collector");
+  await import("@/kits/threads/lib/actions/candidates");
+}, 60_000);
+
 describe.each(KITS)("%s 키트 collector", (_name, load) => {
   it("기본값: 15초, 5MB", async () => {
     const c = await load();
