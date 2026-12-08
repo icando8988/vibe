@@ -57,6 +57,54 @@ export function isThreadsPublishOutcomeUnknown(error: unknown): error is Threads
   return error instanceof ThreadsPublishOutcomeUnknownError;
 }
 
+/**
+ * 게시 안전 장치(BE-THREADS-PUBLISH-SAFETY, Claude-master msg_de66f7ff0b21).
+ * 앞 단계(컨테이너 만들기 30초·상태 묻기 15초)와 글 주소(15초)에 시간 제한, 마지막 게시는 120초 그대로(재시도 0).
+ * 실행 마감(deadlineAt)까지 남은 시간이 130초보다 적으면 마지막 게시를 보내지 않는다 — 보내지 않았으니 결과 모름이 아니다.
+ */
+export const THREADS_CONTAINER_TIMEOUT_MS = 30_000;
+export const THREADS_STATUS_TIMEOUT_MS = 15_000;
+export const THREADS_PERMALINK_TIMEOUT_MS = 15_000;
+export const THREADS_FINAL_PUBLISH_TIMEOUT_MS = 120_000;
+export const THREADS_MIN_TIME_FOR_FINAL_PUBLISH_MS = 130_000;
+export const THREADS_PREPARE_TIMEOUT_MESSAGE =
+  "Threads 미디어 준비 요청이 시간 안에 끝나지 않았습니다. 게시는 보내지 않았으니 다시 시도해 주세요.";
+
+/** 마지막 게시를 보내지 않고 멈춘 결과입니다(남은 실행 시간 부족). Meta에 게시 요청이 가지 않았으므로 다시 보내도 중복되지 않습니다. */
+export class ThreadsPublishNotSentError extends Error {
+  readonly notSent = true;
+  constructor(message = "남은 실행 시간이 부족해 게시를 보내지 않았습니다. 다음 실행에서 다시 시도합니다.") {
+    super(message);
+    this.name = "ThreadsPublishNotSentError";
+  }
+}
+export function isThreadsPublishNotSent(error: unknown): error is ThreadsPublishNotSentError {
+  return error instanceof ThreadsPublishNotSentError;
+}
+
+function isTimeoutError(error: unknown): boolean {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+}
+
+/** 컨테이너 만들기(게시 전): 30초 제한. 시간 초과는 한국어 안내로 바꾼다(게시는 아직 보내지 않음). */
+async function postContainer(url: string, body: URLSearchParams): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+      signal: AbortSignal.timeout(THREADS_CONTAINER_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (isTimeoutError(error)) throw new Error(THREADS_PREPARE_TIMEOUT_MESSAGE);
+    throw error;
+  }
+  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
+  return result.id;
+}
+
 async function parseThreadsResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
@@ -161,14 +209,7 @@ async function createThreadsContainer(params: {
     body.set("image_url", imageUrl);
   }
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-
-  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
-  return result.id;
+  return postContainer(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, body);
 }
 
 async function createThreadsCarouselItemContainer(params: {
@@ -189,14 +230,7 @@ async function createThreadsCarouselItemContainer(params: {
     body.set("image_url", url);
   }
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-
-  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
-  return result.id;
+  return postContainer(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, body);
 }
 
 async function createThreadsCarouselParentContainer(params: {
@@ -213,14 +247,7 @@ async function createThreadsCarouselParentContainer(params: {
     text,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
-
-  const result = await parsePostingResponse<ThreadsContainerResponse>(response);
-  return result.id;
+  return postContainer(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads`, body);
 }
 
 async function waitForContainerReady(params: {
@@ -237,7 +264,15 @@ async function waitForContainerReady(params: {
       fields: "status,error_message",
       access_token: accessToken,
     });
-    const res = await fetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`);
+    let res: Response;
+    try {
+      res = await fetch(`${GRAPH_BASE}/v1.0/${creationId}?${query.toString()}`, { signal: AbortSignal.timeout(THREADS_STATUS_TIMEOUT_MS) });
+    } catch (error) {
+      // 상태 묻기는 게시가 아니라 다시 물어도 된다: 한 번 끊기면 전체 마감(timeoutMs) 안에서 다시 묻는다.
+      if (!isTimeoutError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+      continue;
+    }
     if (!res.ok) {
       // 연결 끊김은 계속 물어도 되지 않는다 — 바로 멈춤. 그 밖(일시 오류 등)은 예전처럼 다시 묻는다.
       const lost = threadsConnectionLost(res.status, await res.json().catch(() => null));
@@ -277,7 +312,7 @@ async function publishThreadsContainer(params: {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(THREADS_FINAL_PUBLISH_TIMEOUT_MS),
       redirect: "error",
       cache: "no-store",
     });
@@ -289,7 +324,8 @@ async function publishThreadsContainer(params: {
   try {
     result = await parsePostingResponse<ThreadsPublishResponse>(response);
   } catch (error) {
-    if (response.status >= 500) throw new ThreadsPublishOutcomeUnknownError();
+    // 2xx인데 본문을 못 읽음(게시됐을 수 있음)·5xx는 결과 모름.
+    if (response.ok || response.status >= 500) throw new ThreadsPublishOutcomeUnknownError();
     throw error;
   }
   if (typeof result.id !== "string" || result.id.length === 0) {
@@ -308,10 +344,16 @@ async function getThreadsPostPermalink(params: {
     access_token: accessToken,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsPostId}?${query.toString()}`);
-  if (!response.ok) return null;
-  const data = (await response.json()) as { permalink?: string };
-  return data.permalink ?? null;
+  // 게시가 이미 끝난 뒤다: 끊김·시간 초과·이상한 응답이어도 오류를 던지지 않고 주소만 비운다.
+  // 예전에는 여기서 던진 오류 때문에 게시 성공이 실패로 기록되고 다시 게시할 수 있어 같은 글이 두 번 올라갈 수 있었다.
+  try {
+    const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsPostId}?${query.toString()}`, { signal: AbortSignal.timeout(THREADS_PERMALINK_TIMEOUT_MS) });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { permalink?: unknown } | null;
+    return typeof data?.permalink === "string" && data.permalink.length > 0 ? data.permalink : null;
+  } catch {
+    return null;
+  }
 }
 
 // 미디어 컨테이너 생성 -> (이미지/영상의 경우 처리 대기) -> 게시 -> permalink 조회 순서로 진행합니다.
@@ -321,7 +363,7 @@ async function getThreadsPostPermalink(params: {
 export async function publishThreadsPost(
   params: PublishThreadsPostParams,
 ): Promise<PublishThreadsPostResult> {
-  const { accessToken, threadsUserId, text, imageUrl, videoUrl, imageUrls, mediaItems } = params;
+  const { accessToken, threadsUserId, text, imageUrl, videoUrl, imageUrls, mediaItems, deadlineAt } = params;
 
   // 캐러셀 용 미디어 항목 추출 (최대 20개)
   const items: Array<{ url: string; type: "IMAGE" | "VIDEO" }> = [];
@@ -405,6 +447,11 @@ export async function publishThreadsPost(
       threadsUserId,
       text,
     });
+  }
+
+  // 마지막 게시는 120초까지 기다릴 수 있다: 실행 마감까지 130초가 안 남았으면 보내지 않는다(보내지 않았으니 다시 시도해도 중복 아님).
+  if (deadlineAt !== undefined && deadlineAt - Date.now() < THREADS_MIN_TIME_FOR_FINAL_PUBLISH_MS) {
+    throw new ThreadsPublishNotSentError();
   }
 
   const threadsPostId = await publishThreadsContainer({

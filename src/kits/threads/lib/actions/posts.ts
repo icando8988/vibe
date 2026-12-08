@@ -176,6 +176,7 @@ export async function updatePostAction(
       status,
       scheduled_at: publishMode === "schedule" ? scheduledAt : null,
       connection_id: account?.connection_id ?? null,
+      error_message: null, // R1B: 다시 저장하면 「마감 미룸」 횟수도 처음부터
     })
     .eq("id", postId)
     .eq("user_id", user.id);
