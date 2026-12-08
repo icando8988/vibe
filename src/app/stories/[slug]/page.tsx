@@ -12,7 +12,8 @@ import { PageMain } from "../../_components/page-main";
  * not-found UI는 클라이언트에서 그린다 → JS 없이 빈 화면. 라우팅 404는 미리 렌더된
  * /_not-found HTML을 그대로 보낸다(상태 404, noindex 유지).
  * 영향: 공개 글 목록은 빌드 시점에 확정된다. 예약 게시·공개 변경은 재빌드(재배포)해야 반영된다.
- * 아래 notFound()는 방어용으로 남긴다.
+ * 아래 notFound()는 방어용으로 남긴다. 없는 글 화면은 루트 not-found가 그린다.
+ * 이야기 전용 not-found.tsx는 위 이유로 끝내 쓰이지 않아 지웠다(2026-12-08, 렌더 중 404는 generateMetadata·페이지 어디서 나도 빈 셸).
  */
 export const dynamicParams = false;
 

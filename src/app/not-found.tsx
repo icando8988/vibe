@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PageMain } from "./_components/page-main";
+
+// 탭 제목도 본문 제목과 같게(루트 template "%s | 작심천일"). 응답 코드 404는 그대로.
+export const metadata: Metadata = { title: "페이지를 찾을 수 없습니다" };
 
 export default function NotFound() {
   return (
