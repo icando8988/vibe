@@ -50,7 +50,7 @@ describe("media_publish는 시간 초과여도 다시 보내지 않는다", () =
       queueMicrotask(fn);
       return 0;
     }) as unknown as typeof setTimeout);
-    await expect(publishInstagramPost({ ...common, imageUrl: "https://img.example/a.jpg" })).rejects.toThrow("Timeout");
+    await expect(publishInstagramPost({ ...common, imageUrl: "https://img.example/a.jpg" })).rejects.toMatchObject({ name: "InstagramPublishOutcomeUnknownError" }); // R2: 결과 모름 오류(다시 보내지 않음은 같음)
     expect(count("/media")).toBe(2);
     expect(count("/media_publish")).toBe(1);
     expect(waits).toEqual([1_500]);
@@ -59,7 +59,7 @@ describe("media_publish는 시간 초과여도 다시 보내지 않는다", () =
   it("캐러셀(카드뉴스) 2장: 게시는 Timeout이면 1번만 보내고 실패", async () => {
     await expect(
       publishInstagramCarousel({ ...common, imageUrls: ["https://img.example/a.jpg", "https://img.example/b.jpg"] }),
-    ).rejects.toThrow("Timeout");
+    ).rejects.toMatchObject({ name: "InstagramPublishOutcomeUnknownError" }); // R2: 결과 모름 오류(다시 보내지 않음은 같음)
     expect(count("/media")).toBe(3);
     expect(count("/media_publish")).toBe(1);
   });

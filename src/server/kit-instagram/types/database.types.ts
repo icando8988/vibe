@@ -1,4 +1,4 @@
-export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "failed";
+export type PostStatus = "draft" | "scheduled" | "publishing" | "publish_unknown" | "published" | "failed";
 export type ApiKeyProvider = "openai" | "anthropic" | "gemini" | "perplexity" | "facebook_app_id" | "facebook_app_secret" | "cronjob_org_api_key" | "apify" | "pixabay" | "pexels" | "unified_config_id";
 // facebook_login: 회원 본인 Meta 앱 + Facebook 페이지. unified_login: 통합 로그인(2026-12-05). instagram_login: 옛 BYOK 방식 —
 // 2026-12-06 주인님 지시로 코드에서 삭제, DB check 제약 값이라 타입에는 남김(이 값의 연결은 게시에 쓰지 않음).

@@ -8,6 +8,8 @@ import { Button } from "@/kits/threads/components/ui/Button";
 import { deletePostAction, publishNowAction, retryUnknownPublishAction } from "@/kits/threads/lib/actions/posts";
 import { DeleteButton } from "@/kits/threads/components/posts/DeleteButton";
 import { RetryUnknownPublishButton } from "@/kits/threads/components/posts/RetryUnknownPublishButton";
+import { threadsErrorMessageForDisplay } from "@/kits/threads/lib/posts/error-message";
+import { deferralCount, KIT_MAX_DEADLINE_DEFERRALS } from "@/kits/threads/lib/posts/deferral-mark";
 
 export default async function PostDetailPage({
   params,
@@ -40,7 +42,7 @@ export default async function PostDetailPage({
       {post.status === "failed" && post.error_message && (
         <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
           <p className="font-medium">게시 실패 사유</p>
-          <p className="mt-1">{post.error_message}</p>
+          <p className="mt-1">{threadsErrorMessageForDisplay(post.error_message)}</p>
         </div>
       )}
 
@@ -76,6 +78,12 @@ export default async function PostDetailPage({
       {post.status === "scheduled" && post.scheduled_at && (
         <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
           예약 게시 시각: {new Date(post.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
+        </div>
+      )}
+      {/* 마감이 모자라 다음 예약 실행으로 미룬 글(R1B 미룸 표시, 횟수는 deferral-mark.ts). 3번 넘으면 실패 상자가 이어받는다. */}
+      {post.status === "scheduled" && deferralCount(post.error_message) > 0 && (
+        <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          처리가 오래 걸려 다음 예약 실행에 다시 시도합니다({deferralCount(post.error_message)}/{KIT_MAX_DEADLINE_DEFERRALS}). 게시는 아직 보내지 않았습니다.
         </div>
       )}
 

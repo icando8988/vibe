@@ -181,10 +181,11 @@ export async function createPostAction(
         igUserId: account.ig_user_id,
         accessToken: account.access_token,
         authMethod: account.auth_method,
+        claimFrom: { statuses: ["draft"] },
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", inserted.id);
+      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", inserted.id).in("status", ["draft", "failed"]);
     }
   }
 
@@ -218,15 +219,16 @@ export async function updatePostAction(
     .eq("user_id", user.id)
     .single();
 
-  if (!existing || existing.status === "published" || existing.status === "publishing") {
-    return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
+  // publish_unknown(결과 확인 필요)도 고치지 않는다 — 고쳐서 임시저장·예약으로 바꾸면 확인 없이 다시 게시될 수 있다(R2).
+  if (!existing || existing.status === "published" || existing.status === "publishing" || existing.status === "publish_unknown") {
+    return { error: "게시 완료되었거나 게시 중·결과 확인이 필요한 글은 수정할 수 없습니다." };
   }
 
   const status = publishMode === "schedule" ? "scheduled" : "draft";
   const schedule = publishMode === "schedule" ? await checkScheduleReady(user.id) : null;
   if (schedule?.error) return { error: schedule.error };
 
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("insta_posts")
     .update({
       caption,
@@ -235,10 +237,17 @@ export async function updatePostAction(
       scheduled_at: publishMode === "schedule" ? scheduledAt : null,
     })
     .eq("id", postId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    // R2B: 읽은 뒤 다른 창이 게시를 시작했으면 덮어쓰지 않는다(「게시 중」을 임시저장으로 되돌려 두 번 게시되는 길 막기).
+    .in("status", ["draft", "scheduled", "failed"])
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     return { error: error.message };
+  }
+  if (!saved) {
+    return { error: "게시 완료되었거나 게시 중·결과 확인이 필요한 글은 수정할 수 없습니다." };
   }
 
   if (schedule) {
@@ -258,10 +267,12 @@ export async function updatePostAction(
         igUserId: account.ig_user_id,
         accessToken: account.access_token,
         authMethod: account.auth_method,
+        claimFrom: { statuses: ["draft"] }, // R2B: 동시에 두 번 저장·게시해도 한 번만 잡힌다
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", postId);
+      // R2B: 여기 오는 오류는 잡기 전(계정 읽기)뿐이다. 다른 창이 이미 「게시 중」으로 잡은 글을 실패로 덮어쓰지 않게 draft·failed일 때만 적는다.
+      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", postId).in("status", ["draft", "failed"]);
     }
   }
 
@@ -297,12 +308,11 @@ export async function publishNowAction(formData: FormData) {
     redirect("/admin/automation/instagram/posts");
   }
 
-  // 이미 게시 완료됐거나(중복 클릭), 아직 처리 중일 가능성이 있는(updated_at이 최근인)
-  // "publishing" 건은 다시 publishPost()를 호출하지 않는다. 버튼이 disabled/hidden 처리돼
-  // 있어도 폼 자체를 다시 제출(새로고침 중 재전송 등)하면 요청이 서버까지 도달할 수 있어,
-  // 실제 게시를 트리거하는 마지막 방어선은 이 서버 쪽 상태 확인이다.
-  const alreadyHandled =
-    post.status === "published" || (post.status === "publishing" && !isPublishStuck(post.status, post.updated_at));
+  // 바로 게시는 임시저장·실패 글만. 버튼이 숨겨져 있어도 폼을 다시 제출하면 요청이 서버까지 올 수 있어,
+  // 실제 게시를 부르는 마지막 방어선은 이 서버 쪽 상태 확인이다.
+  // R2: 게시 중(멈춘 것 포함)·결과 확인 필요(publish_unknown) 글은 이미 게시됐을 수 있어 여기서 다시 보내지 않는다 —
+  // 인스타그램에서 확인한 뒤 retryUnknownPublishAction으로만 한 번 다시 게시한다.
+  const alreadyHandled = post.status !== "draft" && post.status !== "failed";
 
   if (!alreadyHandled) {
     try {
@@ -316,10 +326,51 @@ export async function publishNowAction(formData: FormData) {
         igUserId: account.ig_user_id,
         accessToken: account.access_token,
         authMethod: account.auth_method,
+        // R2B: 두 창이나 빠른 두 번 누름이 동시에 와도 draft·failed → 게시 중으로 바꾸는 쪽 하나만 보낸다.
+        claimFrom: { statuses: ["draft", "failed"] },
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", postId);
+      // R2B: 여기 오는 오류는 잡기 전(계정 읽기)뿐이다. 다른 창이 이미 「게시 중」으로 잡은 글을 실패로 덮어쓰지 않게 draft·failed일 때만 적는다.
+      await supabase.from("insta_posts").update({ status: "failed", error_message: message }).eq("id", postId).in("status", ["draft", "failed"]);
+    }
+  }
+
+  revalidatePath("/admin/automation/instagram/posts");
+  revalidatePath(`/admin/automation/instagram/posts/${postId}`);
+  redirect(`/admin/automation/instagram/posts/${postId}`);
+}
+
+/**
+ * 결과 확인 필요(publish_unknown)이거나 멈춘 게시 중 글을, 관리자가 인스타그램에서 안 올라간 것을 확인한 뒤에만 한 번 다시 게시한다(R2).
+ * 조건부로 잡아(상태가 그대로일 때만) 두 번 눌러도 한 번만 보낸다. 멈춘 게시 중 글은 화면에서 본 updated_at 그대로일 때만.
+ */
+export async function retryUnknownPublishAction(formData: FormData) {
+  const postId = String(formData.get("postId") ?? "");
+  const user = await requireProgramAccess();
+  const supabase = await createClient();
+  const { data: post } = await supabase.from("insta_posts").select("*").eq("id", postId).eq("user_id", user.id).maybeSingle();
+  if (!post) redirect("/admin/automation/instagram/posts");
+
+  const stuck = isPublishStuck(post.status, post.updated_at);
+  if (post.status === "publish_unknown" || stuck) {
+    try {
+      const account = await getInstagramAccountOrError(supabase, user.id);
+      await publishPost({
+        supabase,
+        postId: post.id,
+        userId: user.id,
+        caption: post.caption,
+        hashtags: post.hashtags ?? [],
+        igUserId: account.ig_user_id,
+        accessToken: account.access_token,
+        authMethod: account.auth_method,
+        claimFrom: stuck ? { statuses: ["publishing"], updatedAt: post.updated_at } : { statuses: ["publish_unknown"] },
+      });
+    } catch (err) {
+      // 계정 연결 확인 실패 등(게시 전): 상태는 그대로 두고 사유만 남긴다.
+      const message = err instanceof Error ? err.message : "인스타그램 연결을 확인할 수 없습니다.";
+      await supabase.from("insta_posts").update({ error_message: message }).eq("id", postId).eq("user_id", user.id).eq("status", post.status);
     }
   }
 

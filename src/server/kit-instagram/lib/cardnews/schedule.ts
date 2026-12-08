@@ -27,7 +27,8 @@ export const RETRY_DELAY_MS = 10 * 60 * 1000;
 export function isTransientPublishError(message: string): boolean {
   // 연결 끊김(InstagramConnectionLostError 문구 "연결이 끊겼습니다", 2026-12-05)도 다시 시도하지 않는다
   if (/만료|권한|끊겼|연결된 인스타그램 계정이 없|permission|expired|invalid|OAuth/i.test(message)) return false;
-  return /timeout|timed out|너무 오래|fetch failed|network|ECONNRESET|ETIMEDOUT|socket|\((5\d\d)\)|temporarily|unavailable|try again|잠시 후/i.test(message);
+  // R2: 마지막 게시 결과 모름(InstagramPublishOutcomeUnknownError 문구 "응답 없음·시간 초과")도 일시 오류로 — 다시 보내지 않고 확인 안내·이미 올라갔는지 확인을 탄다.
+  return /timeout|timed out|너무 오래|시간 초과|응답 없음|fetch failed|network|ECONNRESET|ETIMEDOUT|socket|\((5\d\d)\)|temporarily|unavailable|try again|잠시 후/i.test(message);
 }
 
 /** 다시 시도 전 중복 확인 범위 — 최근 이 시간 안에 같은 캡션으로 올라간 글이 있으면 이미 게시된 것으로 본다(v1.21) */

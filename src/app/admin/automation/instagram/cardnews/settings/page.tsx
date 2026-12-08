@@ -83,14 +83,14 @@ function KeyCard({ provider, title, description, placeholder, required, guideId,
         }}
       >
         <label className="block text-xs font-bold text-slate-300">{registered ? "새로운 API 키로 변경 등록" : "API 키 입력"}</label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             type="password"
             autoComplete="off"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={placeholder}
-            className="flex-1 rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-rose-500/50 focus:outline-hidden focus:ring-2 focus:ring-rose-500/20"
+            className="min-w-[5em] flex-1 rounded-xl border border-[#262c3d] bg-[#0d0f17] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder-slate-500 focus:border-rose-500/50 focus:outline-hidden focus:ring-2 focus:ring-rose-500/20"
           />
           <button
             type="submit"

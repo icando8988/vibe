@@ -335,3 +335,31 @@ describe("R1B: 마감 부족으로 되돌린 횟수 제한(3번 넘으면 failed
     expect(src).toContain("      connection_id: account?.connection_id ?? null,\n      error_message: null, // R1B");
   });
 });
+
+describe("R2B: 미룸 표시 규칙을 순수 파일로 떼어 냄(동작 변화 0)", () => {
+  it("deferral-mark.ts는 서버 전용이 아니고 서버 모듈을 불러오지 않는다(화면에서 가져다 쓸 수 있음)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/kits/threads/lib/posts/deferral-mark.ts", "utf8");
+    // import 문이 하나도 없다(server-only, 서버 모듈, node 모듈 모두 불러오지 않음)
+    expect(src).not.toMatch(/^\s*import\b/m);
+    expect(src).not.toMatch(/require\(/);
+  });
+
+  it("kit-dispatch가 내보내는 이름은 순수 파일의 것과 같은 것", async () => {
+    const mark = await import("@/kits/threads/lib/posts/deferral-mark");
+    const kd = await dispatch();
+    expect(kd.deferralMessage).toBe(mark.deferralMessage);
+    expect(kd.deferralCount).toBe(mark.deferralCount);
+    expect(kd.KIT_MAX_DEADLINE_DEFERRALS).toBe(mark.KIT_MAX_DEADLINE_DEFERRALS);
+    expect(kd.KIT_DEFERRAL_GIVE_UP_MESSAGE).toBe(mark.KIT_DEFERRAL_GIVE_UP_MESSAGE);
+  });
+
+  it("표시 글자와 읽기 결과는 R1B 때와 똑같다", async () => {
+    const { deferralMessage, deferralCount, DEFERRAL_MARK_LIKE, KIT_MAX_DEADLINE_DEFERRALS } = await import("@/kits/threads/lib/posts/deferral-mark");
+    expect(KIT_MAX_DEADLINE_DEFERRALS).toBe(3);
+    expect(deferralMessage(2)).toBe("[마감 미룸 2/3] 미디어 처리가 오래 걸려 게시를 보내지 않고 다음 예약 실행으로 미뤘습니다.");
+    expect(DEFERRAL_MARK_LIKE).toBe("[마감 미룸 %");
+    expect([1, 2, 3].map((n) => deferralCount(deferralMessage(n)))).toEqual([1, 2, 3]);
+    expect([deferralCount(" [마감 미룸 2/3]"), deferralCount("[마감 미룸 2]"), deferralCount(undefined), deferralCount(3)]).toEqual([0, 0, 0, 0]);
+  });
+});

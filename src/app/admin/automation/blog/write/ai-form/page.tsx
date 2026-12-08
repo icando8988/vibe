@@ -865,14 +865,14 @@ function AiFormPageInner() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">포함할 핵심 키워드 (선택, 엔터 추가)</label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={keywordInput}
                   onChange={(e) => setKeywordInput(e.target.value)}
                   onKeyDown={handleKeywordKeyDown}
                   placeholder="예: 실무팁, 생산성, 가성비 (입력 후 Enter)"
-                  className="flex-1 p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
+                  className="min-w-[5em] flex-1 p-2.5 max-sm:min-h-[44px] rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600 shadow-xs"
                 />
                 <button
                   type="button"

@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFERRAL_MARK_LIKE, KIT_DEFERRAL_GIVE_UP_MESSAGE, KIT_MAX_DEADLINE_DEFERRALS, deferralCount, deferralMessage } from "./deferral-mark";
 import { randomUUID } from "node:crypto";
 import { loadKeyring } from "@/server/distribution/connections/crypto";
 import { getServiceRpcClient } from "@/server/distribution/blog/service";
@@ -58,17 +59,8 @@ export async function sweepStuckPublishing(ownerId: string | null, now = Date.no
  * 이 글 자신의 처리로 마감이 모자랄 때(마지막 게시 직전 NotSent)만 센다. 앞 글 때문에 시작도 못 한 경우는 세지 않고 표시만 그대로 둔다.
  * 3번 되돌린 뒤 또 모자라면 보통 실패(failed) + 안내. 마지막 게시는 한 번도 보내지 않았으므로 중복 위험이 없다.
  */
-export const KIT_MAX_DEADLINE_DEFERRALS = 3;
-export const KIT_DEFERRAL_GIVE_UP_MESSAGE =
-  "영상 처리가 오래 걸려 예약 실행 시간 안에 게시하지 못했습니다(3번 미룸). 게시는 보내지 않았으니 다시 예약하거나 지금 게시해 주세요.";
-const DEFERRAL_MARK = /^\[마감 미룸 (\d+)\/\d+\]/;
-export function deferralMessage(count: number): string {
-  return `[마감 미룸 ${count}/${KIT_MAX_DEADLINE_DEFERRALS}] 미디어 처리가 오래 걸려 게시를 보내지 않고 다음 예약 실행으로 미뤘습니다.`;
-}
-export function deferralCount(errorMessage: unknown): number {
-  const m = typeof errorMessage === "string" ? DEFERRAL_MARK.exec(errorMessage) : null;
-  return m ? Number(m[1]) : 0;
-}
+// 표시 만들기와 읽기 규칙은 화면에서도 쓰도록 순수 파일 deferral-mark.ts로 뗐다(R2B). 예전 이름은 여기서도 그대로 내보낸다.
+export { KIT_MAX_DEADLINE_DEFERRALS, KIT_DEFERRAL_GIVE_UP_MESSAGE, deferralMessage, deferralCount } from "./deferral-mark";
 
 /** claim 전에 「마감 미룸」 표시가 있는 예약 글의 횟수를 읽는다. 읽지 못하면 빈 표(횟수 0으로 봄 — 그래도 게시는 보내지 않으므로 안전). */
 export async function readDeferrals(ownerId: string | null): Promise<Map<string, { count: number; message: string }>> {
@@ -76,7 +68,7 @@ export async function readDeferrals(ownerId: string | null): Promise<Map<string,
   try {
     const table = postsTable();
     if (!table) return out;
-    let query = table.select("id, error_message").eq("status", "scheduled").like("error_message", "[마감 미룸 %");
+    let query = table.select("id, error_message").eq("status", "scheduled").like("error_message", DEFERRAL_MARK_LIKE);
     if (ownerId) query = query.eq("user_id", ownerId);
     const { data, error } = await query.limit(200);
     if (error || !Array.isArray(data)) return out;

@@ -161,12 +161,12 @@ export function ExtensionSettings() {
             </div>
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             value={label}
             onChange={(event) => setLabel(event.target.value)}
             placeholder="토큰 이름 (선택, 예: 사무실 PC)"
-            className="max-sm:min-h-[44px] flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
+            className="max-sm:min-h-[44px] min-w-[5em] flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900"
           />
           <button
             type="button"
