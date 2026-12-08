@@ -169,7 +169,10 @@ function analyzeSignals(articles: NewsArticle[]): { signals: IssueSignalScore; t
   }
 }
 
-export async function collect24HourNews(topic: string): Promise<CollectedNewsResult> {
+/** Google 뉴스 RSS 요청 시간 제한(BE-COLLECT-FIXED-FETCH-TIMEOUT): 본문 읽기까지, 넘으면 그 요청만 실패로 보고 원래 흐름대로 넘어간다. */
+export const NEWS_RSS_TIMEOUT_MS = 20_000
+
+export async function collect24HourNews(topic: string, timeoutMs = NEWS_RSS_TIMEOUT_MS): Promise<CollectedNewsResult> {
   const encodedTopic = encodeURIComponent(topic)
   const googleNewsRssUrl = `https://news.google.com/rss/search?q=${encodedTopic}&hl=ko&gl=KR&ceid=KR:ko`
 
@@ -181,6 +184,7 @@ export async function collect24HourNews(topic: string): Promise<CollectedNewsRes
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       },
       next: { revalidate: 0 },
+      signal: AbortSignal.timeout(timeoutMs),
     })
 
     if (response.ok) {
@@ -196,6 +200,7 @@ export async function collect24HourNews(topic: string): Promise<CollectedNewsRes
       const fallbackUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(topic + ' 이슈')}&hl=ko&gl=KR&ceid=KR:ko`
       const res = await fetch(fallbackUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
+        signal: AbortSignal.timeout(timeoutMs),
       })
       if (res.ok) {
         const fallbackXml = await res.text()

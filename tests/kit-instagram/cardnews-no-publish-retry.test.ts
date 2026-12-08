@@ -214,6 +214,41 @@ describe("4. 게시 기록 시각 문구(postTimeLabel)", () => {
   });
 });
 
+describe("4-2. 게시 기록 사유 문구(postNoteText)", () => {
+  const legacy = "1차 실패 — 10분 뒤 한 번 더 시도합니다. 인스타그램 게시에 실패했습니다. Timeout";
+  it("예약 대기 글은 '한 번 더 시도'가 아니라 확인만 한다고 보인다", async () => {
+    const { postNoteText } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    const text = String(postNoteText({ status: "scheduled", error_message: legacy }));
+    expect(text).not.toMatch(/한 번 더 시도|다시 시도|재시도/);
+    expect(text).toContain("다시 올리지 않고");
+    expect(text).toContain("첫 시도 오류: 인스타그램 게시에 실패했습니다. Timeout");
+    expect(text.split("실패했습니다").length - 1).toBe(1);
+  });
+  it("오류 글에 '실패'가 없어도 첫 시도 오류라는 뜻은 남는다", async () => {
+    const { postNoteText } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    const text = String(postNoteText({ status: "scheduled", error_message: "1차 실패 — 10분 뒤 한 번 더 시도합니다. Timeout" }));
+    expect(text).toBe("다시 올리지 않고, 다음 실행에서 인스타그램에 올라갔는지만 확인합니다. 첫 시도 오류: Timeout");
+  });
+  it("실패로 끝난 글의 괄호 안 예전 문장도 첫 오류로 바뀐다", async () => {
+    const { postNoteText } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    const { CHECK_ON_INSTAGRAM_NOTE } = await import("@/server/kit-instagram/lib/cardnews/instagram/posts");
+    const text = String(postNoteText({ status: "failed", error_message: `${CHECK_ON_INSTAGRAM_NOTE} (${legacy})` }));
+    expect(text).toBe(`${CHECK_ON_INSTAGRAM_NOTE} (첫 오류: 인스타그램 게시에 실패했습니다. Timeout)`);
+  });
+  it("다른 사유와 빈 사유는 그대로", async () => {
+    const { postNoteText } = await import("@/server/kit-instagram/lib/cardnews/instagram/postsClient");
+    expect(postNoteText({ status: "failed", error_message: "인스타그램 게시에 실패했습니다. Invalid image format" })).toBe("인스타그램 게시에 실패했습니다. Invalid image format");
+    expect(postNoteText({ status: "scheduled", error_message: null })).toBeNull();
+  });
+  it("두 화면이 사유를 그대로 찍지 않고 postNoteText를 쓴다", () => {
+    for (const f of ["src/components/kit-instagram/cardnews/CardnewsPostsSection.tsx", "src/components/kit-instagram/cardnews/studio/InstagramPublishPanel.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src).toContain("postNoteText(p)");
+      expect(src).not.toMatch(/text-(amber|red)-\d+[^"]*"[^>]*>\{p\.error_message\}/);
+    }
+  });
+});
+
 describe("5. 소스 고정", () => {
   const src = readFileSync("src/server/kit-instagram/lib/cardnews/instagram/posts.ts", "utf8");
   it("예약 게시가 글을 다시 scheduled로 돌리는 곳이 없음", () => {

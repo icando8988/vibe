@@ -125,7 +125,8 @@ describe("채널 안내가 현재 구현과 일치", () => {
     // 화면 쪽 어디에도 남은 사용처가 없다
     const files = (readdirSync(join(root, "src"), { recursive: true }) as string[]).map((f) => f.split(sep).join("/")).filter((f) => /\.tsx?$/.test(f));
     expect(files.filter((f) => /\b(ModeTable|modeAvailability|MODE_LABEL)\b/.test(readFileSync(join(root, "src", f), "utf8")))).toEqual([]);
-  });
+    // src 전체 훑기: 시험용 DB 시험과 함께 돌면 5초를 넘길 수 있어 아래 링크 시험처럼 20초
+  }, 20_000);
 
   it("IdLine은 조회 미연결을 단정하지 않는다", () => {
     const out = html(createElement(IdLine, { label: "자산 ID", value: "x" }));

@@ -3,7 +3,7 @@
 import { useRef } from "react";
 
 /** 확인 단추가 나타난 직후 이 시간 동안은 누름을 받지 않는다(빠른 두 번 누름·Enter 반복이 바로 실행되지 않게). */
-export const CONFIRM_ARM_MS = 400;
+export const CONFIRM_ARM_MS = 600;
 
 /**
  * 「삭제 → 정말 삭제」처럼 같은 자리에서 두 번 눌러 확인하는 단추용(Design 12-07 R4, Tester 관찰).

@@ -62,6 +62,21 @@ export function postTimeLabel(p: TimedPost): string {
   return `${formatKst(p.created_at)} 등록`;
 }
 
+/** 예전 수정본(10분 뒤 한 번 더)이 사유 앞에 붙여 저장한 문장. 지금은 다시 올리지 않으므로 화면에 그대로 보이면 안 된다. */
+const LEGACY_RETRY_NOTE = /1차 실패\s*[—-]\s*10분 뒤 한 번 더 시도합니다\.\s*/;
+
+/**
+ * 게시 기록 한 줄의 사유 문구 — 저장된 사유는 그대로 두고 화면 문구만 지금 동작에 맞춘다(2026-12-08).
+ * 예약 대기 글: 다시 올리지 않고 다음 실행에서 올라갔는지만 확인한다. 실패로 끝난 글: 괄호 안 예전 문장을 첫 오류로 바꾼다.
+ * 저장된 오류 글에 이미 '실패했습니다'가 들어 있으므로 앞에 같은 말을 다시 붙이지 않는다(12-08 R1).
+ */
+export function postNoteText(p: { status: InstaPostStatus; error_message: string | null }): string | null {
+  const note = p.error_message;
+  if (!note || !LEGACY_RETRY_NOTE.test(note)) return note;
+  if (p.status === "scheduled") return note.replace(LEGACY_RETRY_NOTE, "다시 올리지 않고, 다음 실행에서 인스타그램에 올라갔는지만 확인합니다. 첫 시도 오류: ");
+  return note.replace(LEGACY_RETRY_NOTE, "첫 오류: ");
+}
+
 /** 목록에서 한 건을 바로 「취소」로 바꾼다(다시 불러오기 전 화면 반영) */
 export function markCanceled<T extends { id: string; status: InstaPostStatus }>(list: T[], id: string): T[] {
   return list.map((p) => (p.id === id ? { ...p, status: "canceled" } : p));

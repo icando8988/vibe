@@ -8,9 +8,9 @@ import { CONFIRM_ARM_MS, useConfirmArm } from "@/components/library/confirm-guar
 /** 자료실 삭제 확인 보호(Design 12-07 R4, Tester 관찰): 같은 자리 두 번 누름 방지·그만두기 뒤 초점 되돌리기. */
 const src = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
-describe("확인 단추 0.4초 보호", () => {
+describe("확인 단추 0.6초 보호", () => {
   afterEach(() => vi.useRealTimers());
-  it("arm() 뒤 0.4초 안에는 ready() 거짓, 0.4초부터 참", () => {
+  it("arm() 뒤 0.6초 안에는 ready() 거짓, 0.6초부터 참", () => {
     let g: ReturnType<typeof useConfirmArm> | null = null;
     function Probe() {
       g = useConfirmArm();
@@ -20,11 +20,11 @@ describe("확인 단추 0.4초 보호", () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);
     g!.arm();
-    expect(CONFIRM_ARM_MS).toBe(400);
+    expect(CONFIRM_ARM_MS).toBe(600);
     expect(g!.ready()).toBe(false);
-    vi.setSystemTime(10_399);
+    vi.setSystemTime(10_599);
     expect(g!.ready()).toBe(false);
-    vi.setSystemTime(10_400);
+    vi.setSystemTime(10_600);
     expect(g!.ready()).toBe(true);
   });
 });
