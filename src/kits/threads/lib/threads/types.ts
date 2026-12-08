@@ -43,6 +43,8 @@ export interface PublishThreadsPostParams {
   videoUrl?: string | null;
   imageUrls?: string[];
   mediaItems?: Array<{ url: string; type?: "IMAGE" | "VIDEO" }>;
+  /** 실행 마감 시각(Date.now() 기준 ms). 마지막 게시 직전 남은 시간이 130초보다 적으면 게시를 보내지 않는다. 없으면 확인하지 않음. */
+  deadlineAt?: number;
 }
 
 export interface PublishThreadsPostResult {

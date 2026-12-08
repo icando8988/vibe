@@ -168,6 +168,8 @@ describe("5. Threads 키트 컨테이너 만들기·게시 단계(지휘자 승�
     expect(src).toContain("return parseThreadsResponse<ThreadsTokenExchangeResponse>(response);");
     expect(src).toContain("return parseThreadsResponse<ThreadsLongLivedTokenResponse>(response);");
     expect(src).toContain("return parseThreadsResponse<ThreadsUserProfile>(response);");
-    expect(src.match(/parsePostingResponse<ThreadsContainerResponse>\(response\)/g)).toHaveLength(3);
+    // BE-THREADS-PUBLISH-SAFETY: 컨테이너 만들기 3곳이 시간 제한 있는 postContainer 하나를 함께 쓴다(그 안에서 parsePostingResponse).
+    expect(src.match(/parsePostingResponse<ThreadsContainerResponse>\(response\)/g)).toHaveLength(1);
+    expect(src.match(/return postContainer\(`\$\{GRAPH_BASE\}\/v1\.0\/\$\{threadsUserId\}\/threads`, body\);/g)).toHaveLength(3);
   });
 });
