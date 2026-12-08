@@ -6,6 +6,7 @@ import { getNanoBananaConfig, type NanoBananaModelType } from "./nanoBananaModel
 import { generateGeminiImage } from "./geminiImage";
 import { generateOperatorJson } from "./operatorJson";
 import { COPY_WORDS, copiedPhrases } from "@/server/kit-instagram/lib/cardnews/referenceCopy";
+import { safeFetch } from "@/server/kit-instagram/lib/cardnews/safeFetch";
 
 // blog(AutoBlog) AI 글쓰기 폼의 5가지 톤 옵션과 동일하게 맞춘다.
 export type ThreadsTone = "전문적" | "친근함" | "설득력있는" | "격식있는" | "위트있는";
@@ -58,20 +59,55 @@ const THREADS_SYSTEM_PROMPT = `너는 세계에서 가장 유능한 Threads 콘�
 
 게시글을 만든 후에는 추가 해설이나 설명 없이 바로 출력하면 됩니다.`;
 
-async function fetchUrlExcerpt(url: string): Promise<string | null> {
+export const REF_FETCH_TIMEOUT_MS = 4000;
+export const MAX_REFERENCE_URLS = 3;
+export const REF_FETCH_MAX_BYTES = 1024 * 1024;
+
+/** 본문을 max바이트까지만 읽고 나머지는 받지 않는다(끊음). */
+export async function readCapped(res: Response, max: number): Promise<string> {
+  const reader = res.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let n = 0;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(url, {
-      signal: controller.signal,
+    while (n < max) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const take = value.subarray(0, max - n);
+      chunks.push(take);
+      n += take.length;
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  const buf = new Uint8Array(n);
+  let o = 0;
+  for (const c of chunks) {
+    buf.set(c, o);
+    o += c.length;
+  }
+  return new TextDecoder("utf-8").decode(buf);
+}
+
+/**
+ * 참고 주소 발췌(BE-THREADS-REFURL-SAFEFETCH, Claude-master msg_93f8aed6c337).
+ * safeFetch로 공개 주소만 가져온다(내부·사설 주소 차단, DNS 결과 고정, 넘겨주기마다 다시 검사).
+ * 시간 제한은 본문 읽기까지 이어지고, 본문은 앞 1MB까지만 읽는다. 실패하면 null(그 주소만 빼고 계속).
+ */
+export async function fetchUrlExcerpt(url: string, timeoutMs = REF_FETCH_TIMEOUT_MS): Promise<string | null> {
+  try {
+    const { response: res } = await safeFetch(url, {
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       },
     });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    const html = await res.text();
+    if (!res.ok) {
+      res.body?.cancel().catch(() => {});
+      return null;
+    }
+    const html = await readCapped(res, REF_FETCH_MAX_BYTES);
 
     const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch?.[1]?.trim() ?? "";
@@ -99,7 +135,10 @@ export async function generatePostContent(
   const keywords = (input.keywords ?? []).filter((k) => k.trim().length > 0);
   const keywordLine = keywords.length > 0 ? `\n포함할 키워드: ${keywords.join(", ")}` : "";
 
-  const referenceUrls = (input.referenceUrls ?? []).filter((u) => u.trim().length > 0);
+  // 화면(참고 주소 칸 3개)과 같게 서버에서도 앞 3개까지만 가져온다(BE-SAFEFETCH-HARDEN-FOLLOWUP, Claude-master msg_8efd11f06b71)
+  const referenceUrls = (Array.isArray(input.referenceUrls) ? input.referenceUrls : [])
+    .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+    .slice(0, MAX_REFERENCE_URLS);
   let referenceLine = "";
   if (referenceUrls.length > 0) {
     const fetchedExcerpts = await Promise.all(

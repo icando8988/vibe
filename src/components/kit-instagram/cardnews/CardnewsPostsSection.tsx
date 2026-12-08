@@ -5,7 +5,7 @@
 // 피드 글과 같은 화면에서 보고 예약을 취소한다. 조회·취소는 카드뉴스 API(`/api/automation/instagram/cardnews/instagram/posts`, 회원 본인 글만) 그대로.
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { markCanceled, postTimeLabel, useScheduledPostCancel, type InstaPostStatus } from "@/server/kit-instagram/lib/cardnews/instagram/postsClient";
+import { markCanceled, postNoteText, postTimeLabel, useScheduledPostCancel, type InstaPostStatus } from "@/server/kit-instagram/lib/cardnews/instagram/postsClient";
 
 interface CardnewsPost {
   id: string;
@@ -95,7 +95,7 @@ export function CardnewsPostsSection() {
                   </button>
                 )}
                 {(p.status === "failed" || p.status === "scheduled") && p.error_message && (
-                  <span className={`w-full ${p.status === "failed" ? "text-red-400" : "text-amber-400"}`}>{p.error_message}</span>
+                  <span className={`w-full ${p.status === "failed" ? "text-red-400" : "text-amber-400"}`}>{postNoteText(p)}</span>
                 )}
                 {/* 게시됨 안내(이미 올라감 확인·주소 확인 못함 등, 2026-12-05) */}
                 {p.status === "published" && p.error_message && <span className="w-full text-slate-400">ℹ️ {p.error_message}</span>}

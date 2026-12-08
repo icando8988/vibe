@@ -85,5 +85,6 @@ describe("세 키트가 공용 호출을 쓴다", () => {
     expect(files.length).toBeGreaterThan(100);
     const hits = files.filter((p) => /api\.perplexity\.ai\/(chat\/completions|v1\/sonar)/.test(readFileSync(join(ROOT, "src", p), "utf8")));
     expect(hits).toEqual([]);
-  });
+    // src 전체 훑기: 시험용 DB 시험과 함께 돌면 5초를 넘길 수 있어 channel-release 링크 시험처럼 20초
+  }, 20_000);
 });

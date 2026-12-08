@@ -1,6 +1,7 @@
 import 'server-only'
 import { callPerplexityAgent } from '@/server/ai/perplexity-agent'
 import * as cheerio from 'cheerio'
+import { safeFetch } from '@/server/kit-instagram/lib/cardnews/safeFetch'
 
 // threads/shots의 "AI 콘텐츠 3종 수집 패턴"(docs/PLATFORM_PATTERNS.md §2)을 blog에 이식한 버전.
 // 다른 점: threads/shots는 후보 자체가 곧 게시글 본문이지만, blog는 후보가 "주제 + 키워드"
@@ -21,16 +22,59 @@ export function stripHtml(html: string): string {
     .trim()
 }
 
-/** 응답 인코딩을 Content-Type 헤더(없으면 <meta charset>)로 감지해서 디코딩한다. */
-async function fetchHtml(url: string): Promise<string> {
-  const response = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AIMaster-Blog/1.0)' },
-  })
-  if (!response.ok) {
-    throw new Error(`페이지를 가져오지 못했습니다. (${response.status})`)
+export const FETCH_HTML_TIMEOUT_MS = 15_000
+export const FETCH_HTML_MAX_BYTES = 5 * 1024 * 1024
+
+/** 본문을 max바이트까지만 받고 나머지는 끊는다(넘으면 앞부분만 쓴다). */
+export async function readCappedBytes(res: Response, max: number): Promise<Uint8Array> {
+  const reader = res.body?.getReader()
+  if (!reader) return new Uint8Array(0)
+  const chunks: Uint8Array[] = []
+  let n = 0
+  try {
+    while (n < max) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const take = value.subarray(0, max - n)
+      chunks.push(take)
+      n += take.length
+    }
+  } finally {
+    reader.cancel().catch(() => {})
   }
-  const buffer = await response.arrayBuffer()
-  const contentType = response.headers.get('content-type') ?? ''
+  const out = new Uint8Array(n)
+  let o = 0
+  for (const c of chunks) {
+    out.set(c, o)
+    o += c.length
+  }
+  return out
+}
+
+/**
+ * 응답 인코딩을 Content-Type 헤더(없으면 <meta charset>)로 감지해서 디코딩한다.
+ * BE-KITS-COLLECTOR-SAFEFETCH(Claude-master msg_87e1b21d87c4): 공개 주소만 가져온다(safeFetch: 내부·사설 주소 차단,
+ * DNS 결과 고정, 넘겨주기마다 다시 검사). 15초 제한은 본문 읽기까지, 본문은 앞 5MB만. 목록 페이지 속 링크도 이 함수를 지난다.
+ */
+export async function fetchHtml(url: string, timeoutMs = FETCH_HTML_TIMEOUT_MS): Promise<string> {
+  const signal = AbortSignal.timeout(timeoutMs)
+  let buffer: Uint8Array
+  let contentType: string
+  try {
+    const { response } = await safeFetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AIMaster-Blog/1.0)' },
+      signal,
+    })
+    if (!response.ok) {
+      response.body?.cancel().catch(() => {})
+      throw new Error(`페이지를 가져오지 못했습니다. (${response.status})`)
+    }
+    contentType = response.headers.get('content-type') ?? ''
+    buffer = await readCappedBytes(response, FETCH_HTML_MAX_BYTES)
+  } catch (e) {
+    if (signal.aborted) throw new Error('페이지를 가져오지 못했습니다. (시간 초과)')
+    throw e
+  }
   let charset = contentType.match(/charset=([^;]+)/i)?.[1]?.trim().toLowerCase()
   if (!charset) {
     const head = new TextDecoder('utf-8').decode(buffer.slice(0, 2000))
@@ -197,14 +241,34 @@ export interface NewsblurFeedSummary {
 }
 
 const NEWSBLUR_BASE = 'https://www.newsblur.com'
+export const COLLECT_FETCH_TIMEOUT_MS = 20_000
+
+/**
+ * 수집용 고정 주소 요청(NewsBlur)의 시간 제한(BE-COLLECT-FIXED-FETCH-TIMEOUT, Claude-master msg_82ea8650144f).
+ * 신호는 응답 본문 읽기(json)까지 이어지고, 시간이 넘으면 영어 오류 대신 한국어 문구를 던진다.
+ */
+async function withCollectTimeout<T>(timeoutMessage: string, ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const signal = AbortSignal.timeout(ms)
+  try {
+    return await run(signal)
+  } catch (e) {
+    if (signal.aborted) throw new Error(timeoutMessage)
+    throw e
+  }
+}
 
 /** NewsBlur 방식: 아이디/비밀번호로 로그인해서 세션 쿠키를 발급받는다. */
-export async function newsblurLogin(username: string, password: string): Promise<string> {
+export async function newsblurLogin(username: string, password: string, timeoutMs = COLLECT_FETCH_TIMEOUT_MS): Promise<string> {
+  return withCollectTimeout('NewsBlur 로그인에 실패했습니다. (시간 초과)', timeoutMs, (signal) => newsblurLoginWith(username, password, signal))
+}
+
+async function newsblurLoginWith(username: string, password: string, signal: AbortSignal): Promise<string> {
   const body = new URLSearchParams({ username, password })
   const response = await fetch(`${NEWSBLUR_BASE}/api/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
+    signal,
   })
 
   const setCookie = response.headers.get('set-cookie')
@@ -220,9 +284,14 @@ export async function newsblurLogin(username: string, password: string): Promise
 }
 
 /** 로그인한 사용자가 NewsBlur에서 구독 중인 피드 목록을 가져온다. */
-export async function fetchNewsblurFeeds(sessionCookie: string): Promise<NewsblurFeedSummary[]> {
+export async function fetchNewsblurFeeds(sessionCookie: string, timeoutMs = COLLECT_FETCH_TIMEOUT_MS): Promise<NewsblurFeedSummary[]> {
+  return withCollectTimeout('NewsBlur 구독 피드 목록을 가져오지 못했습니다. (시간 초과)', timeoutMs, (signal) => fetchNewsblurFeedsWith(sessionCookie, signal))
+}
+
+async function fetchNewsblurFeedsWith(sessionCookie: string, signal: AbortSignal): Promise<NewsblurFeedSummary[]> {
   const response = await fetch(`${NEWSBLUR_BASE}/reader/feeds`, {
     headers: { Cookie: sessionCookie },
+    signal,
   })
   if (!response.ok) {
     throw new Error(`NewsBlur 구독 피드 목록을 가져오지 못했습니다. (${response.status})`)
@@ -243,9 +312,15 @@ export async function fetchNewsblurStories(
   sessionCookie: string,
   feedId: string,
   maxItems = 5,
+  timeoutMs = COLLECT_FETCH_TIMEOUT_MS,
 ): Promise<RssItemSummary[]> {
+  return withCollectTimeout('NewsBlur 피드 글 목록을 가져오지 못했습니다. (시간 초과)', timeoutMs, (signal) => fetchNewsblurStoriesWith(sessionCookie, feedId, maxItems, signal))
+}
+
+async function fetchNewsblurStoriesWith(sessionCookie: string, feedId: string, maxItems: number, signal: AbortSignal): Promise<RssItemSummary[]> {
   const response = await fetch(`${NEWSBLUR_BASE}/reader/feed/${feedId}`, {
     headers: { Cookie: sessionCookie },
+    signal,
   })
   if (!response.ok) {
     throw new Error(`NewsBlur 피드 글 목록을 가져오지 못했습니다. (${response.status})`)

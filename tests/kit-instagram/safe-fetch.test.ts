@@ -1,7 +1,7 @@
 /**
  * safeFetch(카드뉴스 리메이크 수집·분석이 회원이 준 바깥 주소를 가져올 때 쓰는 안전 요청) — undici 7.30.5 올림과 함께(Claude-master msg_6af7a5f3ce63).
  * 실제 undici Agent·실제 fetch·로컬 http 서버로 확인한다(네트워크 없음).
- * DNS는 흉내: *.pub.test → 공개 주소(203.0.113.x), evil.test → 사설 주소.
+ * DNS는 흉내: *.pub.test → 공개 주소(8.8.8.8, 1.1.1.1), evil.test → 사설 주소.
  * 시험 쪽에서 Agent를 감싸, safeFetch가 고정(pin)한 주소를 기록하고 실제 접속만 로컬 서버(127.0.0.1)로 돌린다.
  */
 import { createServer, type Server } from "node:http";
@@ -16,8 +16,8 @@ vi.mock("node:dns/promises", () => ({
   lookup: async (host: string) => {
     h.dns.push(host);
     if (host === "evil.test") return [{ address: "10.0.0.7", family: 4 }];
-    if (host === "mixed.test") return [{ address: "203.0.113.9", family: 4 }, { address: "192.168.0.2", family: 4 }];
-    if (host.endsWith(".pub.test")) return [{ address: "203.0.113.10", family: 4 }];
+    if (host === "mixed.test") return [{ address: "1.1.1.1", family: 4 }, { address: "192.168.0.2", family: 4 }];
+    if (host.endsWith(".pub.test")) return [{ address: "8.8.8.8", family: 4 }];
     return [];
   },
 }));
@@ -78,7 +78,7 @@ describe("safeFetch: 실제 undici로 공개 주소만", () => {
     const { response, finalUrl } = await safeFetch(`http://a.pub.test:${port}/ok`);
     expect(await response.text()).toBe(`안녕 a.pub.test:${port}`);
     expect(finalUrl.href).toBe(`http://a.pub.test:${port}/ok`);
-    expect(h.pinned).toEqual(["203.0.113.10"]);
+    expect(h.pinned).toEqual(["8.8.8.8"]);
     expect(h.dns).toEqual(["a.pub.test"]);
   });
   it("넘겨주기(302)는 직접 따라가며 주소마다 다시 검사", async () => {
@@ -92,7 +92,7 @@ describe("safeFetch: 실제 undici로 공개 주소만", () => {
     const { safeFetch, BlockedUrlError } = await mod();
     await expect(safeFetch(`http://a.pub.test:${port}/to-private`)).rejects.toBeInstanceOf(BlockedUrlError);
     await expect(safeFetch(`http://a.pub.test:${port}/to-evil`)).rejects.toThrow("내부·사설 네트워크 주소는 수집할 수 없습니다.");
-    expect(h.pinned).toEqual(["203.0.113.10", "203.0.113.10"]); // 첫 공개 주소에만 접속, 내부 쪽은 접속 전에 멈춤
+    expect(h.pinned).toEqual(["8.8.8.8", "8.8.8.8"]); // 첫 공개 주소에만 접속, 내부 쪽은 접속 전에 멈춤
   });
   it("내부 주소는 처음부터 접속 없이 막음(localhost·사설 IP·IPv6 대응 주소·사설이 섞인 DNS·인증 정보·다른 프로토콜)", async () => {
     const { safeFetch, BlockedUrlError } = await mod();

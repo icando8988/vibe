@@ -11,7 +11,7 @@ import { renderCardToJpegBlob } from "@/server/kit-instagram/lib/cardnews/render
 import { createClient } from "@/server/kit-instagram/lib/cardnews/supabase/client";
 import { formatKst, kstLocalToIso } from "@/server/kit-instagram/lib/cardnews/schedule";
 import { SchedulePublishingControl } from "./SchedulePublishingControl";
-import { markCanceled, postTimeLabel, useScheduledPostCancel } from "@/server/kit-instagram/lib/cardnews/instagram/postsClient";
+import { markCanceled, postNoteText, postTimeLabel, useScheduledPostCancel } from "@/server/kit-instagram/lib/cardnews/instagram/postsClient";
 
 interface Status {
   connected: boolean;
@@ -208,8 +208,8 @@ export function InstagramPublishPanel() {
                 <span>{postTimeLabel(p)}</span>
                 <span className="text-slate-500">· {p.page_count}장{p.ig_username ? ` · @${p.ig_username}` : ""}</span>
                 {p.permalink && <a href={p.permalink} target="_blank" rel="noreferrer" className="font-bold text-pink-300 underline">게시물 보기</a>}
-                {p.status === "failed" && p.error_message && <span className="w-full text-red-300">{p.error_message}</span>}
-                {p.status === "scheduled" && p.error_message && <span className="w-full text-amber-300">{p.error_message}</span>}
+                {p.status === "failed" && p.error_message && <span className="w-full text-red-300">{postNoteText(p)}</span>}
+                {p.status === "scheduled" && p.error_message && <span className="w-full text-amber-300">{postNoteText(p)}</span>}
                 {p.status === "published" && p.error_message && <span className="w-full text-slate-400">ℹ️ {p.error_message}</span>}
                 {p.status === "scheduled" && (
                   <button type="button" disabled={!!canceling} onClick={() => void cancel(p.id)} className={`${BTN_GHOST} ml-auto px-2 py-1 text-[11px]`}><X className="h-3 w-3" /> {canceling === p.id ? "취소하는 중..." : "예약 취소"}</button>

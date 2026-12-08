@@ -2,41 +2,15 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { Agent } from "undici";
+import { isBlockedAddress } from "@/server/net/blocked-address";
 
 // 외부 웹페이지를 대신 가져오는 API(크롤링·미리보기·이미지)가 서버 내부망·사설 주소로
 // 요청을 보내지 못하게 막는다(SSRF 방지). 리디렉트도 한 번씩 다시 검사한다.
 
 const MAX_REDIRECTS = 5;
 
-function isPrivateIPv4(ip: string): boolean {
-  const [a, b] = ip.split(".").map(Number);
-  return (
-    a === 0 ||
-    a === 10 ||
-    a === 127 ||
-    (a === 100 && b! >= 64 && b! <= 127) ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b! >= 16 && b! <= 31) ||
-    (a === 192 && (b === 0 || b === 168)) ||
-    (a === 198 && (b === 18 || b === 19)) ||
-    a! >= 224
-  );
-}
-
-function isPrivateIP(ip: string): boolean {
-  if (isIP(ip) === 4) return isPrivateIPv4(ip);
-  if (isIP(ip) !== 6) return true;
-  const v6 = new URL(`http://[${ip}]/`).hostname.slice(1, -1).toLowerCase();
-  if (v6.startsWith("::ffff:")) {
-    // URL은 ::ffff:127.0.0.1도 ::ffff:7f00:1로 정규화한다.
-    const words = v6.slice(7).split(":").map((part) => parseInt(part, 16));
-    if (words.length !== 2 || words.some((n) => !Number.isFinite(n))) return true;
-    return isPrivateIPv4([words[0]! >> 8, words[0]! & 255, words[1]! >> 8, words[1]! & 255].join("."));
-  }
-  if (v6.startsWith("::")) return true;
-  const first = parseInt(v6.split(":")[0]!, 16);
-  return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
-}
+// 주소 판정은 배포 쓰레드와 같은 공용 판정을 쓴다(2000::/3 허용 목록, BE-PRIVATE-ADDR-POLICY-UNIFY, Claude-master msg_0d87d5a4a4cf).
+// 접속 방식(http·https, 아무 포트, 넘김 5번, IPv4 고정 접속, 한국어 오류)은 이 파일 그대로다.
 
 export class BlockedUrlError extends Error {}
 
@@ -68,7 +42,7 @@ async function resolvePublicUrl(raw: string) {
   if (addresses.length === 0) {
     throw new BlockedUrlError("주소를 찾을 수 없습니다. 도메인을 확인해주세요.");
   }
-  if (addresses.some((value) => isPrivateIP(value.address))) {
+  if (addresses.some((value) => isBlockedAddress(value.address))) {
     throw new BlockedUrlError("내부·사설 네트워크 주소는 수집할 수 없습니다.");
   }
   return { url, addresses };

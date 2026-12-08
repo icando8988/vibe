@@ -19,7 +19,7 @@ export function LibraryItemActions({ id, title, ext }: { id: string; title: stri
   const [mode, setMode] = useState<"idle" | "rename" | "confirmTrash">("idle");
   const [name, setName] = useState(title);
   const [error, setError] = useState<string | null>(null);
-  // Design 12-07 R4: 확인 단추는 나타난 직후 0.4초 누름을 받지 않고, 그만두기·취소·저장 뒤에는 초점을 원래 단추로 되돌린다
+  // Design 12-07 R4: 확인 단추는 나타난 직후 0.6초 누름을 받지 않고, 그만두기·취소·저장 뒤에는 초점을 원래 단추로 되돌린다
   const guard = useConfirmArm();
   const trashRef = useRef<HTMLButtonElement>(null);
   const renameRef = useRef<HTMLButtonElement>(null);
