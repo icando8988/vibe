@@ -74,7 +74,8 @@ describe("쓰레드 서버 액션: 자료실 문서", () => {
       h.doc = doc;
       h.outs = [BODY];
       const r = await gen({ libraryDocId: DOC });
-      expect(r).toEqual({ content: BODY, libraryDocUsed: false, copied: [] });
+      // 형식 문제는 이유를 알려 줌(글감 2단계), 없음·빈 문서는 기본 안내
+      expect(r).toEqual({ content: BODY, libraryDocUsed: false, copied: [], ...(doc.ok === false && doc.code === "doc_unsupported" ? { libraryDocNote: expect.stringContaining("hwp는 아직 안 됨") } : {}) });
       expect(h.users).toHaveLength(1);
       expect(h.users[0]).not.toContain("자료실 문서");
     }

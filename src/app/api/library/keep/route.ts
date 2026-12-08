@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const j = await request.json();
     if (j && typeof j === "object") body = j as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: LIBRARY_ERROR_TEXT.invalid_input }, { status: 400 });
+    // 본문이 없거나 JSON이 아니어도 바로 400을 주지 않는다 — 서비스가 권한(403)을 먼저 보고 그다음 invalid_input(400)
   }
   const r = await keepKitImageInLibrary({ url: body.url });
   if (!r.ok) return NextResponse.json({ error: LIBRARY_ERROR_TEXT[r.code] }, { status: STATUS[r.code] ?? 500 });

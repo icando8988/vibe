@@ -19,10 +19,11 @@ export async function GET(request: Request) {
   const u = new URL(request.url);
   const target = u.searchParams.get("target");
   const doc = target === "doc";
-  if (!doc && !isKitTarget(target)) return NextResponse.json({ error: LIBRARY_ERROR_TEXT.invalid_input }, { status: 400 });
   const page = Number(u.searchParams.get("page") ?? "1");
   const r = await listLibraryItems({ tab: "all", format: doc ? "document" : "image", q: u.searchParams.get("q") ?? undefined, page: Number.isFinite(page) ? page : 1 });
+  // 권한(403)을 먼저 알리고 그다음 대상 형식(400) — Tester 관찰 2026-12-07
   if (!r.ok) return NextResponse.json({ error: LIBRARY_ERROR_TEXT[r.code] }, { status: STATUS[r.code] ?? 500 });
+  if (!doc && !isKitTarget(target)) return NextResponse.json({ error: LIBRARY_ERROR_TEXT.invalid_input }, { status: 400 });
   return NextResponse.json({
     items: r.items.map((i) => ({ id: i.id, title: i.title, ext: i.ext, thumbUrl: i.thumbUrl, usable: doc ? docUsable(i) : kitUsable(i) })),
     total: r.total,
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     const j = await request.json();
     if (j && typeof j === "object") body = j as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: LIBRARY_ERROR_TEXT.invalid_input }, { status: 400 });
+    // 본문이 없거나 JSON이 아니어도 바로 400을 주지 않는다 — 서비스가 권한(403)을 먼저 보고 그다음 invalid_input(400)
   }
   const r = await copyLibraryItemToKit({ id: body.id, target: body.target });
   if (!r.ok) return NextResponse.json({ error: LIBRARY_ERROR_TEXT[r.code] }, { status: STATUS[r.code] ?? 500 });

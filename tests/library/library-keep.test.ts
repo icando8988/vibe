@@ -155,6 +155,16 @@ describe("미리보기(실제 sharp)", () => {
 });
 
 describe("서버 주소·화면 소스", () => {
+  it("블로그 편집기(D 2단계): 본문에서 고른 그림 주소를 따라가는 보관 단추 하나, 늘 붙여 두고 칸만 숨김", () => {
+    const b = readFileSync("src/app/admin/automation/blog/_components/RichTextEditor.tsx", "utf8");
+    expect(b).toContain("useEditorState({");
+    expect(b).toContain("e?.isActive('image') ? e.getAttributes('image').src : null");
+    expect(b).toContain("<KeepInLibrary url={selectedImageSrc} />");
+    expect(b).toContain("selectedImageSrc ? 'w-[150px] shrink-0' : 'hidden'");
+    // 감싸는 칸·부품에 key={selectedImageSrc}를 붙이면 그림을 바꿀 때마다 새로 만들어져 「보관됨」이 사라진다(Tester 제안 2026-12-07)
+    expect(b).not.toContain("key={selectedImageSrc}");
+    expect(b.split("<KeepInLibrary ")).toHaveLength(2);
+  });
   it("서버 주소는 keepKitImageInLibrary에 url만 넘김", () => {
     const r = readFileSync("src/app/api/library/keep/route.ts", "utf8");
     expect(r).toContain("keepKitImageInLibrary({ url: body.url })");

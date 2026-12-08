@@ -95,10 +95,15 @@ export type LibraryErrorCode =
   | "storage_error"
   | "db_error"
   | "kit_unsupported"
-  | "doc_unsupported";
+  | "doc_unsupported"
+  | "doc_no_text"
+  | "doc_encrypted"
+  | "doc_unreadable";
 
 /** 글감 문서 크기 상한(묶음 C: 내려받아 메모리에서 읽으므로 작게) */
 export const LIBRARY_DOC_MAX_BYTES = 2 * 1024 * 1024;
+/** pdf·docx·pptx·xlsx 글감 상한(글자 뽑기 2단계, Claude-master 승인 20MB) */
+export const LIBRARY_DOC_RICH_MAX_BYTES = 20 * 1024 * 1024;
 
 /** 상한 안내용 MB 표기(1MB = 1,048,576바이트, 소수 없이) */
 export function mbText(bytes: number): string {
@@ -107,7 +112,10 @@ export function mbText(bytes: number): string {
 
 export const LIBRARY_ERROR_TEXT: Record<LibraryErrorCode, string> = {
   kit_unsupported: "프로그램에는 jpg·png·webp 그림만 가져갈 수 있습니다(heic·음악·영상·문서는 아직 안 됨).",
-  doc_unsupported: `글감으로는 ${mbText(LIBRARY_DOC_MAX_BYTES)} 이하 txt·md 문서만 쓸 수 있습니다(pdf·docx·hwp는 아직 안 됨).`,
+  doc_unsupported: `글감으로는 txt·md(${mbText(LIBRARY_DOC_MAX_BYTES)} 이하)와 pdf·docx·pptx·xlsx(${mbText(LIBRARY_DOC_RICH_MAX_BYTES)} 이하) 문서만 쓸 수 있습니다(hwp는 아직 안 됨).`,
+  doc_no_text: "글자를 읽을 수 없는 문서입니다(스캔한 PDF·그림만 있는 문서 등).",
+  doc_encrypted: "암호가 걸린 문서라 글자를 읽을 수 없습니다. 암호를 푼 파일로 다시 올려 주세요.",
+  doc_unreadable: "문서가 너무 크거나 복잡해 글자를 읽지 못했습니다(앞 20쪽·15초까지만 읽습니다).",
   denied: "승인된 관리자만 자료실을 쓸 수 있습니다.",
   not_ready: "자료실 저장소가 아직 연결되지 않았습니다.",
   not_installed: "자료실이 아직 설치되지 않았습니다(DB 적용 전).",
@@ -819,22 +827,37 @@ export async function copyToKit(
 
 // ── 묶음 C: 자료실 문서를 AI 글감으로(주인님 결정 2026-12-07, 1단계 txt·md) ──
 /** 글감으로 읽는 문서 형식(그대로 읽힘). pdf·docx·hwp는 글자 뽑는 꾸러미가 필요해 2단계 */
-export const LIBRARY_DOC_EXTS: readonly string[] = ["txt", "md"];
+export const LIBRARY_DOC_PLAIN_EXTS: readonly string[] = ["txt", "md"];
+/** 글자 뽑기가 필요한 형식(doc-extract.ts: jszip·unpdf) */
+export const LIBRARY_DOC_RICH_EXTS: readonly string[] = ["pdf", "docx", "pptx", "xlsx"];
+export const LIBRARY_DOC_EXTS: readonly string[] = [...LIBRARY_DOC_PLAIN_EXTS, ...LIBRARY_DOC_RICH_EXTS];
+export const docMaxBytes = (ext: string) => (LIBRARY_DOC_RICH_EXTS.includes(ext) ? LIBRARY_DOC_RICH_MAX_BYTES : LIBRARY_DOC_MAX_BYTES);
 /** 문구 AI에 넘기는 최대 글자 수(카드뉴스 수집 글과 같은 4,000자) */
 export const LIBRARY_DOC_MAX_CHARS = 4000;
 export const docUsable = (item: { kind: string; ext: string; byteSize?: number; byte_size?: number }) =>
-  item.kind === "document" && LIBRARY_DOC_EXTS.includes(item.ext) && Number(item.byteSize ?? item.byte_size ?? 0) <= LIBRARY_DOC_MAX_BYTES;
+  item.kind === "document" && LIBRARY_DOC_EXTS.includes(item.ext) && Number(item.byteSize ?? item.byte_size ?? 0) <= docMaxBytes(item.ext);
 
 /** UTF-8로 읽고(깨진 글자는 대체), 첫 BOM 제거, 줄끝 통일, 글자 수 상한(이모지 안 쪼갬) */
 export function docText(bytes: Uint8Array, max = LIBRARY_DOC_MAX_CHARS): string {
-  const t = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+  return cleanDocText(new TextDecoder("utf-8").decode(bytes), max);
+}
+/** 뽑은 글자 정리(첫 BOM 제거·줄끝 통일·글자 수 상한) */
+export function cleanDocText(raw: string, max = LIBRARY_DOC_MAX_CHARS): string {
+  const t = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
   return Array.from(t).slice(0, max).join("").trim();
+}
+
+/** 글감 문서를 못 쓴 이유 중 회원에게 알려 줄 것(형식·글자 없음·너무 큼). 나머지(없음·권한)는 null → 화면 기본 안내 */
+export function docFailNote(code: LibraryErrorCode): string | null {
+  return code === "doc_unsupported" || code === "doc_no_text" || code === "doc_encrypted" || code === "doc_unreadable" ? LIBRARY_ERROR_TEXT[code] : null;
 }
 
 export async function readDocText(
   deps: LibraryDeps,
   download: (path: string) => Promise<Res<Uint8Array>>,
   input: { id?: unknown },
+  /** pdf·docx·pptx·xlsx 글자 뽑기(없으면 그 형식은 doc_unsupported) */
+  extract?: (ext: string, bytes: Uint8Array) => Promise<{ ok: true; text: string } | { ok: false; reason: string }>,
 ): Promise<{ ok: true; title: string; text: string } | Fail> {
   const g = await gate(deps);
   if ("ok" in g) return g;
@@ -842,9 +865,20 @@ export async function readDocText(
   if ("ok" in row) return row;
   if (row.deleted_at) return fail("not_found");
   if (!docUsable(row)) return fail("doc_unsupported");
+  const rich = LIBRARY_DOC_RICH_EXTS.includes(row.ext);
+  if (rich && !extract) return fail("doc_unsupported");
   const src = await download(row.storage_path);
   if (!src.ok) return fail("storage_error");
-  return { ok: true, title: row.title, text: docText(src.data) };
+  if (!rich) return { ok: true, title: row.title, text: docText(src.data) };
+  let r: { ok: true; text: string } | { ok: false; reason: string };
+  try {
+    r = await extract!(row.ext, src.data);
+  } catch {
+    r = { ok: false, reason: "unreadable" }; // 뽑기 쪽 예외가 화면 오류문·500으로 새지 않게(R2)
+  }
+  if (!r.ok) return fail(r.reason === "no_text" ? "doc_no_text" : r.reason === "encrypted" ? "doc_encrypted" : "doc_unreadable");
+  const text = cleanDocText(r.text);
+  return text ? { ok: true, title: row.title, text } : fail("doc_no_text");
 }
 
 // ── 묶음 D: 키트 그림 → 자료실에 보관(주인님 결정 2026-12-07, 키트 → 자료실 비공개 복사, 900MiB 안) ──

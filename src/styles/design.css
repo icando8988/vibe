@@ -619,12 +619,40 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-lib-rename-field input { flex: 1 1 auto; min-width: 0; min-height: 44px; }
 .ds-lib-rename-ext { flex: none; color: var(--ds-muted); font-weight: 700; }
 .ds-lib-item-actions .ds-lib-error { flex-basis: 100%; }
-/* Design 12-07 R2(Tester msg_f3f207db2c09): 카드 폭 기준. 기본은 한 칸(위아래, 카드 폭 채움). 카드 안쪽이 16rem 이상이고 단추가 둘(평소)일 때만 한 줄 — 삭제 확인 단계(셋)는 늘 위아래. 화면 폭 아닌 카드 폭이라 220~259px 카드도 안전. */
+/* Design 12-07 R3(주인님 캡처 지시, R2 위아래 큰 단추 대신): 목록(카드·표) 줄 단추는 작은 글자 단추 「이름수정 | 삭제」·「되살리기 | 영구 삭제」 한 줄.
+   보이는 글은 작게, 누르는 칸은 높이 44px 그대로. 이름 입력 줄(.ds-lib-rename)과 상세 화면 휴지통 큰 단추는 그대로. 카드 폭 기준(container)이라 화면 폭과 무관. */
 .ds-lib-card { container-type: inline-size; }
-.ds-lib-card .ds-lib-item-actions:not(.ds-lib-rename) { display: grid; grid-template-columns: minmax(0, 1fr); }
-.ds-lib-card .ds-lib-item-actions .ds-button { justify-content: center; padding-inline: .6rem; }
-.ds-lib-card .ds-lib-item-actions .ds-lib-error { grid-column: 1 / -1; }
-@container (min-width: 16rem) { .ds-lib-card .ds-lib-item-actions:not(.ds-lib-rename):not(:has(> .ds-button:nth-of-type(3))) { grid-template-columns: minmax(0, 1fr) auto; } }
+.ds-lib-acts { flex-wrap: wrap; align-items: center; gap: 0; }
+.ds-lib-act { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .35rem; border: 0; border-radius: 8px; background: none; color: var(--ds-blue-dark); font: inherit; font-size: .78rem; font-weight: 800; line-height: 1.25; text-align: left; word-break: keep-all; overflow-wrap: normal; cursor: pointer; }
+.ds-lib-acts > .ds-lib-act:first-child { padding-inline-start: 0; }
+.ds-lib-act--danger { color: var(--ds-error); }
+.ds-lib-act:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.ds-lib-act:focus-visible { outline: 3px solid var(--ds-blue); outline-offset: 2px; }
+.ds-lib-act:disabled { color: var(--ds-muted); cursor: wait; }
+.ds-lib-sep { color: var(--ds-muted); font-size: .78rem; user-select: none; }
+.ds-lib-acts .ds-lib-error { flex-basis: 100%; }
+.ds-lib-card .ds-lib-item-actions.ds-lib-acts { padding: 0 .85rem .35rem; }
+/* 한 줄에 들지 않는 카드에서는 위아래 두 줄로 쌓고 막대는 숨긴다(줄 끝·줄 머리에 막대만 남지 않게). 재어 본 한 줄 폭(여백 빼고): 이름수정|삭제 약 108px(가장 좁은 136px 카드에도 듦), 정말 삭제(휴지통)|그만두기 약 194px, 되살리기|영구 삭제 약 141px, 되살리기|정말 영구 삭제 약 174px */
+@container (max-width: 230px) {
+  .ds-lib-card .ds-lib-item-actions.ds-lib-acts:has(.ds-lib-act--confirm) { flex-direction: column; align-items: flex-start; }
+  .ds-lib-card .ds-lib-item-actions.ds-lib-acts:has(.ds-lib-act--confirm) > .ds-lib-act { padding-inline-start: 0; }
+  .ds-lib-card .ds-lib-item-actions.ds-lib-acts:has(.ds-lib-act--confirm) .ds-lib-sep { display: none; }
+}
+@container (max-width: 200px) {
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts:has(.ds-lib-act--confirm) { flex-direction: column; align-items: flex-start; }
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts:has(.ds-lib-act--confirm) > .ds-lib-act { padding-inline-start: 0; }
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts:has(.ds-lib-act--confirm) .ds-lib-sep { display: none; }
+}
+@container (max-width: 170px) {
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts { flex-direction: column; align-items: flex-start; }
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts > .ds-lib-act { padding-inline-start: 0; }
+  .ds-lib-card .ds-lib-trash-actions.ds-lib-acts .ds-lib-sep { display: none; }
+}
+/* 표는 옆으로 넘겨 보는 칸(.ds-lib-table-wrap)이라 단추 줄이 꺾이지 않게 칸 폭을 내용만큼(오류 글은 아래 줄 전체) */
+.ds-lib-table .ds-lib-acts { display: grid; grid-template-columns: repeat(3, max-content); justify-content: start; }
+.ds-lib-table .ds-lib-acts .ds-lib-error { grid-column: 1 / -1; contain: inline-size; }
+@media (max-width: 760px) { .ds-lib-card .ds-lib-item-actions.ds-lib-acts { padding-inline: .65rem; } }
+@media (forced-colors: active) { .ds-lib-act { color: LinkText; } .ds-lib-act:disabled { color: GrayText; } }
 /* 올리기 끝난 뒤 안내 */
 .ds-lib-done { display: grid; gap: .6rem; padding: 1rem 1.1rem; border: 1px solid #86efac; border-radius: 14px; background: #f0fdf4; }
 .ds-lib-done h2 { margin: 0; font-size: 1.05rem; }

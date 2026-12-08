@@ -256,7 +256,9 @@ export function PostForm({
       });
       setLibraryDocNote(
         libraryDoc && textResult.libraryDocUsed === false
-          ? "고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다."
+          ? textResult.libraryDocNote
+            ? `${textResult.libraryDocNote} 문서 없이 썼습니다.`
+            : "고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다."
           : textResult.copied?.length
             ? `AI 글에 문서 문장과 그대로 겹치는 구절이 남았습니다: ${textResult.copied.join(" / ")} — 직접 고쳐 주세요.`
             : null,
@@ -467,7 +469,7 @@ export function PostForm({
           </div>
         </div>
 
-        {/* 📄 자료실 문서 글감(묶음 C 2단계 2026-12-07): 내 자료실 txt·md를 참고 자료로(카드뉴스 문구와 같은 규칙) */}
+        {/* 📄 자료실 문서 글감(묶음 C 2단계 2026-12-07): 내 자료실 txt·md·pdf·docx·pptx·xlsx를 참고 자료로(카드뉴스 문구와 같은 규칙) */}
         <div className="space-y-1.5">
           <span className="block text-xs font-medium text-neutral-500">참고 자료실 문서 (선택)</span>
           <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">

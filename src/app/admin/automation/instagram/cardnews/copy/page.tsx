@@ -27,7 +27,7 @@ export default function CopyPage() {
   const [collectedMiss, setCollectedMiss] = useState(false);
   // 📄 자료실 문서 글감(묶음 C 2026-12-07): 고른 문서 id·제목(이 화면에서만, 문구를 만들 때 서버가 글을 읽음)
   const [libraryDoc, setLibraryDoc] = useState<{ id: string; title: string } | null>(null);
-  const [libraryDocMiss, setLibraryDocMiss] = useState(false);
+  const [libraryDocMiss, setLibraryDocMiss] = useState<string | null>(null);
 
   if (!plan.topic.trim()) return <NeedPlan>먼저 1단계에서 분야와 핵심 주제를 입력해주세요.</NeedPlan>;
 
@@ -71,7 +71,7 @@ export default function CopyPage() {
       const made = data.pages as Pick<CardPage, "headline" | "sub" | "icon" | "layout" | "points" | "number">[];
       setCopyNote(Array.isArray(data.copied) ? (data.copied as string[]) : []);
       setCollectedMiss(collectedOn && data.collectedUsed === false);
-      setLibraryDocMiss(!!libraryDoc && data.libraryDocUsed === false);
+      setLibraryDocMiss(libraryDoc && data.libraryDocUsed === false ? (typeof data.libraryDocNote === "string" ? `${data.libraryDocNote} 문서 없이 썼습니다.` : "고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다.") : null);
       update((d) => ({
         ...d,
         // 장 수가 같으면 이미 만든 배경 이미지는 그대로 둔다(장 번호 기준).
@@ -120,15 +120,15 @@ export default function CopyPage() {
           {libraryDoc ? (
             <>
               <span>📄 참고 문서: 「{libraryDoc.title}」 — 글(앞 4,000자)을 문구 AI에 함께 넘깁니다. AI 사용량이 조금 늘 수 있습니다.</span>
-              <button type="button" className="min-h-[44px] rounded-lg border border-white/20 px-3" onClick={() => { setLibraryDoc(null); setLibraryDocMiss(false); }}>
+              <button type="button" className="min-h-[44px] rounded-lg border border-white/20 px-3" onClick={() => { setLibraryDoc(null); setLibraryDocMiss(null); }}>
                 문서 빼기
               </button>
             </>
           ) : (
-            <span>내 자료실의 txt·md 문서를 참고 자료로 붙일 수 있습니다.</span>
+            <span>내 자료실의 txt·md·pdf·docx·pptx·xlsx 문서를 참고 자료로 붙일 수 있습니다.</span>
           )}
-          <LibraryPicker target="doc" label={libraryDoc ? "다른 문서 고르기" : undefined} disabled={loading} onPicked={(id, title) => { setLibraryDoc({ id, title }); setLibraryDocMiss(false); }} />
-          {libraryDocMiss && <span role="status">고른 문서를 읽지 못해(지워졌거나 형식이 맞지 않을 수 있습니다) 문서 없이 썼습니다.</span>}
+          <LibraryPicker target="doc" label={libraryDoc ? "다른 문서 고르기" : undefined} disabled={loading} onPicked={(id, title) => { setLibraryDoc({ id, title }); setLibraryDocMiss(null); }} />
+          {libraryDocMiss && <span role="status">{libraryDocMiss}</span>}
         </div>
       )}
 
