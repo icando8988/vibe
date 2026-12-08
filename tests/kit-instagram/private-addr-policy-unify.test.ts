@@ -5,7 +5,7 @@
  * 3. 배포 쓰레드 쪽 판정은 예전(29f1b483)과 같다(기댓값 표는 옛 함수로 직접 뽑아 맞춘 것).
  * 접속 방식(http 허용, 포트, 넘김)은 그대로라 여기서는 주소 판정만 본다. 네트워크 없음, DNS는 흉내.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("node:dns/promises", () => ({
@@ -42,6 +42,13 @@ const NEWLY_BLOCKED = [
 const NEWLY_ALLOWED = ["192.0.1.1", "192.0.43.10", "192.0.255.1"];
 const STILL_BLOCKED = ["192.0.0.1", "192.0.2.1", "10.0.0.1", "127.0.0.1", "169.254.169.254", "::1", "::ffff:127.0.0.1", "fd00::1", "fe80::1", "ff02::1", "64:ff9b::a00:1", "2002:a00:1::"];
 const STILL_ALLOWED = ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111", "2001:4860:4860::8888", "2404:6800:4004:80a::200e"];
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/server/kit-instagram/lib/cardnews/safeFetch");
+  await import("@/server/distribution/automation/threads/safe-fetch");
+  await import("@/server/net/blocked-address");
+}, 60_000);
 
 describe("카드뉴스 safeFetch: 공용 판정으로 바뀐 동작", () => {
   it.each(NEWLY_BLOCKED)("새로 막힘 %s", async (ip) => expect(await kitBlocks(ip)).toBe(true));

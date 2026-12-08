@@ -6,6 +6,8 @@ import { loadNewsblurKeyring, openNewsblurPassword, NEWSBLUR_KEY_MISSING, NEWSBL
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
+// 글감 후보 만들기 AI 한도 240초(BE-LOGIN-AI-TIMEOUT)가 화면 한도 안에 들도록 300초로 둔다.
+export const maxDuration = 300
 
 import {
   newsblurLogin,

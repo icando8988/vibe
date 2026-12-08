@@ -3,6 +3,7 @@ import { callPerplexityAgent } from "@/server/ai/perplexity-agent";
 import * as cheerio from "cheerio";
 import { safeFetch } from "@/server/kit-instagram/lib/cardnews/safeFetch";
 import { ensureParagraphBreaks } from "./formatContent";
+import { timedFetch, AI_TIMEOUT_MESSAGE, OPENAI_EXPAND_TIMEOUT_MS, OPENAI_BATCH_TIMEOUT_MS } from "@/server/http/timed-fetch";
 
 // docs/PLATFORM_PATTERNS.md §2 "AI 콘텐츠 3종 수집 패턴"을 그대로 재사용한다
 // (shots/threads와 구조 100%, 프롬프트만 인스타그램 캡션 규격에 맞춤).
@@ -399,7 +400,8 @@ export async function expandCaptionIfShort(caption: string, title: string, apiKe
   if (caption.length >= MIN_CAPTION_LENGTH) return caption;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    // 시간 제한 45초(2026-12-09): 넘으면 아래 catch가 원본 캡션을 돌려준다.
+    const response = await timedFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -417,7 +419,7 @@ export async function expandCaptionIfShort(caption: string, title: string, apiKe
         max_tokens: 1200,
         temperature: 0.7,
       }),
-    });
+    }, OPENAI_EXPAND_TIMEOUT_MS, AI_TIMEOUT_MESSAGE);
 
     if (!response.ok) return caption;
     const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
@@ -439,7 +441,8 @@ export async function structureInstaCandidates(params: {
     throw new Error("OpenAI API 키가 없습니다. 설정 > API 키 설정에서 본인의 OpenAI API 키를 등록해주세요.");
   }
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  // 시간 제한 240초(2026-12-09): 후보 여러 개(최대 14,000토큰)를 한 번에 만들어 길다. 부르는 화면 한도 300초 안.
+  const response = await timedFetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -462,7 +465,7 @@ export async function structureInstaCandidates(params: {
       max_tokens: 14000,
       temperature: 0.6,
     }),
-  });
+  }, OPENAI_BATCH_TIMEOUT_MS, AI_TIMEOUT_MESSAGE);
 
   if (!response.ok) {
     const errorBody = await response.text();

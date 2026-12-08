@@ -2,7 +2,7 @@
  * R2B(Claude-master msg_02352c8f680f 3번): 쓰레드 글 수정은 결과 확인 필요(publish_unknown) 글을 막는다(인스타와 같음).
  * 읽은 뒤 예약 실행이 잡았거나 상태가 바뀐 글도 덮어쓰지 않는다. DB 오류 영어 문구는 한국어 안내로 돌려준다.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -76,6 +76,11 @@ beforeEach(() => {
   db.onThrow = null;
   db.publishes = 0;
 });
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/kits/threads/lib/actions/posts");
+}, 60_000);
 
 describe("쓰레드 글 수정 막기", () => {
   it.each(["publish_unknown", "publishing", "published"])("%s 글은 고칠 수 없다(저장 0번)", async (status) => {

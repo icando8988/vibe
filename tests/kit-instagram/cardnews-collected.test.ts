@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * 카드뉴스 기획 📥 수집 콘텐츠 불러오기(주인님 직접 지시 2026-12-07, Claude-master 배정 msg_d203b3ce5f09·msg_125c287a948e, CC-BACKEND-01).
@@ -77,6 +77,12 @@ async function get() {
   const res = await GET();
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/app/api/automation/instagram/cardnews/copy/route");
+  await import("@/app/api/automation/instagram/cardnews/collected/route");
+}, 60_000);
 
 describe("1. 목록 정리(collected.ts)", () => {
   it("출처 이름·한 줄 요약·제목 없음", async () => {

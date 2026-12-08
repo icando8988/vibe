@@ -4,7 +4,7 @@
  * AI·Supabase 실호출 없음.
  */
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -38,6 +38,11 @@ async function gen(extra: Record<string, unknown> = {}) {
   return generateContentAction({ topic: "몽골 여행", tone: "친근함", keywords: [], referenceUrls: [], ...extra });
 }
 const BODY = "울란바토르에서 출발한 일행은 초원을 따라 이백 킬로미터를 달려 첫 야영지에 도착했다";
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/kits/threads/lib/actions/ai");
+}, 60_000);
 
 describe("쓰레드 서버 액션: 자료실 문서", () => {
   it("문서 id → 서버가 읽은 글을 AI 호출 한 번에 참고 자료로, libraryDocUsed true·copied 빈 목록", async () => {

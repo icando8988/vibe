@@ -4,7 +4,7 @@
  * 가짜 DB는 글 상태를 실제로 기억하고, 조건(eq·in)이 붙은 update를 그 순간 상태로 판정한다.
  * 쓰레드: 결과 확인 필요 글 수정 막기, 영어 실패 문구 한국어 안내.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -86,6 +86,12 @@ beforeEach(() => {
   db.accountError = null;
   db.afterRead = null;
 });
+
+// 무거운 모듈을 미리 불러 둔다(첫 시험이 불러오기 시간을 떠안아 바쁠 때 기본 5초를 넘던 흔들림 막기, BE-TEST-FLAKY-TIMING).
+beforeAll(async () => {
+  await import("@/server/kit-instagram/lib/actions/posts");
+  await import("@/kits/threads/lib/actions/posts");
+}, 60_000);
 
 describe("인스타 지금 게시: 동시에 두 번 → 게시 1번", () => {
   it.each(["draft", "failed"])("%s 글을 두 창에서 동시에 지금 게시", async (status) => {
