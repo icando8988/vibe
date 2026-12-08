@@ -13,7 +13,7 @@ import type { InstagramAuthMethod } from "@/server/kit-instagram/types/database.
 export type { InstagramAuthMethod };
 
 // 게시 함수·graphBaseFor는 공용 기준 코드 publish.ts로 옮겼다(2026-10-19, 동작 같음). 기존 import 호환을 위해 다시 내보낸다.
-export { graphBaseFor, publishInstagramPost, publishInstagramCarousel } from "./publish";
+export { graphBaseFor, publishInstagramPost, publishInstagramCarousel, isInstagramPublishOutcomeUnknown, InstagramPublishOutcomeUnknownError } from "./publish";
 export type { PublishInstagramPostInput, PublishInstagramPostResult, PublishInstagramCarouselInput } from "./publish";
 
 async function parseGraphResponse<T>(response: Response): Promise<T> {

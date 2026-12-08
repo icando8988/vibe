@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
 import { memberSchedulerState } from "@/kits/threads/lib/posts/memberScheduler";
 import { SchedulePublishingControl } from "@/kits/threads/components/posts/SchedulePublishingControl";
+import { deferralCount, KIT_MAX_DEADLINE_DEFERRALS } from "@/kits/threads/lib/posts/deferral-mark";
 
 const FILTERS: Array<{ value: PostStatus | "all"; label: string }> = [
   { value: "all", label: "전체" },
@@ -88,12 +89,17 @@ export default async function PostsPage({
                 <Link href={`/admin/automation/threads/posts/${post.id}`} className="flex min-w-0 flex-1 items-center gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-neutral-900">{post.content}</p>
-                    <p className="mt-1 flex items-center gap-2 text-xs text-neutral-500">
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
                       <span>
                         {post.status === "scheduled" && post.scheduled_at
                           ? `예약: ${new Date(post.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`
                           : new Date(post.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
                       </span>
+                      {post.status === "scheduled" && deferralCount(post.error_message) > 0 && (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
+                          미룸 {deferralCount(post.error_message)}/{KIT_MAX_DEADLINE_DEFERRALS}
+                        </span>
+                      )}
                       {post.video_filename && (
                         <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-neutral-600">
                           🎬 {post.video_filename}

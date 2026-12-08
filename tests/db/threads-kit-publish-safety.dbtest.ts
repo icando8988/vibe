@@ -100,8 +100,8 @@ describe("멈춘 「게시 중」 정리", () => {
     expect((claim.rows as Array<{ post_id: string }>).map((r) => r.post_id)).not.toContain(P_STUCK);
   });
 
-  it("관리자가 아닌 주인 글은 트리거가 거절(코드는 한 건씩 바꿔 나머지는 진행)", async () => {
-    expect(await run(db, "service_role", null, SWEEP(P_MEMBER_STUCK, MEMBER))).toMatchObject({ ok: false, code: "42501" });
+  it("관리자가 아닌 주인 글도 publish_unknown으로 정리된다(R2 3-2 트리거 수정 뒤, 옛 동작은 42501)", async () => {
+    expect(await run(db, "service_role", null, SWEEP(P_MEMBER_STUCK, MEMBER))).toMatchObject({ ok: true, rows: [{ id: P_MEMBER_STUCK }] });
   });
 });
 

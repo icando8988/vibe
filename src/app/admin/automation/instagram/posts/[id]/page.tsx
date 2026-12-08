@@ -5,7 +5,8 @@ import { createClient } from "@/server/kit-instagram/lib/supabase/server";
 import { getInstaAccountForUser } from "@/server/kit-instagram/lib/instagram/memberAccount";
 import { StatusBadge } from "@/components/kit-instagram/posts/StatusBadge";
 import { Button } from "@/components/kit-instagram/ui/Button";
-import { deletePostAction, publishNowAction } from "@/server/kit-instagram/lib/actions/posts";
+import { deletePostAction, publishNowAction, retryUnknownPublishAction } from "@/server/kit-instagram/lib/actions/posts";
+import { RetryUnknownPublishButton } from "@/components/kit-instagram/posts/RetryUnknownPublishButton";
 import { DeleteButton } from "@/components/kit-instagram/posts/DeleteButton";
 import { PublishButton } from "@/components/kit-instagram/posts/PublishButton";
 import { SendToWorkspaceButton } from "@/components/kit-instagram/posts/SendToWorkspaceButton";
@@ -42,18 +43,12 @@ export default async function PostDetailPage({
 
   const imageUrls = (slides ?? []).map((s) => s.image_url).filter((url): url is string => !!url);
 
-  // "publishing"은 정상적으로는 몇 초~몇 분 안에 published/failed로 넘어가지만,
-  // 서버가 처리 도중 죽는 등의 이유로 그 상태에 영영 멈춰 재시도할 방법이 없어지는
-  // 경우를 막기 위해 재시도 가능한 상태로 취급한다. 단, 아직 처리 중일 가능성이 있는
-  // (updated_at이 최근인) "publishing"까지 재시도를 허용하면, 진행 중인 게시 요청 위에
-  // 똑같은 요청을 한 번 더 보내 인스타그램에 중복 게시될 수 있다. 그래서 일정 시간
-  // 이상 지난 "publishing"만 멈춘 것으로 보고 재시도를 허용한다.
+  // "publishing"은 정상적으로는 몇 초~몇 분 안에 published/failed로 넘어가지만, 서버가 처리 도중 죽으면 그 상태에 멈춘다.
+  // R2: 멈춘 글(360초 넘음)과 결과 확인 필요(publish_unknown) 글은 마지막 게시를 보냈을 수 있어 바로 게시·수정은 막고,
+  // 인스타그램에서 안 올라간 것을 확인한 뒤 「안 올라감 확인 — 다시 게시」로만 한 번 다시 보낸다.
   const publishStuck = isPublishStuck(post.status, post.updated_at);
-  const isEditable =
-    post.status === "draft" ||
-    post.status === "scheduled" ||
-    post.status === "failed" ||
-    publishStuck;
+  const needsCheck = post.status === "publish_unknown" || publishStuck;
+  const isEditable = post.status === "draft" || post.status === "scheduled" || post.status === "failed";
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -96,6 +91,17 @@ export default async function PostDetailPage({
       {post.status === "scheduled" && post.scheduled_at && (
         <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
           예약 게시 시각: {new Date(post.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
+        </div>
+      )}
+
+      {needsCheck && (
+        <div className="mb-6 rounded-lg border border-orange-300 bg-orange-50 p-4 text-sm text-orange-900">
+          <p className="font-medium">인스타그램에서 실제로 올라갔는지 먼저 확인하세요.</p>
+          <p className="mt-1">
+            {publishStuck ? "게시 처리가 중간에 멈춰 결과를 확인하지 못했습니다. " : ""}
+            중복 게시를 막으려고 다시 보내지 않았습니다. 올라가지 않은 것을 확인한 경우에만 아래 단추로 한 번 다시 게시할 수 있고, 예약 실행은 이 글을 다시 보내지 않습니다.
+          </p>
+          {post.error_message && <p className="mt-1">{post.error_message}</p>}
         </div>
       )}
 
@@ -157,6 +163,7 @@ export default async function PostDetailPage({
             <PublishButton disabled={!account} />
           </form>
         )}
+        {needsCheck && <RetryUnknownPublishButton action={retryUnknownPublishAction} postId={post.id} disabled={!account} />}
         <form action={deletePostAction}>
           <input type="hidden" name="postId" value={post.id} />
           <DeleteButton variant="solid" />

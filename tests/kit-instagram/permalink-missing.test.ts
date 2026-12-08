@@ -61,7 +61,8 @@ describe("1. 게시 함수", () => {
   it("게시(media_publish) 자체가 실패하면 예전처럼 실패(주소 단계까지 가지 않음)", async () => {
     const { publishInstagramPost } = await import("@/server/kit-instagram/lib/instagram/publish");
     const calls = mockFetch([ok({ id: "C1" }), ok({ status_code: "FINISHED" }), { status: 500, body: { error: { message: "Timeout", code: 2 } } }]);
-    await expect(publishInstagramPost({ ...base, imageUrl: "https://x/a.jpg" })).rejects.toThrow("Timeout");
+    // R2(BE-INSTA-PUBLISH-SAFETY): Meta 500 "Timeout"은 게시됐을 수 있어 결과 모름 오류로 바뀜(실패·주소 단계 안 감은 같음)
+    await expect(publishInstagramPost({ ...base, imageUrl: "https://x/a.jpg" })).rejects.toMatchObject({ name: "InstagramPublishOutcomeUnknownError" });
     expect(calls).toHaveLength(3);
   });
 });

@@ -11,6 +11,23 @@ import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
 import { getThreadsAccountForUser } from "@/kits/threads/lib/threads/memberAccount";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ensureMemberSchedulerRunning, memberCronjobKey, memberSchedulerMode, platformSchedulerEnabled } from "@/kits/threads/lib/posts/memberScheduler";
+import { threadsErrorMessageForDisplay } from "@/kits/threads/lib/posts/error-message";
+
+const EDIT_BLOCKED_MESSAGE = "게시 완료되었거나 게시 중·결과 확인이 필요한 글은 수정할 수 없습니다.";
+
+/**
+ * R2C: 지금 게시의 실패 기록. 여기 오는 오류는 publishPost가 글을 잡기 전(계정 읽기 등)뿐이다 —
+ * publishPost는 draft·scheduled·failed일 때만 「게시 중」으로 잡고, 잡은 뒤 오류는 안에서 처리해 결과로 돌려준다.
+ * 그래서 아직 아무도 안 잡은 글에만 실패를 적는다. 다른 창이 이미 잡은 「게시 중」 글을 실패로 덮으면
+ * 다시 게시할 수 있게 되어 중복 게시 위험이 생긴다.
+ */
+async function markFailedIfNotClaimed(supabase: Awaited<ReturnType<typeof createClient>>, postId: string, message: string) {
+  await supabase
+    .from("threads_posts")
+    .update({ status: "failed", error_message: message })
+    .eq("id", postId)
+    .in("status", ["draft", "scheduled", "failed"]);
+}
 
 export interface PostActionState {
   error?: string;
@@ -125,7 +142,7 @@ export async function createPostAction(
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("threads_posts").update({ status: "failed", error_message: message }).eq("id", inserted.id);
+      await markFailedIfNotClaimed(supabase, inserted.id, message);
     }
   }
 
@@ -154,8 +171,9 @@ export async function updatePostAction(
     .eq("user_id", user.id)
     .single();
 
-  if (!existing || existing.status === "published" || existing.status === "publishing") {
-    return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
+  // R2B: publish_unknown(결과 확인 필요)도 고치지 않는다 — 고쳐서 임시저장·예약으로 바꾸면 확인 없이 다시 게시될 수 있다(인스타와 같음).
+  if (!existing || existing.status === "published" || existing.status === "publishing" || existing.status === "publish_unknown") {
+    return { error: EDIT_BLOCKED_MESSAGE };
   }
 
   const status = publishMode === "schedule" ? "scheduled" : "draft";
@@ -167,7 +185,7 @@ export async function updatePostAction(
     catch (error) { return { error: error instanceof Error ? error.message : "Threads 연결을 확인할 수 없습니다." }; }
   }
 
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("threads_posts")
     .update({
       content,
@@ -179,10 +197,17 @@ export async function updatePostAction(
       error_message: null, // R1B: 다시 저장하면 「마감 미룸」 횟수도 처음부터
     })
     .eq("id", postId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    // R2B: 읽은 뒤 예약 실행이 잡았거나 결과 확인 필요로 바뀐 글은 덮어쓰지 않는다.
+    .in("status", ["draft", "scheduled", "failed"])
+    .select("id")
+    .maybeSingle();
 
   if (error) {
-    return { error: error.message };
+    return { error: threadsErrorMessageForDisplay(error.message) ?? "게시글 저장에 실패했습니다." };
+  }
+  if (!saved) {
+    return { error: EDIT_BLOCKED_MESSAGE };
   }
 
   if (schedule) {
@@ -204,7 +229,7 @@ export async function updatePostAction(
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("threads_posts").update({ status: "failed", error_message: message }).eq("id", postId);
+      await markFailedIfNotClaimed(supabase, postId, message);
     }
   }
 
@@ -258,7 +283,7 @@ export async function publishNowAction(formData: FormData) {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-    await supabase.from("threads_posts").update({ status: "failed", error_message: message }).eq("id", postId);
+    await markFailedIfNotClaimed(supabase, postId, message);
   }
 
   revalidatePath("/admin/automation/threads/posts");

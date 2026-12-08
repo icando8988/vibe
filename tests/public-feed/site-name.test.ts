@@ -7,13 +7,15 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 describe("HOME-01 사이트명 작심천일", () => {
-  it("헤더·푸터·쪽 제목, 가칭 없음, 기존 로그인·관리 링크 유지", () => {
+  it("헤더·푸터·쪽 제목, 가칭 없음, 로그인 링크 유지, 공개 머리줄에 관리 링크 없음", () => {
     const header = renderToStaticMarkup(createElement(SiteHeader));
     expect(header).toContain('<a class="ds-brand" aria-label="작심천일 홈" href="/"><span class="ds-brand-symbol" aria-hidden="true">↗</span><span>작심천일</span></a>');
     expect(header).not.toContain("임시 이름");
     expect(header).toContain('href="/login"');
     expect(header).toContain('<a class="ds-account-link" href="/login">로그인/가입</a>');
-    expect(header).toContain('<a href="/admin/distribution">SNS 관리</a>');
+    // SNS 관리 링크는 주인님 결정(12-09 가안)으로 공개 머리줄에서 뺐다. 관리자 화면 메뉴에는 그대로 있다.
+    expect(header).not.toContain('SNS 관리');
+    expect(header).not.toContain('/admin');
     expect(header).toContain('<a href="/about">도전 이야기</a><a href="/stories">이야기 목록</a><a href="/how-it-works">참여 안내</a><a href="/books">책 준비 안내</a>');
     const footer = renderToStaticMarkup(createElement(SiteFooter));
     expect(footer).toContain('<p class="ds-footer-title">작심천일</p>');

@@ -43,6 +43,7 @@ export default async function DashboardPage() {
     draft: 0,
     scheduled: 0,
     publishing: 0,
+    publish_unknown: 0,
     published: 0,
     failed: 0,
   };
@@ -321,7 +322,8 @@ export default async function DashboardPage() {
 
       {/* 5. 5종 포스팅 상태 요약 카운터 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {(Object.keys(counts) as PostStatus[]).map((status) => (
+        {/* R2: 결과 확인 필요 칸은 그런 글이 있을 때만(평소 5칸 배치 그대로) */}
+        {(Object.keys(counts) as PostStatus[]).filter((status) => status !== "publish_unknown" || counts.publish_unknown > 0).map((status) => (
           <div key={status} className="rounded-xl border border-[#262c3d] bg-[#161922] p-4 shadow-xs">
             <div className="text-2xl font-bold text-slate-100">{counts[status]}</div>
             <div className="mt-2">

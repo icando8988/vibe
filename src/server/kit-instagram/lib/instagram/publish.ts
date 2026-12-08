@@ -56,6 +56,32 @@ export function classifyGraphError(body: unknown): { kind: InstagramConnectionLo
   return null;
 }
 
+// ── 게시 안전 장치(BE-INSTA-PUBLISH-SAFETY, Claude-master msg_de66f7ff0b21 R2) ──
+// 앞 단계 시간 제한: 컨테이너 만들기 30초, 상태 묻기 15초(끊기면 전체 마감 안에서 다시 묻기), 글 주소 15초.
+// 마지막 게시(media_publish)는 120초, 재시도 0(주인님 결정 12-04). 끊김·시간 초과·5xx·Meta "Timeout"·2xx인데 id 없음은
+// 게시됐는지 알 수 없으니 InstagramPublishOutcomeUnknownError — 받는 쪽은 publish_unknown으로 남기고 다시 보내지 않는다.
+export const INSTAGRAM_CONTAINER_TIMEOUT_MS = 30_000;
+export const INSTAGRAM_STATUS_TIMEOUT_MS = 15_000;
+export const INSTAGRAM_PERMALINK_TIMEOUT_MS = 15_000;
+export const INSTAGRAM_FINAL_PUBLISH_TIMEOUT_MS = 120_000;
+export const INSTAGRAM_PUBLISH_UNKNOWN_MESSAGE =
+  "인스타그램 게시 결과를 확인할 수 없습니다(응답 없음·시간 초과). 중복 방지를 위해 다시 보내지 않았습니다. 인스타그램에서 올라갔는지 먼저 확인해 주세요.";
+
+export class InstagramPublishOutcomeUnknownError extends Error {
+  readonly outcomeUnknown = true;
+  constructor(message = INSTAGRAM_PUBLISH_UNKNOWN_MESSAGE) {
+    super(message);
+    this.name = "InstagramPublishOutcomeUnknownError";
+  }
+}
+export function isInstagramPublishOutcomeUnknown(error: unknown): error is InstagramPublishOutcomeUnknownError {
+  return error instanceof InstagramPublishOutcomeUnknownError;
+}
+function isTimeoutError(error: unknown): boolean {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+}
+
 async function parseGraphResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
@@ -75,7 +101,8 @@ async function postGraphWithRetry<T>(url: string, body: URLSearchParams, maxRetr
   let lastError: Error = new Error("Graph API 요청이 실패했습니다.");
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const response = await fetch(url, { method: "POST", body });
+      // 컨테이너 만들기(게시 전) 30초. 시간 초과 오류 이름·문구(TimeoutError, "...timeout")는 아래 일시 오류 재시도에 걸린다(게시 전이라 안전).
+      const response = await fetch(url, { method: "POST", body, signal: AbortSignal.timeout(INSTAGRAM_CONTAINER_TIMEOUT_MS) });
       return await parseGraphResponse<T>(response);
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
@@ -102,7 +129,15 @@ async function waitForContainerReady(params: { graphBase: string; accessToken: s
   const { graphBase, accessToken, creationId, timeoutMs = 60_000, intervalMs = 2_000 } = params;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await fetch(`${graphBase}/${creationId}?fields=status_code&access_token=${accessToken}`);
+    let response: Response;
+    try {
+      response = await fetch(`${graphBase}/${creationId}?fields=status_code&access_token=${accessToken}`, { signal: AbortSignal.timeout(INSTAGRAM_STATUS_TIMEOUT_MS) });
+    } catch (error) {
+      // 상태 묻기는 게시가 아니라 다시 물어도 된다: 한 번 끊기면 전체 마감 안에서 다시 묻는다.
+      if (!isTimeoutError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+      continue;
+    }
     const data = await parseGraphResponse<{ status_code: string }>(response);
     if (data.status_code === "FINISHED") return;
     if (data.status_code === "ERROR" || data.status_code === "EXPIRED") {
@@ -118,12 +153,39 @@ async function publishContainer(params: { graphBase: string; accessToken: string
   // 이식(주인님 결정 2026-12-04 "게시는 다시 보내지 않기"): media_publish는 시간 초과여도 다시 보내지 않는다(재시도 0).
   // Meta가 "Timeout"을 돌려줘도 실제로는 게시됐을 수 있어, 다시 보내면 같은 글이 두 번 올라갈 수 있다. 실패는 그대로 실패로 남긴다.
   // 컨테이너 만들기·상태 확인 같은 앞 단계는 게시가 아니므로 원본 재시도를 그대로 둔다.
-  const data = await postGraphWithRetry<{ id: string }>(`${params.graphBase}/${params.igUserId}/media_publish`, body, 0);
-  return data.id;
+  // R2: 120초 제한, 결과를 모르는 경우는 InstagramPublishOutcomeUnknownError(위 설명). 연결 끊김·권한 빠짐은 그대로 다시 연결 안내.
+  let response: Response;
+  try {
+    response = await fetch(`${params.graphBase}/${params.igUserId}/media_publish`, {
+      method: "POST",
+      body,
+      signal: AbortSignal.timeout(INSTAGRAM_FINAL_PUBLISH_TIMEOUT_MS),
+      redirect: "error",
+      cache: "no-store",
+    });
+  } catch {
+    throw new InstagramPublishOutcomeUnknownError();
+  }
+  const parsed: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    const lost = classifyGraphError(parsed);
+    if (lost) throw new InstagramConnectionLostError(lost.kind, lost.code, lost.subcode);
+    const metaError = (parsed as { error?: { message?: unknown; is_transient?: unknown } } | undefined)?.error;
+    const metaMessage = typeof metaError?.message === "string" ? metaError.message : "";
+    // 5xx·본문 없음·Meta 자체 "Timeout"·일시 오류 표시는 Meta 쪽에서 게시됐을 수 있다.
+    if (response.status >= 500 || parsed === undefined || /timeout/i.test(metaMessage) || metaError?.is_transient === true) {
+      throw new InstagramPublishOutcomeUnknownError();
+    }
+    throw new Error(metaMessage || `Instagram/Facebook API 요청이 실패했습니다. (${response.status})`);
+  }
+  const id = (parsed as { id?: unknown } | undefined)?.id;
+  // 2xx인데 본문을 못 읽거나 id가 없음 → 게시됐을 수 있음
+  if (typeof id !== "string" || id.length === 0) throw new InstagramPublishOutcomeUnknownError();
+  return id;
 }
 
 async function getPermalink(params: { graphBase: string; accessToken: string; mediaId: string }): Promise<string> {
-  const response = await fetch(`${params.graphBase}/${params.mediaId}?fields=permalink&access_token=${params.accessToken}`);
+  const response = await fetch(`${params.graphBase}/${params.mediaId}?fields=permalink&access_token=${params.accessToken}`, { signal: AbortSignal.timeout(INSTAGRAM_PERMALINK_TIMEOUT_MS) });
   const data = await parseGraphResponse<{ permalink: string }>(response);
   return data.permalink;
 }

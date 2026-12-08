@@ -21,7 +21,7 @@ const FILTERS: Array<{ value: PostStatus | "all"; label: string }> = [
   { value: "failed", label: POST_STATUS_LABELS.failed },
 ];
 
-const VALID_STATUSES: readonly PostStatus[] = ["draft", "scheduled", "publishing", "published", "failed"];
+const VALID_STATUSES: readonly PostStatus[] = ["draft", "scheduled", "publishing", "publish_unknown", "published", "failed"];
 
 function isPostStatus(value: string): value is PostStatus {
   return (VALID_STATUSES as readonly string[]).includes(value);
