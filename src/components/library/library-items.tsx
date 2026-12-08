@@ -45,7 +45,7 @@ export function LibraryCard({ item, tagHref }: { item: LibraryItem; tagHref: (ta
       {item.deletedAt && item.purgeAt ? (
         <div className="ds-lib-card-trash">
           <p>{daysLeft(item.purgeAt)}일 뒤 자동 삭제</p>
-          <TrashActions id={item.id} title={item.title} />
+          <TrashActions id={item.id} title={item.title} compact />
         </div>
       ) : (
         <LibraryItemActions id={item.id} title={item.title} ext={item.ext} />
@@ -80,7 +80,7 @@ export function LibraryTable({ items, tagHref }: { items: LibraryItem[]; tagHref
               <td>{item.ext.toUpperCase()} <span className="ds-muted">{KIND_LABEL[item.kind]}</span></td>
               <td className="ds-nowrap">{formatBytes(item.byteSize)}</td>
               <td className="ds-nowrap">{item.deletedAt && item.purgeAt ? `${daysLeft(item.purgeAt)}일 뒤` : formatDate(item.createdAt)}</td>
-              <td>{item.deletedAt ? <TrashActions id={item.id} title={item.title} /> : <><Tags item={item} tagHref={tagHref} /><LibraryItemActions id={item.id} title={item.title} ext={item.ext} /></>}</td>
+              <td>{item.deletedAt ? <TrashActions id={item.id} title={item.title} compact /> : <><Tags item={item} tagHref={tagHref} /><LibraryItemActions id={item.id} title={item.title} ext={item.ext} /></>}</td>
             </tr>
           ))}
         </tbody>

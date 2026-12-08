@@ -127,7 +127,7 @@ export function LibraryPicker({
         </form>
         <p className={styles.note}>
           {doc
-            ? "내 자료실 문서만 보입니다. 고른 문서의 글(앞 4,000자)을 문구 AI에 참고 자료로 함께 넘깁니다(txt·md, 2MB 이하)."
+            ? "내 자료실 문서만 보입니다. 고른 문서의 글(앞 4,000자)을 문구 AI에 참고 자료로 함께 넘깁니다(txt·md 2MB, pdf·docx·pptx·xlsx 20MB 이하, pdf는 앞 20쪽)."
             : "내 자료실 그림만 보입니다. 고르면 이 프로그램용으로 한 장 복사해 넣습니다(jpg·png·webp)."}
         </p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -151,7 +151,7 @@ export function LibraryPicker({
                   <img src={item.thumbUrl} alt="" loading="lazy" decoding="async" />
                 ) : <span className={styles.mark} aria-hidden="true">{doc ? "📄" : "🖼"}</span>}
                 <span className={styles.title}>{item.title}</span>
-                {!item.usable ? <span className={styles.why}>{doc && (item.ext === "txt" || item.ext === "md") ? "2MB 넘어 못 씀" : `.${item.ext}는 못 ${doc ? "씀" : "넣음"}`}</span> : null}
+                {!item.usable ? <span className={styles.why}>{doc && ["txt", "md", "pdf", "docx", "pptx", "xlsx"].includes(item.ext) ? "크기가 커서 못 씀" : `.${item.ext}는 못 ${doc ? "씀" : "넣음"}`}</span> : null}
                 {busyId === item.id ? <span className={styles.why} role="status">넣는 중…</span> : null}
               </button>
             </li>

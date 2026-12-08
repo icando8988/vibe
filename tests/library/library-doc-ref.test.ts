@@ -190,10 +190,10 @@ describe("문구 서버: 자료실 문서를 참고 자료로", () => {
 });
 
 describe("고르기 목록 주소: target=doc", () => {
-  it("문서 형식만 거르고, txt·md(2MB 이하)만 고를 수 있게 표시", async () => {
+  it("문서 형식만 거르고, 글감 형식(크기 안)만 고를 수 있게 표시(hwp는 안 됨)", async () => {
     h.list = [
       { id: "a", title: "메모", ext: "md", kind: "document", byteSize: 100, thumbUrl: null },
-      { id: "b", title: "보고서", ext: "pdf", kind: "document", byteSize: 100, thumbUrl: null },
+      { id: "b", title: "보고서", ext: "hwp", kind: "document", byteSize: 100, thumbUrl: null },
       { id: "c", title: "큰 글", ext: "txt", kind: "document", byteSize: LIBRARY_DOC_MAX_BYTES + 1, thumbUrl: null },
     ];
     const { GET } = await import("@/app/api/library/pick/route");

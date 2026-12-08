@@ -12,6 +12,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { createSupabaseServiceClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { makeKitCopier, makeKitKeeper } from "./kit-copier";
+import { extractDocText } from "./doc-extract";
 import {
   LIBRARY_BUCKET,
   LIBRARY_FORMAT_KINDS,
@@ -198,11 +199,11 @@ export async function purgeExpiredLibraryItems(now = new Date()) {
   return purgeExpired({ repo: makeLibraryRepo(service, service), storage: makeLibraryStorage(service) }, now);
 }
 
-/** 자료실 txt·md 문서 글자(본인 자료만, core.readDocText) — 카드뉴스 문구 AI 참고 자료(묶음 C) */
+/** 자료실 문서 글자(본인 자료만, core.readDocText) — txt·md는 그대로, pdf·docx·pptx·xlsx는 doc-extract로(글감 2단계) */
 export async function readLibraryDocText(input: { id?: unknown }) {
   const service = createSupabaseServiceClient();
   if (!service) return { ok: false as const, code: "not_ready" as const };
-  return readDocText(libraryDeps, makeKitCopier(service).download, input);
+  return readDocText(libraryDeps, makeKitCopier(service).download, input, extractDocText);
 }
 
 /** 자료실 그림을 키트 공개 보관함으로 복사(본인 자료만, core.copyToKit) */

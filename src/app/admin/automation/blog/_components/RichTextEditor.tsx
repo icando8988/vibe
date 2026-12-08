@@ -1,7 +1,7 @@
 'use client'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- 블로그 키트 v1.07 원본 그대로 옮김(2026-12-04 이식, 동작 유지) */
-import { useEditor, EditorContent, type Editor } from '@tiptap/react'
+import { useEditor, useEditorState, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Underline } from '@tiptap/extension-underline'
 import { Link } from '@tiptap/extension-link'
@@ -11,6 +11,7 @@ import { Youtube } from '@tiptap/extension-youtube'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { Highlight } from '@tiptap/extension-highlight'
 import { LibraryPicker } from '@/components/library/LibraryPicker'
+import { KeepInLibrary } from '@/components/library/KeepInLibrary'
 import { Color } from '@tiptap/extension-color'
 import { TextStyle } from '@tiptap/extension-text-style'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -126,6 +127,14 @@ function Toolbar({ editor }: { editor: Editor }) {
   const [aiPrompt, setAiPrompt] = useState('')
   const [aiError, setAiError] = useState<string | null>(null)
   const [isGeneratingImage, setIsGeneratingImage] = useState(false)
+  // 본문에서 고른(클릭한) 그림의 주소. 선택이 바뀔 때마다 툴바를 다시 그린다(묶음 D 2단계)
+  const selectedImageSrc = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const src = e?.isActive('image') ? e.getAttributes('image').src : null
+      return typeof src === 'string' ? src : ''
+    },
+  })
 
   // 이 팝오버는 상위 <form> 안에 렌더링되므로, 여기서 또 <form action={...}>을 쓰면
   // HTML이 <form> 중첩을 허용하지 않아 브라우저가 조용히 폼을 깨버린다(kakao 버전과
@@ -384,6 +393,13 @@ function Toolbar({ editor }: { editor: Editor }) {
 
         {/* 자료실에서 고르기(묶음 B 2026-12-07): 서버가 내 자료실 그림을 blog-post-images/<내 계정>/ai-auto-blog/에 JPEG로 복사해(직접 첨부와 같은 자리·같은 30일 정리) 본문에 넣는다 */}
         <LibraryPicker target="blog" label="📚 자료실" disabled={uploading} onPicked={(url) => editor.chain().focus().setImage({ src: url }).run()} />
+
+        {/* 본문에서 고른 그림을 자료실에 보관(묶음 D 2단계 2026-12-07): 우리 블로그 보관함 그림일 때만 단추가 보이고(바깥 주소는 숨김), 판정은 서버가 다시 한다.
+            부품을 늘 붙여 두어(주소만 바뀜) 다른 그림을 골랐다 돌아와도 「보관됨」이 남는다 */}
+        {/* Design 12-07: 보관 단추 칸(KeepInLibrary .wrap)은 container-type이라 내용으로 폭이 정해지지 않아, 도구줄(flex)에서는 폭을 정해 준다. 단추·「보관됨 보기」가 13px 한 줄로 드는 폭 */}
+        <div className={selectedImageSrc ? 'w-[150px] shrink-0' : 'hidden'}>
+          <KeepInLibrary url={selectedImageSrc} />
+        </div>
 
         <div className="relative">
           <ToolbarButton

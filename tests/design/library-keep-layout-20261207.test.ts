@@ -18,4 +18,8 @@ describe("자료실에 보관 단추 배치", () => {
     expect(css).toContain(".wrap { display: grid; gap: 4px; container-type: inline-size; }");
     expect(css).toContain("@container (max-width: 100px) {\n  .btn { padding-inline: 4px; font-size: 12px; }");
   });
+  it("블로그 도구줄(flex)에서는 칸 폭을 정해 준다(container-type이라 내용 폭이 0이 되어 단추가 54px로 겹침)", () => {
+    const ed = readFileSync(join(process.cwd(), "src/app/admin/automation/blog/_components/RichTextEditor.tsx"), "utf8");
+    expect(ed).toContain("<div className={selectedImageSrc ? 'w-[150px] shrink-0' : 'hidden'}>");
+  });
 });
