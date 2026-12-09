@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { PpActionForm } from "./action-form";
-import type { PpAction } from "./form-state";
-import { fulfillmentText, kst, moneyLine, orderActions, orderBadges, won, type AdminOrder } from "./labels";
+import type { PpAction, RefundAccountAction } from "./form-state";
+import { fulfillmentText, kst, moneyLine, orderActions, orderBadges, refundAccountStage, won, type AdminOrder } from "./labels";
+import { RefundAccountView } from "./refund-account";
 import { PpBadge } from "./shell";
 
 export interface OrderActionSet {
@@ -11,6 +12,8 @@ export interface OrderActionSet {
   refundStep: PpAction;
   reopenRefund: PpAction;
   recordLatePayment: PpAction;
+  /** ADMIN-R3 환불 계좌 보기 */
+  refundAccount: RefundAccountAction;
 }
 
 const HINT = (t: string) => <span className="ds-pp-hint">({t})</span>;
@@ -56,7 +59,8 @@ function OrderRow({ o, campaignId, view, actions }: { o: AdminOrder; campaignId:
         {can.rejectReport ? (
           <Act label="입금 내역 없음">
             <PpActionForm action={actions.rejectReport} hidden={hidden}>
-              <label>사유 {HINT("1~500자, 회원에게 알림으로 갑니다")}<textarea name="reason" maxLength={500} required /></label>
+              <label>사유 {HINT("1~500자, 운영 기록에만 남고 회원에게 보이지 않음")}<textarea name="reason" maxLength={500} required /></label>
+              <label>회원에게 보일 문장 {HINT("비워도 됨, 300자까지, 회원의 내 참여 화면에 운영자 안내로 보임, 계좌번호는 쓰지 않음")}<textarea name="memberMessage" maxLength={300} /></label>
               <p>진행 중 신청은 &quot;입금 전&quot;으로 돌아갑니다. 취소 요청 중이면 바로 취소됩니다.</p>
               <button className="ds-button ds-button--secondary" type="submit">입금 내역 없음 기록</button>
             </PpActionForm>
@@ -127,6 +131,17 @@ function OrderRow({ o, campaignId, view, actions }: { o: AdminOrder; campaignId:
           </Act>
         ) : null}
       </div>
+      {refundAccountStage(o) ? (
+        o.refundAccountSubmitted === false ? (
+          <p className="ds-pp-hint">회원이 아직 환불 계좌를 적지 않았습니다. 회원의 내 참여 화면에 계좌를 적는 칸이 보입니다.</p>
+        ) : (
+          <div className="ds-pp-acts">
+            <Act label="환불 계좌">
+              <RefundAccountView action={actions.refundAccount} hidden={{ orderId: o.id }} />
+            </Act>
+          </div>
+        )
+      ) : null}
       {can.cancelBlocked ? <p className="ds-pp-hint">{can.cancelBlocked}</p> : null}
     </li>
   );

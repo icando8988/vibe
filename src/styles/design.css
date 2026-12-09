@@ -696,7 +696,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 :root { --pp-ok: #166534; --pp-ok-soft: #f0fdf4; }
 
 /* 맨 위 실거래 꺼짐 안내 */
-.ds-pp-off { margin: 0 0 1.2rem; }
+.ds-pp-off { margin: 0 0 1.2rem; word-break: keep-all; overflow-wrap: anywhere; }
 .ds-pp-off p { margin: .2rem 0 0; }
 
 /* 경로 줄·위쪽 줄 */
@@ -775,7 +775,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-pp-act--danger > summary { border-color: var(--ds-error); color: var(--ds-error); }
 .ds-pp-act[open] { flex-basis: 100%; }
 .ds-pp-act[open] > summary { margin-bottom: .5rem; }
-.ds-pp-form { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); }
+.ds-pp-form { display: grid; gap: .6rem; padding: .9rem min(1rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); }
 .ds-pp-form label { display: grid; gap: .25rem; min-width: 0; font-size: .9rem; font-weight: 650; word-break: keep-all; }
 .ds-pp-form :is(input, textarea) { min-width: 0; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--ds-muted); border-radius: 10px; background: var(--ds-paper); color: var(--ds-ink); font: inherit; }
 .ds-pp-form textarea { min-height: 5.5em; resize: vertical; }
@@ -790,11 +790,139 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 /* R3(12-09): 참여 화면 글은 낱말 단위로 줄바꿈, 칸보다 긴 값만 칸 안에서 끊음(Design 대조 권고) */
 .ds-pp-page { word-break: keep-all; overflow-wrap: anywhere; }
 
+/* FRONT-MEMBER-PARTICIPATION(12-09): 회원 내 참여·입금 안내. Design 시안 mp.css(01·02)에서 옮김, 접두사 ds-mp-. 색은 관리자 ds-pp-와 같은 값 */
+.ds-mp-page { --mp-ok: #166534; --mp-ok-soft: #f0fdf4; container-type: inline-size; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-main .ds-mp-page > h2 { margin-top: 2rem; }
+.ds-mp-form { display: grid; gap: .9rem; margin: 0; }
+.ds-mp-form label { display: grid; gap: .35rem; font-weight: 700; }
+.ds-mp-hint { color: var(--ds-muted); font-size: .85rem; font-weight: 400; }
+.ds-mp-form textarea, .ds-mp-form input[type=text] { width: 100%; min-width: 0; min-height: 48px; padding: .6rem .8rem; border: 1px solid var(--ds-muted); border-radius: 8px; background: #fff; color: var(--ds-ink); font: inherit; }
+.ds-mp-form textarea { min-height: 5.5rem; resize: vertical; }
+.ds-main .ds-mp-form .ds-button { width: 100%; }
+.ds-mp-pending { display: block; padding: .6rem .8rem; border: 1px dashed var(--ds-muted); border-radius: 10px; color: var(--ds-muted); font-weight: 650; }
+.ds-mp-card { padding: 1.3rem 1.2rem; border: 1px solid var(--ds-line); border-radius: 16px; background: var(--ds-paper); box-shadow: 0 1px 0 var(--ds-line); }
+.ds-mp-pay { display: grid; gap: 1rem; }
+.ds-main .ds-mp-pay .ds-mp-pay-label { margin: 0; font-size: 1rem; color: var(--ds-muted); }
+.ds-mp-pay-amount { margin: 0; font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 800; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+.ds-mp-pay dl { display: grid; gap: .8rem; margin: 0; }
+.ds-mp-pay dl > div { display: grid; gap: .2rem; padding: .8rem .9rem; border: 1px solid var(--ds-line); border-radius: 10px; }
+.ds-mp-pay dt { color: var(--ds-muted); font-size: .9rem; font-weight: 650; }
+.ds-mp-pay dd { margin: 0; font-weight: 750; }
+.ds-mp-pay dd small { display: block; margin-top: .2rem; color: var(--ds-muted); font-size: .88rem; font-weight: 400; }
+.ds-mp-report { margin-top: 2rem; }
+.ds-mp-deadline { color: var(--ds-orange-ink); }
+.ds-mp-list { container-type: inline-size; display: grid; gap: 1rem; margin: 0; list-style: none; }
+.app-prose .ds-mp-list { padding: 0; }
+.app-prose .ds-mp-list > li { margin: 0; }
+.ds-mp-order { display: grid; gap: .7rem; padding: 1.1rem 1.1rem 1rem; border: 1px solid var(--ds-line); border-left: 5px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-mp-order--todo { border-left-color: var(--ds-orange); }
+.ds-mp-order--ok { border-left-color: var(--mp-ok); }
+.ds-mp-order--bad { border-left-color: var(--ds-error); }
+.ds-mp-order-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; }
+.ds-main .ds-mp-order h3 { margin: 0; font-size: 1.1rem; }
+.ds-mp-order-meta { margin: 0; color: var(--ds-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.ds-mp-state { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0; }
+.ds-mp-badge { display: inline-flex; align-items: center; min-height: 1.8em; padding: .1rem .6rem; border: 1px solid var(--ds-line); border-radius: 8px; background: var(--ds-surface); color: var(--ds-ink); font-size: .9rem; font-weight: 750; }
+.ds-mp-badge--todo { border-color: var(--ds-orange); background: var(--ds-orange-soft); color: var(--ds-orange-ink); }
+.ds-mp-badge--ok { border-color: var(--mp-ok); background: var(--mp-ok-soft); color: var(--mp-ok); }
+.ds-mp-badge--bad { border-color: var(--ds-error); background: var(--ds-error-soft); color: var(--ds-error); }
+.ds-mp-badge--off { color: var(--ds-muted); }
+.ds-mp-order p { margin: 0; }
+.ds-mp-acts { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ds-main .ds-mp-acts .ds-button { min-height: 44px; padding: .5rem 1rem; }
+.ds-mp-act { container-type: inline-size; flex-basis: 100%; }
+.ds-mp-act > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .2rem; color: var(--ds-blue-dark); font-weight: 750; cursor: pointer; }
+.ds-mp-act[open] > summary { margin-bottom: .6rem; }
+.ds-mp-act .ds-mp-form { padding: .9rem; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); }
+.ds-mp-act--danger > summary { color: var(--ds-error); }
+.ds-mp-account, .ds-mp-masked { flex-basis: 100%; }
+.ds-mp-account { padding: .9rem; border: 1px solid var(--ds-orange); border-radius: 10px; background: var(--ds-orange-soft); }
+.ds-main .ds-mp-account-title { margin: 0; font-size: 1rem; }
+.ds-mp-masked { margin: 0; font-weight: 650; }
+@container (min-width: 40em) { .ds-main .ds-mp-acts .ds-button { width: auto; } }
+/* 좁은 칸(24em 이하, 글자 200%·320 등)에서는 상자를 겹치지 않는다: 안쪽 글 칸이 낱말보다 좁아지지 않게(Claude-test 01 검수 가) */
+@container (max-width: 24em) {
+  .ds-mp-card { padding: .9rem 0; border-width: 1px 0; border-radius: 0; box-shadow: none; }
+  .ds-mp-pay dl > div { padding: .6rem 0; border-width: 1px 0 0; border-radius: 0; }
+  .ds-mp-order { padding: .7rem 0 .7rem .5rem; border-width: 0 0 0 4px; border-radius: 0; }
+  .ds-mp-act .ds-mp-form { padding: .5rem 0; border: 0; border-top: 1px solid var(--ds-line); border-radius: 0; background: none; }
+  .ds-main .ds-mp-acts .ds-button, .ds-main .ds-mp-form .ds-button { padding-inline: .4rem; }
+  .ds-mp-page .ds-notice { padding: .6rem .25rem; border-left-width: 3px; }
+  .ds-mp-page .ds-button { padding-inline: .4rem; }
+  .ds-mp-pending { padding: .5rem .4rem; }
+  .ds-mp-account { padding: .6rem .25rem; }
+}
+@media (forced-colors: active) { .ds-mp-badge, .ds-mp-order, .ds-mp-card { border: 1px solid CanvasText; } }
+/* 책 한 권 화면(시안 book.html): 소개 | 참여 칸, 목표 막대, 금액 표, 규칙, 동의 */
+.ds-mp-book { container-type: inline-size; }
+.ds-mp-book-grid { display: grid; gap: 1.6rem; }
+.ds-mp-book-grid > * { min-width: 0; }
+.ds-mp-intro, .ds-mp-card { container-type: inline-size; }
+@container (min-width: 56em) { .ds-mp-book-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: start; } }
+.ds-mp-facts { display: grid; gap: .1rem 1rem; margin: 0 0 1rem; }
+.ds-mp-facts dd + dt { margin-top: .5rem; }
+@container (min-width: 24em) { .ds-mp-facts { grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; } .ds-mp-facts dd + dt { margin-top: 0; } }
+.ds-mp-facts dt { color: var(--ds-muted); font-weight: 650; }
+.ds-mp-facts dd { margin: 0; font-weight: 700; }
+.ds-main .ds-mp-card h2 { margin: 0 0 .8rem; font-size: 1.3rem; }
+.ds-mp-price { margin: 0 0 .2rem; font-size: 1.6rem; font-weight: 800; color: var(--ds-ink); }
+.ds-mp-price small { font-size: .95rem; font-weight: 650; color: var(--ds-muted); }
+.ds-mp-goal { margin: 1rem 0; }
+.ds-mp-goal p { margin: 0 0 .35rem; font-size: .95rem; }
+.ds-mp-goal-bar { height: 10px; overflow: hidden; border-radius: 999px; background: #e2e8f0; outline: 1px solid var(--ds-line); }
+.ds-mp-goal-bar > span { display: block; height: 100%; background: var(--ds-blue); }
+.ds-mp-goal small { display: block; margin-top: .35rem; color: var(--ds-muted); font-size: .85rem; }
+.ds-mp-form select { width: 100%; min-width: 0; min-height: 48px; padding: .6rem .8rem; border: 1px solid var(--ds-muted); border-radius: 8px; background: #fff; color: var(--ds-ink); font: inherit; }
+.ds-mp-sum { display: grid; gap: 0 1rem; margin: 0; padding: .8rem .9rem; border-radius: 10px; background: var(--ds-surface); }
+.ds-mp-sum dt { color: var(--ds-muted); }
+.ds-mp-sum dd { margin: 0 0 .35rem; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+@container (min-width: 20em) { .ds-mp-sum { grid-template-columns: minmax(0, 1fr) max-content; gap: .25rem 1rem; } .ds-mp-sum dd { margin: 0; text-align: right; font-weight: 400; } .ds-mp-sum dd.ds-mp-total { font-weight: 800; } }
+.ds-mp-sum .ds-mp-total { color: var(--ds-ink); font-weight: 800; }
+.ds-mp-rules { margin: 0; padding: .9rem 1rem .9rem 2.1rem; border: 1px solid var(--ds-line); border-radius: 10px; font-size: .92rem; }
+.ds-mp-rules li + li { margin-top: .35rem; }
+.ds-mp-form .ds-mp-check { display: flex; align-items: flex-start; gap: .5rem; min-height: 44px; font-weight: 650; }
+.ds-mp-check input { width: 1.25rem; height: 1.25rem; margin: .15rem 0 0; flex: none; accent-color: var(--ds-blue); }
+@container (max-width: 24em) {
+  .app-prose .ds-mp-rules { padding: 0; border: 0; list-style: none; }
+  .app-prose .ds-mp-rules li { margin: 0; padding: .5rem 0; border-top: 1px solid var(--ds-line); }
+  .ds-mp-sum { padding: .6rem 0; background: none; border-block: 1px solid var(--ds-line); border-radius: 0; }
+}
+@media (forced-colors: active) { .ds-mp-goal-bar > span { background: Highlight; } }
+/* 책과 참여 목록(공개된 책이 있을 때만) */
+.ds-books-list { display: grid; gap: .4rem; margin: 0 0 1.6rem; padding: 0; list-style: none; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-books-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
+.ds-books-list a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; }
+
 /* 미달 전액 환불 */
 .ds-pp-shortfall { margin: 1.6rem 0 0; padding: 1rem 1.1rem; border: 1px solid var(--ds-error); border-radius: 14px; background: var(--ds-error-soft); }
 .ds-main .ds-pp-shortfall h2 { margin: 0 0 .4rem; color: var(--ds-error); font-size: 1.1rem; }
 .ds-pp-shortfall ul { margin: .3rem 0 .8rem; padding-left: 1.2rem; font-size: .9rem; }
 .ds-pp-shortfall .ds-pp-form { background: var(--ds-paper); }
+
+/* ADMIN-R3: 설정 칸·계좌 표시·체크 칸·고르기 */
+.ds-pp-card { margin: 0 0 1.4rem; padding: 1rem min(1.1rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); word-break: keep-all; overflow-wrap: anywhere; }
+.ds-main .ds-pp-card h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.ds-pp-card > p { margin: 0 0 .6rem; }
+.ds-pp-card .ds-pp-form { background: var(--ds-paper); }
+.ds-pp-account { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .9rem; margin: 0 0 .7rem; font-size: .92rem; }
+.ds-pp-account dt { color: var(--ds-muted); font-weight: 650; }
+.ds-pp-account dd { margin: 0; min-width: 0; }
+.ds-pp-account-number { font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; }
+p.ds-pp-account-number { margin: 0; font-weight: 650; }
+.ds-pp-form label.ds-pp-check { display: flex; align-items: center; gap: .55rem; min-height: 44px; font-weight: 600; cursor: pointer; }
+.ds-pp-form .ds-pp-check input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; }
+.ds-pp-form select { min-width: 0; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--ds-muted); border-radius: 10px; background: var(--ds-paper); color: var(--ds-ink); font: inherit; }
+.ds-pp-row-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ds-pp-locked { display: grid; gap: .6rem; justify-items: start; }
+.ds-pp-locked p { margin: 0; }
+.ds-pp-locked .ds-button:disabled { min-height: 44px; opacity: .6; cursor: not-allowed; }
+.ds-pp-form .ds-pp-row-btns .ds-button { justify-self: auto; }
+.ds-pp-card, .ds-pp-act[open] { container-type: inline-size; }
+@container (max-width: 22em) {
+  .ds-pp-account { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
+  .ds-pp-account dd + dt { margin-top: .4rem; }
+}
+.ds-pp-top > a { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 알림 대기열 */
 .app-prose .ds-pp-outbox { container-type: inline-size; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ds-line); }

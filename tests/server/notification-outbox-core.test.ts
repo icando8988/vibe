@@ -2,7 +2,7 @@
  * F05 운영 알림 대기열 서버 계약(BE-F05-NOTIFICATION-OUTBOX). 실제 Supabase·네트워크·발송 없음.
  * DB 동작은 tests/db/notification-outbox.dbtest.ts가 PGlite로 확인한다.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { DOMAIN_ERROR_CODES } from "@/lib/domain/errors";
 import { NOTIFICATION_KINDS, NOTIFICATION_SENDING_ENABLED } from "@/lib/domain/notification-kinds";
@@ -79,10 +79,22 @@ describe("입력 검사와 호출 인자", () => {
 });
 
 describe("SQL과 TS 계약 맞춤", () => {
-  it("migration의 종류 목록이 NOTIFICATION_KINDS와 같고, 회원·관리자 구분도 같다", () => {
+  it("migration의 종류 목록(마지막으로 넓힌 판)이 NOTIFICATION_KINDS와 같고, 회원·관리자 구분도 같다", () => {
     const block = MIGRATION.match(/kind text not null check \(kind in \(([\s\S]*?)\)\)/);
     expect(block).not.toBeNull();
-    const kinds = [...block![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    // 뒤 migration(R2 20261209200000, R3 20261209210000 …)이 목록을 넓힌다. 마지막으로 넓힌 판이 옛 목록을 모두 포함해야 한다.
+    const RE = /add constraint notification_outbox_kind_check check \(kind in \(([\s\S]*?)\)\)/;
+    const lastFile = readdirSync("supabase/migrations")
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .filter((f) => RE.test(readFileSync(`supabase/migrations/${f}`, "utf8")))
+      .at(-1);
+    expect(lastFile).toBe("20261209210000_participation_member_r3.sql");
+    const widened = readFileSync(`supabase/migrations/${lastFile}`, "utf8").match(RE);
+    expect(widened).not.toBeNull();
+    const oldKinds = [...block![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    const kinds = [...widened![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    for (const k of oldKinds) expect(kinds, k).toContain(k);
     expect(kinds).toEqual(Object.keys(NOTIFICATION_KINDS).sort());
     for (const [kind, v] of Object.entries(NOTIFICATION_KINDS)) {
       expect(v.audience, kind).toBe(kind.startsWith("member.") ? "member" : "admins");

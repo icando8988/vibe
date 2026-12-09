@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusNotice } from "@/components/status-notice";
-import { listCampaigns, searchOrders } from "@/server/participations/admin-service";
+import { listBankAccounts, listCampaigns, searchOrders } from "@/server/participations/admin-service";
 import {
-  cancelOrderAction, closeShortfallAction, recordLatePaymentAction, refundStepAction, rejectReportAction, reopenRefundAction, verifyPaymentAction,
+  cancelOrderAction, closeShortfallAction, recordLatePaymentAction, refundStepAction, rejectReportAction, reopenRefundAction, setCampaignAccountAction,
+  verifyPaymentAction, viewRefundAccountAction,
 } from "../../actions";
 import { PpActionForm } from "../../_view/action-form";
 import { GoalMeter, PpStats } from "../../_view/campaign-view";
-import { campaignMeta, campaignStats, ORDER_VIEWS, PAGE_SIZE, parseCampaigns, parseSearch, toOrderView, toPage } from "../../_view/labels";
+import { accountLine, campaignMeta, campaignStats, ORDER_VIEWS, PAGE_SIZE, parseBankAccounts, parseCampaigns, parseSearch, toOrderView, toPage } from "../../_view/labels";
 import { OrderList } from "../../_view/order-list";
-import { DoneNotice, OffNotice, participationGate, PpChips, SubMain } from "../../_view/shell";
+import { DoneNotice, liveState, OffNotice, participationGate, PpChips, SubMain } from "../../_view/shell";
 
 /**
  * 한 캠페인의 신청·입금(FRONT-ADMIN-PARTICIPATION, Design 시안 orders.html).
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACTIONS = {
   verify: verifyPaymentAction, rejectReport: rejectReportAction, cancel: cancelOrderAction, refundStep: refundStepAction,
-  reopenRefund: reopenRefundAction, recordLatePayment: recordLatePaymentAction,
+  reopenRefund: reopenRefundAction, recordLatePayment: recordLatePaymentAction, refundAccount: viewRefundAccountAction,
 };
 
 export default async function CampaignOrdersPage({ params, searchParams }: {
@@ -39,10 +40,13 @@ export default async function CampaignOrdersPage({ params, searchParams }: {
 
   const view = toOrderView(sp.view);
   const page = toPage(sp.page);
-  const [campaignsResult, searchResult] = await Promise.all([
+  const [campaignsResult, searchResult, accountsResult, state] = await Promise.all([
     listCampaigns({ actorId: gate.actorId }),
     searchOrders({ actorId: gate.actorId, campaignId, filter: view, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
+    listBankAccounts({ actorId: gate.actorId }),
+    liveState(gate.actorId),
   ]);
+  const accounts = accountsResult.ok ? parseBankAccounts(accountsResult.detail) : null;
   const campaign = campaignsResult.ok ? parseCampaigns(campaignsResult.detail).campaigns.find((c) => c.id === campaignId) ?? null : null;
   if (campaignsResult.ok && !campaign) notFound();
   const search = searchResult.ok ? parseSearch(searchResult.detail) : null;
@@ -59,10 +63,12 @@ export default async function CampaignOrdersPage({ params, searchParams }: {
   return (
     <SubMain title="신청·입금">
       <DoneNotice show={sp.notice === "done"} />
-      <OffNotice>
-        <p>신청·입금·환불 기능은 준비만 되어 있고 꺼져 있습니다. 아래 단추를 눌러도 기록이 바뀌지 않고 &quot;지금은 처리할 수 없습니다. 실거래가 꺼져 있어 기록은 바뀌지 않았습니다.&quot; 안내만 나옵니다.</p>
-        <p>켜는 일은 주인님 승인 뒤 따로 합니다.</p>
-      </OffNotice>
+      {state.live ? null : (
+        <OffNotice>
+          <p>신청·입금·환불 기능은 준비만 되어 있고 꺼져 있습니다. 아래 단추를 눌러도 기록이 바뀌지 않고 &quot;지금은 처리할 수 없습니다. 실거래가 꺼져 있어 기록은 바뀌지 않았습니다.&quot; 안내만 나옵니다.</p>
+          <p>켜는 일은 주인님 승인 뒤 따로 합니다. {state.text}</p>
+        </OffNotice>
+      )}
       {failure && !failure.ok ? (
         <StatusNotice tone="error" title="신청 목록을 불러오지 못했습니다"><p>{failure.message}</p></StatusNotice>
       ) : null}
@@ -79,6 +85,8 @@ export default async function CampaignOrdersPage({ params, searchParams }: {
           <PpStats label="신청 현황" items={campaignStats(campaign)} />
         </>
       ) : null}
+
+      {campaign ? <CampaignAccount campaignId={campaignId} view={view} current={campaign.paymentAccountId} accounts={accounts} /> : null}
 
       <PpChips
         label="신청 거르기"
@@ -118,5 +126,40 @@ export default async function CampaignOrdersPage({ params, searchParams }: {
         <p className="ds-muted">모집이 끝나고 입금 확인 수량이 목표에 못 미치면 여기에 &quot;목표 미달 전액 환불&quot;이 나옵니다.</p>
       ) : null}
     </SubMain>
+  );
+}
+
+/** ADMIN-R3: 캠페인 입금 계좌. 지금 값은 listCampaigns의 payment_account_id(BE-ADMIN-LIST-COLUMNS 전에는 칸이 없어 모름). */
+function CampaignAccount({ campaignId, view, current, accounts }: {
+  campaignId: string; view: string; current: string | null | undefined; accounts: ReturnType<typeof parseBankAccounts> | null;
+}) {
+  const items = accounts?.items ?? [];
+  const def = items.find((a) => a.isDefault && a.active) ?? null;
+  const chosen = current ? items.find((a) => a.id === current) ?? null : null;
+  const now = current === undefined
+    ? "지금 정해진 계좌는 목록에서 확인할 수 없습니다(서버 칸 추가 대기). 바꾸면 고른 계좌로 정해집니다."
+    : current === null
+      ? `사이트 기본 계좌를 씁니다${def ? `: ${accountLine(def)}` : " (사용 중인 기본 계좌가 없어 회원에게 받는 계좌가 보이지 않습니다)"}.`
+      : chosen ? `이 캠페인에 정한 계좌: ${accountLine(chosen)}${chosen.active ? "" : " (쉬는 중이라 회원에게 보이지 않습니다)"}.` : "이 캠페인에 정한 계좌를 목록에서 찾지 못했습니다.";
+  return (
+    <section className="ds-pp-card" aria-labelledby="pp-campaign-account">
+      <h2 id="pp-campaign-account">입금 계좌</h2>
+      <p>{now}</p>
+      {accounts ? (
+        <details className="ds-pp-act"><summary>입금 계좌 바꾸기</summary>
+          <PpActionForm action={setCampaignAccountAction} hidden={{ campaignId, view }}>
+            <label>계좌
+              <select name="accountId" defaultValue={current ?? ""}>
+                <option value="">사이트 기본 계좌</option>
+                {items.filter((a) => a.active || a.id === current).map((a) => <option key={a.id} value={a.id}>{accountLine(a)}{a.active ? "" : " (쉬는 중)"}</option>)}
+              </select>
+            </label>
+            <label>바꾸는 사유 <span className="ds-pp-hint">(1~500자, 운영 기록에 남음)</span><textarea name="reason" maxLength={500} required /></label>
+            <p>이미 받은 신청도 입금 전이면 바뀐 계좌가 보입니다. 계좌는 <Link className="ds-text-link" href="/admin/participation/settings">입금 계좌와 실거래 스위치</Link>에서 더합니다.</p>
+            <button className="ds-button ds-button--primary" type="submit">저장</button>
+          </PpActionForm>
+        </details>
+      ) : <p className="ds-muted">입금 계좌 목록을 불러오지 못해 바꿀 수 없습니다.</p>}
+    </section>
   );
 }

@@ -267,10 +267,11 @@ describe("2. 신청 목록 서버 거르기", () => {
     expect((await search({ campaign: c, filter: "todo" })).detail!.filter_counts).toEqual(counts);
     const row = (r.detail!.items as Record<string, unknown>[]).find((x) => x.id === o.mismatch)!;
     expect(row).toMatchObject({ campaign_id: c, book_title: "거르기 책", received_krw: 500, payment_status: "mismatch" });
+    // refund_account_submitted: ADMIN-LIST-COLUMNS(230000)에서 더한 칸
     expect(Object.keys(row).sort()).toEqual([
       "book_title", "campaign_id", "can_record_late_payment", "can_reopen_refund", "created_at", "display_name", "expires_at",
       "fulfillment_status", "has_rejected_refund", "id", "member_note", "order_status", "payment_status", "quantity", "received_krw",
-      "refund", "refund_status", "refundable_krw", "refunded_krw", "total_krw", "user_id", "version",
+      "refund", "refund_account_submitted", "refund_status", "refundable_krw", "refunded_krw", "total_krw", "user_id", "version",
     ]);
   });
 

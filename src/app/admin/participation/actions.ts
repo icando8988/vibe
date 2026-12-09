@@ -9,10 +9,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/viewer";
-import { cancelOrder, closeShortfall, recordLatePayment, refundStep, rejectReport, reopenRefund, verifyPayment, type AdminOutcome } from "@/server/participations/admin-service";
+import { transactionsEnabled } from "@/lib/env";
+import {
+  cancelOrder, closeShortfall, getRefundAccount, recordLatePayment, refundStep, rejectReport, reopenRefund, saveBankAccount, setCampaignAccount, setLiveSwitch,
+  verifyPayment, type AdminOutcome,
+} from "@/server/participations/admin-service";
 import { cancelOutboxItem, retryOutboxItem } from "@/server/notifications/outbox-service";
-import type { PpFormState } from "./_view/form-state";
-import { ORDER_VIEWS } from "./_view/labels";
+import type { PpFormState, RefundAccountState } from "./_view/form-state";
+import { kst, ORDER_VIEWS } from "./_view/labels";
 
 const BASE = "/admin/participation";
 
@@ -70,7 +74,8 @@ export async function verifyPaymentAction(prev: PpFormState, fd: FormData): Prom
 export async function rejectReportAction(prev: PpFormState, fd: FormData): Promise<PpFormState> {
   const actor = await actorId();
   if (!actor) return denied(prev);
-  const out = await rejectReport({ actorId: actor, ...target(fd), reason: text(fd, "reason") });
+  // R3: 사유는 운영 기록용, 회원용 문장(선택 300자)은 회원 내 참여 화면에 보인다
+  const out = await rejectReport({ actorId: actor, ...target(fd), reason: text(fd, "reason"), memberMessage: text(fd, "memberMessage") });
   return orderDone(out, prev, fd);
 }
 
@@ -126,4 +131,69 @@ export async function retryOutboxItemAction(prev: PpFormState, fd: FormData): Pr
   if (!actor) return denied(prev);
   const out = await retryOutboxItem({ actorId: actor, id: text(fd, "id"), reason: text(fd, "reason") });
   return finish(out, prev, `${BASE}/outbox`, "status=failed&");
+}
+
+/**
+ * ADMIN-R3: 환불 계좌 보기. 이동하지 않고 상태로만 돌려준다(계좌를 주소·캐시에 남기지 않음). 볼 때마다 DB가 감사 기록.
+ * 실패 안내는 서버 문장만, 계좌 원문은 성공 상태의 account에만.
+ */
+export async function viewRefundAccountAction(prev: RefundAccountState, fd: FormData): Promise<RefundAccountState> {
+  const next = { seq: prev.seq + 1, account: null, submittedAt: null };
+  const actor = await actorId();
+  if (!actor) return { ...next, tone: "error", message: "승인된 관리자만 볼 수 있습니다." };
+  const out = await getRefundAccount({ actorId: actor, orderId: text(fd, "orderId") });
+  if (!out.ok) {
+    const disabledNow = out.code === "TRANSACTIONS_DISABLED";
+    return { ...next, tone: disabledNow ? "warning" : "error", message: disabledNow ? "지금은 볼 수 없습니다. 실거래가 꺼져 있습니다." : out.message };
+  }
+  const d = out.detail ?? {};
+  const a = d.account as { bank_name?: unknown; account_number?: unknown; holder_name?: unknown } | undefined;
+  if (d.submitted !== true || !a || typeof a.bank_name !== "string" || typeof a.account_number !== "string" || typeof a.holder_name !== "string") {
+    return { ...next, tone: "warning", message: "회원이 아직 환불 계좌를 적지 않았습니다." };
+  }
+  return {
+    seq: next.seq, tone: null, message: null,
+    account: { bankName: a.bank_name, accountNumber: a.account_number, holderName: a.holder_name },
+    submittedAt: kst(typeof d.submitted_at === "string" ? d.submitted_at : null),
+  };
+}
+
+const SETTINGS = `${BASE}/settings`;
+const checked = (fd: FormData, k: string) => fd.get(k) === "on";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ADMIN-R3: 즉시 끄기 DB 스위치. 켜기는 주인님 승인 확인 칸이 있어야 보낸다(끄기는 언제나 바로). */
+export async function setLiveSwitchAction(prev: PpFormState, fd: FormData): Promise<PpFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const want = text(fd, "enabled");
+  if (want !== "on" && want !== "off") return { seq: prev.seq + 1, tone: "error", message: "켜기·끄기 값이 올바르지 않습니다." };
+  if (want === "on" && !transactionsEnabled()) return { seq: prev.seq + 1, tone: "error", message: "배포 설정이 꺼져 있어 켤 수 없습니다." };
+  if (want === "on" && !checked(fd, "ownerApproved")) return { seq: prev.seq + 1, tone: "error", message: "주인님 승인을 받았는지 확인해 주세요." };
+  const out = await setLiveSwitch({ actorId: actor, enabled: want === "on", reason: text(fd, "reason") });
+  if (out.ok) revalidatePath(`${BASE}/campaigns`, "layout");
+  return finish(out, prev, SETTINGS);
+}
+
+/** ADMIN-R3: 입금 계좌 만들기(id 없음)·고치기. 계좌번호 빈칸은 서버가 뺀다. */
+export async function saveBankAccountAction(prev: PpFormState, fd: FormData): Promise<PpFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const id = text(fd, "accountId");
+  const out = await saveBankAccount({
+    actorId: actor, id: id === "" ? null : id,
+    bankName: text(fd, "bankName"), accountNumber: text(fd, "accountNumber"), holderName: text(fd, "holderName"),
+    isDefault: checked(fd, "isDefault"), active: checked(fd, "active"), reason: text(fd, "reason"),
+  });
+  return finish(out, prev, SETTINGS);
+}
+
+/** ADMIN-R3: 캠페인 입금 계좌. 비우면 사이트 기본 계좌. */
+export async function setCampaignAccountAction(prev: PpFormState, fd: FormData): Promise<PpFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const raw = text(fd, "accountId");
+  if (raw !== "" && !UUID_RE.test(raw)) return { seq: prev.seq + 1, tone: "error", message: "계좌 선택이 올바르지 않습니다." };
+  const out = await setCampaignAccount({ actorId: actor, campaignId: text(fd, "campaignId"), accountId: raw === "" ? null : raw, reason: text(fd, "reason") });
+  return orderDone(out, prev, fd);
 }
