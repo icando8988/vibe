@@ -16,6 +16,8 @@ export interface QueryOutcome {
 }
 
 export function migrationFiles(): string[];
+/** 빈 DB(스텁·migration 없음). 시험 파일은 pglite를 직접 import하지 말고 이것을 쓴다. */
+export function emptyDb(): Promise<Db>;
 export function freshDb(): Promise<Db>;
 export function run(db: Db, role: Role | null, sub: string | null, sql: string, params?: unknown[]): Promise<QueryOutcome>;
 export function exec(db: Db, sql: string, params?: unknown[]): Promise<void>;

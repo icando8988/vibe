@@ -8,7 +8,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PARTICIPATION_POLICY as P } from "@/lib/domain/participation-policy";
-import { exec, freshDb, migrationFiles, run, type Db } from "./harness.mjs";
+import { emptyDb, exec, freshDb, migrationFiles, run, type Db } from "./harness.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const MIG_NAME = "20261209190000_participation_zero_payment_fix.sql";
@@ -201,8 +201,7 @@ describe("캠페인 목록 낮은 것 2가지(관리자 목록 검수 뒤)", () 
 
 // ---------------------------------------------------------------------
 async function dbUpTo(through: boolean): Promise<Db> {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const d = (await PGlite.create()) as unknown as Db;
+  const d = await emptyDb();
   await d.exec(readFileSync(join(ROOT, "tests", "db", "supabase-stub.sql"), "utf8"));
   for (const f of migrationFiles()) {
     const name = basename(f);

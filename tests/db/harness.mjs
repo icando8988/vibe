@@ -20,9 +20,17 @@ export function migrationFiles() {
     .map((f) => join(dir, f));
 }
 
-export async function freshDb() {
+/**
+ * 빈 인메모리 PostgreSQL(스텁·migration 없음). 시험 파일이 pglite를 직접 import하지 않게 여기서만 부른다
+ * (pglite가 없는 배포 빌드의 tsc에서 TS2307이 나지 않도록).
+ */
+export async function emptyDb() {
   const { PGlite } = await import("@electric-sql/pglite");
-  const db = await PGlite.create();
+  return PGlite.create();
+}
+
+export async function freshDb() {
+  const db = await emptyDb();
   await db.exec(readFileSync(join(ROOT, "tests", "db", "supabase-stub.sql"), "utf8"));
   for (const file of migrationFiles()) {
     await db.exec(readFileSync(file, "utf8"));
