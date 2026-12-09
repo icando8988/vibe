@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. 12-04: 훈련 기록 관리(/admin/training) 한 칸(Tester 훈련 수정본 5절). 12-06: 자료실(/admin/library)을 개발 문서 앞에(주인님 시안 승인). */
+/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. 12-04: 훈련 기록 관리(/admin/training) 한 칸(Tester 훈련 수정본 5절). 12-06: 자료실(/admin/library)을 개발 문서 앞에(주인님 시안 승인). 12-09: 참여·입금(/admin/participation)을 훈련 기록과 자료실 사이에(Design 참여 시안). */
 export const ADMIN_MENU = [
   { href: "/admin/distribution", label: "콘텐츠 배포" },
   { href: "/admin/automation/threads", label: "쓰레드 자동화" },
   { href: "/admin/automation/instagram", label: "인스타 자동화" },
   { href: "/admin/automation/blog", label: "블로그 자동화" },
   { href: "/admin/training", label: "훈련 기록" },
+  { href: "/admin/participation", label: "참여·입금" },
   { href: "/admin/library", label: "자료실" },
   { href: "/admin/dev-docs", label: "개발 문서" },
   { href: "/admin/profile", label: "내 정보" },

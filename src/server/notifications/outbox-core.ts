@@ -39,3 +39,15 @@ export async function cancelOutboxItem(
   if (reason === "" || reason.length > 500) return bad("취소 사유(1~500자)가 필요합니다.");
   return call(deps, "notification_outbox_admin_cancel", { p_actor_id: input.actorId, p_id: input.id, p_reason: reason });
 }
+
+/** 실패 알림 다시 보내기(failed → pending). 사유 1~500자. 알림마다 3번까지(넘으면 DB가 CONFLICT, detail.retry_count·retry_max). */
+export async function retryOutboxItem(
+  deps: ParticipationDeps,
+  input: { actorId: string; id: string; reason: string },
+): Promise<AdminOutcome> {
+  if (!deps.enabled) return disabled() as Failure;
+  if (!UUID.test(input.actorId) || !UUID.test(input.id)) return bad("처리 정보가 올바르지 않습니다.");
+  const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+  if (reason === "" || reason.length > 500) return bad("다시 보내는 사유(1~500자)가 필요합니다.");
+  return call(deps, "notification_outbox_admin_retry", { p_actor_id: input.actorId, p_id: input.id, p_reason: reason });
+}

@@ -78,8 +78,9 @@ export async function verifyPayment(
   if (!deps.enabled) return disabled() as Failure;
   const t = checkTarget(input);
   if (t) return t;
-  if (!Number.isSafeInteger(input.receivedKrw) || input.receivedKrw < 0 || input.receivedKrw > MAX_AMOUNT_KRW) {
-    return failure("INVALID_AMOUNT", "받은 금액은 0원 이상 1억 원 이하의 정수여야 합니다.") as Failure;
+  // ZERO-FIX: 0원 기록 막기(들어온 돈이 없으면 rejectReport). DB도 같은 검사.
+  if (!Number.isSafeInteger(input.receivedKrw) || input.receivedKrw < 1 || input.receivedKrw > MAX_AMOUNT_KRW) {
+    return failure("INVALID_AMOUNT", "받은 금액은 1원 이상 1억 원 이하의 정수여야 합니다. 들어온 돈이 없으면 입금 내역 없음으로 처리해 주세요.") as Failure;
   }
   const ref = trimOrNull(input.reconciliationRef);
   if (ref !== null && ref.length > 100) return bad("대사 참조는 100자까지 쓸 수 있습니다.");
@@ -145,6 +146,46 @@ export async function refundStep(
   });
 }
 
+/** R5(DEC 9): 반려 취소. 반려된 환불은 두고, 아직 돌려주지 않은 돈 전부로 새 환불을 접수한다. 사유 필수. */
+export async function reopenRefund(deps: ParticipationDeps, input: OrderTarget & { reason: string }): Promise<AdminOutcome> {
+  if (!deps.enabled) return disabled() as Failure;
+  const t = checkTarget(input);
+  if (t) return t;
+  const reason = trimOrNull(input.reason);
+  if (reason === null || reason.length > 1000) return bad("반려 취소 사유(1~1000자)가 필요합니다.");
+  return call(deps, "participation_admin_reopen_refund", {
+    p_actor_id: input.actorId,
+    p_order_id: input.orderId,
+    p_expected_version: input.expectedVersion,
+    p_reason: reason,
+  });
+}
+
+/** R5(DEC 10): 환불 끝난 닫힌 주문에 늦게 온 돈을 기록하고 그 금액만큼 새 환불을 접수한다. 사유 필수. */
+export async function recordLatePayment(
+  deps: ParticipationDeps,
+  input: OrderTarget & { receivedKrw: number; reason: string; reconciliationRef?: string | null },
+): Promise<AdminOutcome> {
+  if (!deps.enabled) return disabled() as Failure;
+  const t = checkTarget(input);
+  if (t) return t;
+  if (!Number.isSafeInteger(input.receivedKrw) || input.receivedKrw < 1 || input.receivedKrw > MAX_AMOUNT_KRW) {
+    return failure("INVALID_AMOUNT", "늦게 온 금액은 1원 이상 1억 원 이하의 정수여야 합니다.") as Failure;
+  }
+  const reason = trimOrNull(input.reason);
+  if (reason === null || reason.length > 1000) return bad("사유(1~1000자)가 필요합니다.");
+  const ref = trimOrNull(input.reconciliationRef);
+  if (ref !== null && ref.length > 100) return bad("대사 참조는 100자까지 쓸 수 있습니다.");
+  return call(deps, "participation_admin_record_late_payment", {
+    p_actor_id: input.actorId,
+    p_order_id: input.orderId,
+    p_expected_version: input.expectedVersion,
+    p_received_krw: input.receivedKrw,
+    p_reconciliation_ref: ref,
+    p_reason: reason,
+  });
+}
+
 export async function closeShortfall(
   deps: ParticipationDeps,
   input: { actorId: string; campaignId: string; reason: string },
@@ -164,4 +205,57 @@ export async function listOrders(deps: ParticipationDeps, input: { actorId: stri
   if (!deps.enabled) return disabled() as Failure;
   if (!UUID.test(input.actorId) || !UUID.test(input.campaignId)) return bad("처리 정보가 올바르지 않습니다.");
   return call(deps, "participation_admin_list_orders", { p_actor_id: input.actorId, p_campaign_id: input.campaignId });
+}
+
+/** 관리자 첫 화면: 직접 판매 캠페인 목록과 현황 숫자(detail.campaigns, detail.totals, 알림 실패·대기 수). */
+export async function listCampaigns(deps: ParticipationDeps, input: { actorId: string }): Promise<AdminOutcome> {
+  if (!deps.enabled) return disabled() as Failure;
+  if (!UUID.test(input.actorId)) return bad("처리 정보가 올바르지 않습니다.");
+  return call(deps, "participation_admin_list_campaigns", { p_actor_id: input.actorId });
+}
+
+/** 신청 목록 거르기 칩. todo = 처리할 일, problem = 문제(금액 다름·환불 반려). */
+export const ORDER_FILTERS = ["all", "todo", "problem", "unpaid", "verified", "cancelled", "refund"] as const;
+export type OrderFilter = (typeof ORDER_FILTERS)[number];
+
+const toIso = (v: string | Date | null | undefined): string | null | false => {
+  if (v === null || v === undefined || v === "") return null;
+  const d = v instanceof Date ? v : new Date(v);
+  return Number.isNaN(d.getTime()) ? false : d.toISOString();
+};
+
+/** 신청 목록 서버 거르기: 캠페인(없으면 전체)·칩·기간(from 포함, to 제외)·쪽 나누기. 최근 신청 순. */
+export async function searchOrders(
+  deps: ParticipationDeps,
+  input: {
+    actorId: string;
+    campaignId?: string | null;
+    filter?: OrderFilter;
+    from?: string | Date | null;
+    to?: string | Date | null;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<AdminOutcome> {
+  if (!deps.enabled) return disabled() as Failure;
+  const campaignId = input.campaignId ?? null;
+  if (!UUID.test(input.actorId) || (campaignId !== null && !UUID.test(campaignId))) return bad("처리 정보가 올바르지 않습니다.");
+  const filter = input.filter ?? "all";
+  if (!ORDER_FILTERS.includes(filter)) return bad("거르기 이름이 올바르지 않습니다.");
+  const from = toIso(input.from);
+  const to = toIso(input.to);
+  if (from === false || to === false || (from !== null && to !== null && from >= to)) return bad("기간을 확인해 주세요(시작 < 끝).");
+  const limit = input.limit ?? 50;
+  const offset = input.offset ?? 0;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) return bad("한 쪽 개수는 1~200이어야 합니다.");
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) return bad("건너뛰기는 0~100000이어야 합니다.");
+  return call(deps, "participation_admin_search_orders", {
+    p_actor_id: input.actorId,
+    p_campaign_id: campaignId,
+    p_filter: filter,
+    p_from: from,
+    p_to: to,
+    p_limit: limit,
+    p_offset: offset,
+  });
 }

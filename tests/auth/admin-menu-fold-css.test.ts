@@ -7,9 +7,13 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 const css = readFileSync("src/styles/design.css", "utf8");
 
 describe("관리자 상단 메뉴 접기 경계", () => {
-  it("1240px 이하에서 관리자 메뉴를 접는다", () => {
-    const block = /@media \(max-width: (\d+)px\) \{\s*\.ds-header \.ds-nav\[aria-label="관리자 메뉴"\] \{ display: none; \}/.exec(css);
-    expect(block?.[1]).toBe("1240");
+  it("관리자 머리줄 폭이 71.11em(보통 글자 18px에서 1280px) 이하거나, 메뉴 줄 폭 67.06em이 1440px 상한을 넘으면 접는다", () => {
+    expect(css).toContain(".ds-header--admin { container: admin-header / inline-size; }");
+    const block = /@container admin-header \(max-width: ([\d.]+)em\) or \(max-width: calc\(max\(0px, ([\d.]+)em - 1440px\) \* 10000\)\) \{\s*\.ds-header \.ds-nav\[aria-label="관리자 메뉴"\] \{ display: none; \}/.exec(css);
+    expect(block?.[1]).toBe("71.11");
+    expect(Math.round(Number(block?.[1]) * 18)).toBe(1280);
+    expect(Number(block?.[2]) * 18).toBeLessThan(1440);
+    expect(css).not.toMatch(/@media \(max-width: 1240px\)/);
     expect(css).toMatch(/\.ds-admin-menu-mobile \{ display: none; \}/);
   });
 
