@@ -406,13 +406,19 @@ describe("관리자 취소와 환불", () => {
     expect((await orderRow(a.order!.id)).refund_status).toBe("processing");
   });
 
-  it("주문당 진행 중 환불은 하나(부분 유일 색인)", async () => {
+  it("주문당 진행 중 환불은 하나(부분 유일 색인), 받은 돈을 넘는 환불은 넣을 때 막힘", async () => {
     const c = await newCampaign();
     const a = await apply(U.A, c, 1);
     await verify(U.ADMIN, a.order!.id, 1, 18000);
     await adminCancel(U.ADMIN, a.order!.id, 2);
+    // R5(20261209170000)부터 넣을 때 금액 트리거가 색인보다 먼저 본다: 18,000 접수 중 + 1원 > 받은 돈 → 23514
     const r = await run(db, null, null, "insert into public.refunds (order_id, amount_krw) values ($1, 1)", [a.order!.id]);
-    expect(r.code).toBe("23505");
+    expect(r.code).toBe("23514");
+    // 받은 돈이 넉넉해도 진행 중 환불은 하나(색인 refunds_one_active_per_order) → 23505
+    await exec(db, `insert into public.payment_records (order_id, expected_krw, received_krw, status, verified_by, verified_at)
+      values ('${a.order!.id}', 18000, 5000, 'mismatch', '${U.ADMIN}', now())`);
+    const r2 = await run(db, null, null, "insert into public.refunds (order_id, amount_krw) values ($1, 1)", [a.order!.id]);
+    expect(r2.code).toBe("23505");
   });
 });
 

@@ -353,7 +353,12 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-header--admin .ds-header-inner { width: min(1440px, calc(100% - 3rem)); column-gap: 1.25rem; }
 }
 .ds-admin-menu-mobile { display: none; }
-@media (max-width: 1240px) {
+/* FRONT-ADMIN-PARTICIPATION(12-09): 관리자 메뉴 9칸(참여·입금 추가). 접기 기준을 화면 폭(1240px) 대신 관리자 머리줄 폭을 글자 단위로 잰다.
+   첫째 조건: 머리줄 폭 71.11em 이하(보통 글자 18px에서 1280px, 9칸이 한 줄에 들어가는 폭 실측 1261px에 여유).
+   둘째 조건: 메뉴 줄에 필요한 폭(67.06em, 18px에서 1207px)이 안쪽 폭 상한 1440px보다 커지면(글자 약 119% 이상) 화면 폭과 관계없이 접는다.
+   둘째 조건을 못 읽는 브라우저도 or라서 첫째 조건은 그대로 작동한다. 컨테이너는 블록 폭인 머리줄 자체라 폭 0 함정 없음(Design 참여 시안 관찰: 글자 200%·1300 이상 넘침). */
+.ds-header--admin { container: admin-header / inline-size; }
+@container admin-header (max-width: 71.11em) or (max-width: calc(max(0px, 67.06em - 1440px) * 10000)) {
   .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }
   .ds-header-inner:has(.ds-admin-menu-mobile) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .ds-admin-menu-mobile { display: block; }
@@ -685,4 +690,125 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 @media (forced-colors: active) {
   .ds-lib-usage-bar > span, .ds-lib-q-bar > span { background: Highlight; }
   .ds-main .ds-lib-tabs a[aria-current], .ds-main .ds-lib-view a[aria-current], .ds-main .ds-lib-chips a[aria-current] { outline: 2px solid CanvasText; }
+}
+
+/* FRONT-ADMIN-PARTICIPATION(12-09): 참여·입금·환불 관리자 화면. Design 시안 DESIGN-ADMIN-PARTICIPATION-PROTO-ON-6CA627F proto.css를 그대로 옮김(nowrap 없음, 긴 값은 칸 안에서 끊음). */
+:root { --pp-ok: #166534; --pp-ok-soft: #f0fdf4; }
+
+/* 맨 위 실거래 꺼짐 안내 */
+.ds-pp-off { margin: 0 0 1.2rem; }
+.ds-pp-off p { margin: .2rem 0 0; }
+
+/* 경로 줄·위쪽 줄 */
+.ds-pp-crumb { margin: 0 0 .6rem; font-size: .9rem; color: var(--ds-muted); }
+.ds-pp-crumb a { color: var(--ds-blue-dark); }
+.ds-pp-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .6rem 1rem; margin: 0 0 1rem; }
+.ds-main .ds-pp-top h2 { margin: 0; font-size: 1.25rem; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-pp-top p { margin: .2rem 0 0; color: var(--ds-muted); font-size: .9rem; }
+
+/* 숫자 칸 */
+.app-prose .ds-pp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5em), 1fr)); gap: .6rem; margin: 0 0 1.2rem; padding: 0; list-style: none; }
+.app-prose .ds-pp-stats li { margin: 0; }
+.ds-pp-stat { display: block; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-pp-stat b { display: block; font-size: 1.35rem; line-height: 1.2; }
+.ds-pp-stat span { display: block; color: var(--ds-muted); font-size: .85rem; word-break: keep-all; }
+.ds-pp-stat--todo { border-color: var(--ds-orange); background: var(--ds-orange-soft); }
+.ds-pp-stat--todo span { color: var(--ds-orange-ink); }
+
+/* 목표 막대 */
+.ds-pp-goal { margin: .5rem 0 0; }
+.ds-pp-goal p { margin: 0 0 .3rem; font-size: .9rem; word-break: keep-all; }
+.ds-pp-goal-bar { height: 10px; overflow: hidden; border-radius: 999px; background: #e2e8f0; outline: 1px solid var(--ds-line); }
+.ds-pp-goal-bar > span { display: block; height: 100%; background: var(--ds-blue); }
+
+/* 거르기 칩 */
+.ds-pp-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1rem; }
+.ds-main .ds-pp-chips a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--ds-line); border-radius: 999px; background: var(--ds-paper); color: var(--ds-ink); font-weight: 650; text-decoration: none; word-break: keep-all; }
+.ds-main .ds-pp-chips a[aria-current] { border-color: var(--ds-blue-dark); background: var(--ds-blue-soft); color: var(--ds-blue-dark); box-shadow: inset 0 0 0 1px var(--ds-blue-dark); }
+.ds-pp-chips small { padding: 0 .4rem; border-radius: 999px; background: var(--ds-surface); font-size: .78rem; font-weight: 700; }
+
+/* 캠페인 카드 */
+.app-prose .ds-pp-campaigns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.app-prose .ds-pp-campaigns > li { margin: 0; }
+.ds-pp-camp { word-break: keep-all; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: .5rem; height: 100%; min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--ds-line); border-radius: 16px; background: var(--ds-paper); }
+.ds-main .ds-pp-camp h3 { margin: 0; font-size: 1.05rem; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-pp-camp-meta { margin: 0; color: var(--ds-muted); font-size: .85rem; word-break: keep-all; }
+.app-prose .ds-pp-todo { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 0; padding: 0; list-style: none; }
+.app-prose .ds-pp-todo li { margin: 0; }
+.ds-pp-camp .ds-button { align-self: flex-start; margin-top: auto; min-height: 44px; }
+
+/* 상태 딱지 */
+.ds-pp-badge { display: inline-flex; align-items: center; min-height: 1.6em; padding: .05rem .5rem; border: 1px solid var(--ds-line); border-radius: 8px; background: var(--ds-surface); color: var(--ds-ink); font-size: .8rem; font-weight: 700; word-break: keep-all; }
+.ds-pp-badge--todo { border-color: var(--ds-orange); background: var(--ds-orange-soft); color: var(--ds-orange-ink); }
+.ds-pp-badge--ok { border-color: var(--pp-ok); background: var(--pp-ok-soft); color: var(--pp-ok); }
+.ds-pp-badge--bad { border-color: var(--ds-error); background: var(--ds-error-soft); color: var(--ds-error); }
+.ds-pp-badge--off { color: var(--ds-muted); }
+
+/* 신청 목록: 넓으면 표처럼 한 줄, 좁으면 카드 */
+.app-prose .ds-pp-orders { container-type: inline-size; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ds-line); }
+.app-prose .ds-pp-orders > li { margin: 0; }
+.ds-pp-order { word-break: keep-all; overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: 1rem 0; border-bottom: 1px solid var(--ds-line); }
+.ds-pp-who { min-width: 0; }
+.ds-pp-who strong { display: block; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-pp-who span { display: block; color: var(--ds-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.ds-pp-money { min-width: 0; font-size: .92rem; }
+.ds-pp-money b { font-size: 1rem; }
+.ds-pp-money p { margin: 0; }
+.ds-pp-money .ds-pp-diff { color: var(--ds-error); font-weight: 700; }
+.ds-pp-states { display: flex; flex-wrap: wrap; gap: .3rem; align-content: flex-start; min-width: 0; }
+.ds-pp-note { margin: 0; padding: .45rem .6rem; border-left: 3px solid var(--ds-line); background: var(--ds-surface); font-size: .85rem; overflow-wrap: anywhere; }
+.ds-pp-when { margin: 0; color: var(--ds-muted); font-size: .82rem; }
+.ds-pp-acts { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+
+/* 목록 폭 기준(글자를 키우면 기준도 커짐). 네 칸 최소 폭 합 약 43.6em */
+@container (min-width: 46em) {
+  .ds-pp-order { grid-template-columns: minmax(9rem, 1.1fr) minmax(8rem, 1fr) minmax(9rem, 1.1fr) minmax(14rem, 1.6fr); align-items: start; column-gap: 1.2rem; }
+  .ds-pp-order > .ds-pp-note, .ds-pp-order > .ds-pp-when { grid-column: 1 / 4; }
+  .ds-pp-order > .ds-pp-acts { grid-column: 4; grid-row: 1 / span 3; justify-content: flex-end; align-content: flex-start; }
+}
+
+/* 처리 상자(details): 누르면 그 줄 아래로 펼침 */
+.ds-pp-act { min-width: 0; }
+.ds-pp-act > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--ds-muted); border-radius: 12px; background: var(--ds-paper); color: var(--ds-ink); font-weight: 700; cursor: pointer; list-style: none; word-break: keep-all; }
+.ds-pp-act > summary::-webkit-details-marker { display: none; }
+.ds-pp-act--main > summary { border-color: var(--ds-blue-dark); background: var(--ds-blue-dark); color: #fff; }
+.ds-pp-act--danger > summary { border-color: var(--ds-error); color: var(--ds-error); }
+.ds-pp-act[open] { flex-basis: 100%; }
+.ds-pp-act[open] > summary { margin-bottom: .5rem; }
+.ds-pp-form { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); }
+.ds-pp-form label { display: grid; gap: .25rem; min-width: 0; font-size: .9rem; font-weight: 650; word-break: keep-all; }
+.ds-pp-form :is(input, textarea) { min-width: 0; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--ds-muted); border-radius: 10px; background: var(--ds-paper); color: var(--ds-ink); font: inherit; }
+.ds-pp-form textarea { min-height: 5.5em; resize: vertical; }
+.ds-pp-form p { margin: 0; font-size: .85rem; color: var(--ds-muted); }
+.ds-pp-form .ds-button { justify-self: start; min-height: 44px; }
+.ds-pp-hint { font-weight: 400; color: var(--ds-muted); }
+
+/* FRONT-ADMIN-PARTICIPATION R2(12-09): 신청 목록 쪽 넘김 줄(시안에 없는 칸, searchOrders 50건씩). */
+.ds-main .ds-pp-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; margin: 1rem 0 0; }
+.ds-main .ds-pp-pages p { margin: 0; color: var(--ds-muted); }
+.ds-main .ds-pp-pages a { display: inline-flex; align-items: center; min-height: 44px; }
+/* R3(12-09): 참여 화면 글은 낱말 단위로 줄바꿈, 칸보다 긴 값만 칸 안에서 끊음(Design 대조 권고) */
+.ds-pp-page { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 미달 전액 환불 */
+.ds-pp-shortfall { margin: 1.6rem 0 0; padding: 1rem 1.1rem; border: 1px solid var(--ds-error); border-radius: 14px; background: var(--ds-error-soft); }
+.ds-main .ds-pp-shortfall h2 { margin: 0 0 .4rem; color: var(--ds-error); font-size: 1.1rem; }
+.ds-pp-shortfall ul { margin: .3rem 0 .8rem; padding-left: 1.2rem; font-size: .9rem; }
+.ds-pp-shortfall .ds-pp-form { background: var(--ds-paper); }
+
+/* 알림 대기열 */
+.app-prose .ds-pp-outbox { container-type: inline-size; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ds-line); }
+.app-prose .ds-pp-outbox > li { margin: 0; }
+.ds-pp-msg { word-break: keep-all; overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; padding: .9rem 0; border-bottom: 1px solid var(--ds-line); }
+.ds-pp-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.ds-pp-msg-head strong { word-break: keep-all; overflow-wrap: anywhere; }
+.ds-pp-msg p { margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
+@container (min-width: 40em) {
+  .ds-pp-msg { grid-template-columns: minmax(0, 1fr) minmax(14rem, auto); column-gap: 1.2rem; }
+  .ds-pp-msg > .ds-pp-acts { grid-column: 2; grid-row: 1 / span 3; justify-content: flex-end; }
+}
+
+@media (forced-colors: active) {
+  .ds-pp-goal-bar > span { background: Highlight; }
+  .ds-main .ds-pp-chips a[aria-current] { outline: 2px solid CanvasText; }
 }

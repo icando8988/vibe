@@ -10,8 +10,10 @@ import {
   closeShortfall,
   listOrders,
   parseAdminResult,
+  recordLatePayment,
   refundStep,
   rejectReport,
+  reopenRefund,
   verifyPayment,
 } from "@/server/participations/admin-core";
 import { reportPayment, type ParticipationDeps, type RpcLike } from "@/server/participations/core";
@@ -77,6 +79,7 @@ describe("입력 검사(DB를 부르기 전)", () => {
     ["관리자 번호", () => verifyPayment, { ...target, actorId: "x", receivedKrw: 1 }, "INVALID_INPUT"],
     ["version 0", () => verifyPayment, { ...target, expectedVersion: 0, receivedKrw: 1 }, "INVALID_INPUT"],
     ["금액 음수", () => verifyPayment, { ...target, receivedKrw: -1 }, "INVALID_AMOUNT"],
+    ["금액 0원(ZERO-FIX)", () => verifyPayment, { ...target, receivedKrw: 0 }, "INVALID_AMOUNT"],
     ["금액 1억 넘음", () => verifyPayment, { ...target, receivedKrw: 100_000_001 }, "INVALID_AMOUNT"],
     ["금액 소수", () => verifyPayment, { ...target, receivedKrw: 1.5 }, "INVALID_AMOUNT"],
     ["대사 참조 101자", () => verifyPayment, { ...target, receivedKrw: 1, reconciliationRef: "가".repeat(101) }, "INVALID_INPUT"],
@@ -168,5 +171,59 @@ describe("SQL과 TS 계약 맞춤", () => {
     expect(m, fn).not.toBeNull();
     const names = m![1]!.split(",").map((p) => p.trim().split(/\s+/)[0]);
     expect(names).toEqual([...expected]);
+  });
+});
+
+describe("R5 반려 취소·늦게 온 돈(20261209170000)", () => {
+  const R5 = readFileSync("supabase/migrations/20261209170000_participation_refund_reopen_late_money.sql", "utf8");
+
+  it("실거래 스위치가 꺼져 있으면 TRANSACTIONS_DISABLED, DB 연결 없음", async () => {
+    const { deps, getClient } = fakeDeps(undefined, false);
+    expect(await reopenRefund(deps, { ...target, reason: "x" })).toMatchObject({ code: "TRANSACTIONS_DISABLED", status: 503 });
+    expect(await recordLatePayment(deps, { ...target, receivedKrw: 1000, reason: "x" })).toMatchObject({ code: "TRANSACTIONS_DISABLED" });
+    expect(getClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["반려 취소 사유 없음", () => reopenRefund, { ...target, reason: "  " }, "INVALID_INPUT"],
+    ["반려 취소 사유 1001자", () => reopenRefund, { ...target, reason: "가".repeat(1001) }, "INVALID_INPUT"],
+    ["반려 취소 version 0", () => reopenRefund, { ...target, expectedVersion: 0, reason: "a" }, "INVALID_INPUT"],
+    ["늦은 돈 0원", () => recordLatePayment, { ...target, receivedKrw: 0, reason: "a" }, "INVALID_AMOUNT"],
+    ["늦은 돈 1억 넘음", () => recordLatePayment, { ...target, receivedKrw: 100_000_001, reason: "a" }, "INVALID_AMOUNT"],
+    ["늦은 돈 소수", () => recordLatePayment, { ...target, receivedKrw: 1.5, reason: "a" }, "INVALID_AMOUNT"],
+    ["늦은 돈 사유 없음", () => recordLatePayment, { ...target, receivedKrw: 1, reason: "" }, "INVALID_INPUT"],
+    ["늦은 돈 참조 101자", () => recordLatePayment, { ...target, receivedKrw: 1, reason: "a", reconciliationRef: "가".repeat(101) }, "INVALID_INPUT"],
+    ["늦은 돈 주문 번호", () => recordLatePayment, { ...target, orderId: "x", receivedKrw: 1, reason: "a" }, "INVALID_INPUT"],
+  ] as const)("%s → %s", async (_n, fn, input, code) => {
+    const { deps, rpc } = fakeDeps();
+    expect(await (fn() as (d: ParticipationDeps, i: unknown) => Promise<unknown>)(deps, input)).toMatchObject({ code });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("DB 함수 호출 인자(앞뒤 빈칸 정리)", async () => {
+    const { deps, rpc } = fakeDeps();
+    await reopenRefund(deps, { ...target, reason: " 계좌 확인됨 " });
+    expect(rpc).toHaveBeenLastCalledWith("participation_admin_reopen_refund", {
+      p_actor_id: ACTOR, p_order_id: ORDER, p_expected_version: 2, p_reason: "계좌 확인됨",
+    });
+    await recordLatePayment(deps, { ...target, receivedKrw: 5000, reason: " 늦은 입금 ", reconciliationRef: "  " });
+    expect(rpc).toHaveBeenLastCalledWith("participation_admin_record_late_payment", {
+      p_actor_id: ACTOR, p_order_id: ORDER, p_expected_version: 2, p_received_krw: 5000, p_reconciliation_ref: null, p_reason: "늦은 입금",
+    });
+  });
+
+  it("R5 오류 코드는 DOMAIN_ERROR_CODES 안, 인자 이름·순서는 서버 호출과 같음", () => {
+    const codes = [...R5.matchAll(/participation_result\('([A-Z_]+)'/g)].map((m) => m[1]);
+    expect(codes.length).toBeGreaterThan(10);
+    for (const c of new Set(codes)) expect(DOMAIN_ERROR_CODES as readonly string[], c).toContain(c);
+    for (const [fn, expected] of [
+      ["participation_admin_reopen_refund", ["p_actor_id", "p_order_id", "p_expected_version", "p_reason"]],
+      ["participation_admin_record_late_payment",
+        ["p_actor_id", "p_order_id", "p_expected_version", "p_received_krw", "p_reconciliation_ref", "p_reason"]],
+    ] as const) {
+      const m = R5.match(new RegExp(`create or replace function public\\.${fn}\\(([^)]*)\\)`));
+      expect(m, fn).not.toBeNull();
+      expect(m![1]!.split(",").map((p) => p.trim().split(/\s+/)[0])).toEqual([...expected]);
+    }
   });
 });

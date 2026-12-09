@@ -7,9 +7,13 @@ import "server-only";
 import {
   cancelOrder as cancelCore,
   closeShortfall as shortfallCore,
+  listCampaigns as campaignsCore,
   listOrders as listCore,
+  recordLatePayment as lateCore,
   refundStep as refundCore,
+  reopenRefund as reopenCore,
   rejectReport as rejectCore,
+  searchOrders as searchCore,
   verifyPayment as verifyCore,
   type AdminOutcome,
 } from "./admin-core";
@@ -21,7 +25,12 @@ export const verifyPayment = (input: Args<typeof verifyCore>): Promise<AdminOutc
 export const rejectReport = (input: Args<typeof rejectCore>): Promise<AdminOutcome> => rejectCore(deps, input);
 export const cancelOrder = (input: Args<typeof cancelCore>): Promise<AdminOutcome> => cancelCore(deps, input);
 export const refundStep = (input: Args<typeof refundCore>): Promise<AdminOutcome> => refundCore(deps, input);
+export const reopenRefund = (input: Args<typeof reopenCore>): Promise<AdminOutcome> => reopenCore(deps, input);
+export const recordLatePayment = (input: Args<typeof lateCore>): Promise<AdminOutcome> => lateCore(deps, input);
 export const closeShortfall = (input: Args<typeof shortfallCore>): Promise<AdminOutcome> => shortfallCore(deps, input);
 export const listOrders = (input: Args<typeof listCore>): Promise<AdminOutcome> => listCore(deps, input);
+export const listCampaigns = (input: Args<typeof campaignsCore>): Promise<AdminOutcome> => campaignsCore(deps, input);
+export const searchOrders = (input: Args<typeof searchCore>): Promise<AdminOutcome> => searchCore(deps, input);
 
-export type { AdminOutcome, RefundStep } from "./admin-core";
+export type { AdminOutcome, OrderFilter, RefundStep } from "./admin-core";
+export { ORDER_FILTERS } from "./admin-core";

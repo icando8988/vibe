@@ -109,6 +109,12 @@ APPLY 맨 앞의 시작 확인은 새 객체가 이미 있거나 주문·입금�
 | orders_guard_update | 37a723b2a994719d905a0a3e5e30d409 | c099a41025b008dac2b3409a07a54a27 |
 | set_updated_at | 1c4318bee4240d4113d86fad7eb15623 | 608ef48381668ad5cc300914a52c93f5 |
 
+## R5 적용 뒤(2026-12-09 보완)
+
+- R5(`participation-refund-reopen`)가 `orders_guard_update` 본문을 바꾸므로, R5 적용 뒤 이 폴더 PRECHECK는 `orders_guard_md5` = fbd75411b329517cc72988805bdb40b3(LF) 또는 9b4263c68956590f329be5f6a68fa163(CRLF)이 되어 `state = partial`, `applied_ok = false`를 낸다. **거짓 경보**다. 그때는 R5 폴더 PRECHECK의 `state = after`로 본다.
+- 되돌릴 때는 가장 나중 것부터: 관리자 목록(participation-admin-lists) → R5 → 이 폴더 ROLLBACK. 이 폴더 ROLLBACK을 먼저 돌리면 "적용된 상태가 아닙니다"로 멈춘다(아무것도 안 바뀜). R5를 되돌리면 이 폴더 PRECHECK가 다시 `after`, `applied_ok = true`.
+- 이 폴더 SQL 파일(PRECHECK·APPLY·ROLLBACK)은 바꾸지 않았다(운영 적용 때 쓴 바이트 그대로).
+
 ## migration 적용 기록
 
 `supabase_migrations.schema_migrations`는 건드리지 않는다. 지금까지처럼 SQL 편집기로 직접 적용한다.
