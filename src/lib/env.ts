@@ -9,8 +9,8 @@ export interface IntegrationStatus {
   supabaseConfigured: boolean;
   /** 인증 연결 여부. 공개 설정이 유효(https URL, secret 키 아님)할 때 true */
   authConnected: boolean;
-  /** 실거래 쓰기 허용 여부. DEC-002/003 확정 + DEV-005 완료 전까지 코드로 false 고정 */
-  transactionsEnabled: false;
+  /** 실거래 쓰기 허용 여부(환경 변수 TRANSACTIONS_ENABLED=on일 때만 true, 기본 꺼짐) */
+  transactionsEnabled: boolean;
 }
 
 function present(name: string): boolean {
@@ -22,12 +22,17 @@ export function getIntegrationStatus(): IntegrationStatus {
   return {
     supabaseConfigured: present("NEXT_PUBLIC_SUPABASE_URL") && present("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
     authConnected: supabaseConfigFromEnv() !== null,
-    transactionsEnabled: false,
+    transactionsEnabled: transactionsEnabled(),
   };
 }
 
 /**
- * 실거래 스위치. 환경변수로 켤 수 없게 상수로 둔다.
- * 켜려면 DEC-002/003 결정 기록과 DEV-005 검증을 근거로 코드 변경·리뷰를 거친다.
+ * 실거래 스위치(BE-MEMBER-PARTICIPATION, 주인님 켜기 승인 12-09). 서버 전용 환경 변수 TRANSACTIONS_ENABLED.
+ * - 정확히 "on"일 때만 켜진다. 없음·빈 값·"true"·"1"·"ON " 같은 다른 값은 모두 꺼짐(잘못 켜지지 않게).
+ * - 부를 때마다 읽는다(모듈을 처음 불러올 때 굳히지 않음). NEXT_PUBLIC_ 접두사 금지(브라우저에 노출·빌드 고정됨).
+ * - Vercel은 환경 변수를 바꾼 뒤 새 배포(코드 변경 없는 Redeploy)에서야 반영된다. 켜기 직전 점검표: 운영 준비물 participation-member-ready/README.
+ * - 실제로 열리려면 DB 즉시 끄기 스위치(participation_live_enabled)도 켜져 있어야 한다(R2, service.ts liveCheck). 끄기는 DB 스위치만으로 바로.
  */
-export const TRANSACTIONS_ENABLED = false as const;
+export function transactionsEnabled(): boolean {
+  return process.env.TRANSACTIONS_ENABLED === "on";
+}

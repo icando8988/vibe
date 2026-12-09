@@ -64,6 +64,8 @@ export interface AdminOrder {
   canReopenRefund: boolean;
   /** searchOrders 칸: '환불 뒤 늦게 온 돈 기록' 조건(recordLatePayment가 받는 조건과 같음) */
   canRecordLatePayment: boolean;
+  /** BE-ADMIN-LIST-COLUMNS 뒤 칸: 회원이 환불 계좌를 적었는지. 칸이 없으면 null(모름) */
+  refundAccountSubmitted: boolean | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -92,6 +94,7 @@ function parseOrderRow(r: unknown): AdminOrder | null {
     refundableKrw: int(r.refundable_krw) ?? 0,
     canReopenRefund: bool(r.can_reopen_refund),
     canRecordLatePayment: bool(r.can_record_late_payment),
+    refundAccountSubmitted: typeof r.refund_account_submitted === "boolean" ? r.refund_account_submitted : null,
   };
 }
 
@@ -228,6 +231,8 @@ export interface AdminCampaign {
   todo: number;
   problem: number;
   counts: Record<string, number>;
+  /** 캠페인 입금 계좌. null = 사이트 기본, undefined = 목록에 칸이 없어 모름(BE-ADMIN-LIST-COLUMNS 전) */
+  paymentAccountId: string | null | undefined;
 }
 
 const COUNT_KEYS = ["orders_total", "awaiting_payment", "payment_reported", "verified", "mismatch", "cancellation_requested", "cancelled", "expired", "refund_requested", "refund_processing", "refund_completed", "refund_rejected"] as const;
@@ -258,6 +263,7 @@ export function parseCampaigns(detail: Record<string, unknown> | null) {
       todo: int(r.todo) ?? 0,
       problem: int(r.problem) ?? 0,
       counts,
+      paymentAccountId: "payment_account_id" in r ? str(r.payment_account_id) : undefined,
     });
   }
   const t = detail && isObj(detail.totals) ? detail.totals : {};
@@ -391,4 +397,58 @@ export function parseOutbox(detail: Record<string, unknown> | null): { items: Ou
   const pending = int(c.pending) ?? 0, failed = int(c.failed) ?? 0, sent = int(c.sent) ?? 0, cancelled = int(c.cancelled) ?? 0;
   const counts: Record<string, number> = { pending, failed, sent, cancelled, all: pending + failed + sent + cancelled };
   return { items, counts };
+}
+
+/** 환불 계좌 보기 단추를 둘 환불 단계(서버 participation_admin_get_refund_account가 계좌를 주는 단계와 같음) */
+export const refundAccountStage = (o: Pick<AdminOrder, "refundStatus">) => o.refundStatus === "requested" || o.refundStatus === "processing";
+
+/** 입금 계좌 한 줄(listBankAccounts detail.items). 관리자는 전체 번호를 본다. */
+export interface BankAccount {
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  holderName: string;
+  isDefault: boolean;
+  active: boolean;
+  openCampaigns: number;
+  updatedAt: string | null;
+}
+
+export function parseBankAccounts(detail: Record<string, unknown> | null): { items: BankAccount[]; defaultId: string | null } {
+  const rows = detail && Array.isArray(detail.items) ? detail.items : [];
+  const items: BankAccount[] = [];
+  for (const r of rows) {
+    if (!isObj(r)) continue;
+    const id = str(r.id), bankName = str(r.bank_name), accountNumber = str(r.account_number), holderName = str(r.holder_name);
+    if (!id || !bankName || !accountNumber || !holderName) continue;
+    items.push({
+      id, bankName, accountNumber, holderName,
+      isDefault: bool(r.is_default), active: bool(r.active),
+      openCampaigns: int(r.open_campaigns) ?? 0,
+      updatedAt: str(r.updated_at) ?? str(r.created_at),
+    });
+  }
+  return { items, defaultId: detail ? str(detail.default_id) : null };
+}
+
+export const accountLine = (a: Pick<BankAccount, "bankName" | "accountNumber" | "holderName">) => `${a.bankName} ${a.accountNumber} ${a.holderName}`;
+
+/** 즉시 끄기 DB 스위치(getLiveSwitch detail). 읽지 못하면 null */
+export interface LiveSwitch { liveEnabled: boolean; changedAt: string | null; changedByName: string | null; reason: string | null }
+export function parseLiveSwitch(detail: Record<string, unknown> | null): LiveSwitch | null {
+  if (!detail || typeof detail.live_enabled !== "boolean") return null;
+  return { liveEnabled: detail.live_enabled, changedAt: str(detail.changed_at), changedByName: str(detail.changed_by_name), reason: str(detail.reason) };
+}
+
+/**
+ * 회원 신청이 실제로 열려 있는지: 환경 변수(배포 설정) 켜짐 그리고 DB 스위치 켜짐. 둘 중 하나라도 꺼지면 닫힘.
+ * db가 null(읽지 못함)이면 닫힌 것으로 보인다(서버도 확인 실패를 닫힘으로 처리).
+ */
+export function liveSummary(env: boolean, db: boolean | null): { live: boolean; text: string } {
+  if (env && db === true) return { live: true, text: "켜짐: 회원이 신청하고 입금 알림을 보낼 수 있습니다." };
+  if (!env && db === true) return { live: false, text: "꺼짐: DB 스위치는 켜져 있지만 배포 설정(환경 변수)이 꺼져 있습니다." };
+  if (env && db === false) return { live: false, text: "꺼짐: 배포 설정은 켜져 있지만 DB 스위치가 꺼져 있습니다." };
+  if (env && db === null) return { live: false, text: "꺼짐으로 봅니다: DB 스위치를 읽지 못했습니다." };
+  if (!env && db === null) return { live: false, text: "꺼짐: 배포 설정이 꺼져 있고 DB 스위치도 읽지 못했습니다." };
+  return { live: false, text: "꺼짐: 배포 설정과 DB 스위치가 모두 꺼져 있습니다." };
 }

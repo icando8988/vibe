@@ -76,11 +76,11 @@ export function checkReservation(input: ReservationCheckInput): Result<true> {
     return fail("INVALID_QUANTITY", "수량은 1 이상의 정수여야 합니다.");
   }
   if (perUserLimit !== null && userActiveQty + requestedQty > perUserLimit) {
-    return fail("INVALID_QUANTITY", `1인 최대 ${perUserLimit}개까지 신청할 수 있습니다.`);
+    return fail("INVALID_QUANTITY", `1인 최대 ${perUserLimit}권까지 신청할 수 있습니다.`);
   }
   const remaining = remainingQuantity(maxQty, activeReservedQty);
   if (remaining !== null && requestedQty > remaining) {
-    return fail("SOLD_OUT", remaining === 0 ? "남은 수량이 없습니다." : `남은 수량은 ${remaining}개입니다.`);
+    return fail("SOLD_OUT", remaining === 0 ? "남은 수량이 없습니다." : `남은 수량은 ${remaining}권입니다.`);
   }
   return ok(true);
 }

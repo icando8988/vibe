@@ -2,7 +2,7 @@
  * F03 참여·취소 서버 계약(순수 로직, BE-F03-JOIN-CANCEL-QTY-ON-0B74901F).
  * DB 함수 public.participation_apply / participation_cancel(service_role 전용)을 부르고 결과 모양을 검사한다.
  *
- * - deps.enabled가 false(= TRANSACTIONS_ENABLED 상수)면 입력을 보지도 않고 TRANSACTIONS_DISABLED를 돌려준다.
+ * - deps.enabled가 false(= 실거래 스위치 꺼짐, 환경 변수 TRANSACTIONS_ENABLED가 on이 아님)면 입력을 보지도 않고 TRANSACTIONS_DISABLED를 돌려준다.
  *   DB 연결도 만들지 않는다.
  * - userId는 부르는 쪽이 검증된 세션(getViewer)에서 꺼내 넘긴다. 화면 입력의 사용자 번호를 쓰지 않는다.
  * - DB 오류 원문은 화면에 내보내지 않는다.
@@ -37,9 +37,14 @@ export interface RpcLike {
 }
 
 export interface ParticipationDeps {
-  /** 실거래 스위치(TRANSACTIONS_ENABLED). false면 아무 것도 부르지 않는다. */
+  /** 실거래 스위치(환경 변수 TRANSACTIONS_ENABLED=on). false면 아무 것도 부르지 않는다. 부를 때마다 읽는다(getter). */
   enabled: boolean;
   getClient: () => RpcLike | null;
+  /**
+   * 즉시 끄기 DB 스위치(R2). 있으면 DB 함수를 부르기 전마다 확인하고, false면 TRANSACTIONS_DISABLED.
+   * 확인 자체가 실패하면(함수 없음·연결 오류) NOT_CONFIGURED로 닫는다. 서비스 배선(service.ts)이 채운다.
+   */
+  liveCheck?: (client: RpcLike) => Promise<boolean>;
 }
 
 export interface ApplyInput {
@@ -123,13 +128,29 @@ export function parseParticipationResult(raw: unknown): ParticipationOutcome {
   return failure(raw.code, raw.message, order, detail);
 }
 
+export const disabled = () =>
+  failure("TRANSACTIONS_DISABLED", "지금은 신청을 받지 않습니다. 참여 정책과 인증이 준비되면 안내합니다.");
+
+/**
+ * DB 함수 부르기. opts.skipLiveCheck: 스위치·계좌 관리처럼 실거래가 꺼져 있어도 해야 하는 관리자 설정만 true.
+ */
 export async function callRpcData(
   deps: ParticipationDeps,
   fn: string,
   args: Record<string, unknown>,
+  opts: { skipLiveCheck?: boolean } = {},
 ): Promise<{ ok: true; data: unknown } | ParticipationOutcome> {
   const client = deps.getClient();
   if (!client) return failure("NOT_CONFIGURED", UNAVAILABLE);
+  if (deps.liveCheck && !opts.skipLiveCheck) {
+    let live: boolean;
+    try {
+      live = await deps.liveCheck(client);
+    } catch {
+      return failure("NOT_CONFIGURED", UNAVAILABLE);
+    }
+    if (!live) return disabled();
+  }
   try {
     const { data, error } = await client.rpc(fn, args);
     if (error) return failure("NOT_CONFIGURED", UNAVAILABLE);
@@ -144,8 +165,6 @@ async function callRpc(deps: ParticipationDeps, fn: string, args: Record<string,
   return "data" in r ? parseParticipationResult(r.data) : r;
 }
 
-export const disabled = () =>
-  failure("TRANSACTIONS_DISABLED", "지금은 신청을 받지 않습니다. 참여 정책과 인증이 준비되면 안내합니다.");
 
 export async function applyParticipation(deps: ParticipationDeps, input: ApplyInput): Promise<ParticipationOutcome> {
   if (!deps.enabled) return disabled();
@@ -210,4 +229,35 @@ export async function reportPayment(deps: ParticipationDeps, input: ReportPaymen
     p_expected_version: input.expectedVersion,
     p_member_note: note === "" ? null : note,
   });
+}
+
+export type MemberOrdersOutcome =
+  | { ok: true; message: string; items: Record<string, unknown>[] }
+  | Extract<ParticipationOutcome, { ok: false }>;
+
+/** DB participation_member_orders 결과 검사. items의 각 행은 id(문자열)가 있어야 한다. */
+export function parseMemberOrders(raw: unknown): MemberOrdersOutcome {
+  const bad = failure("NOT_CONFIGURED", UNAVAILABLE) as Extract<ParticipationOutcome, { ok: false }>;
+  if (!isRecord(raw) || typeof raw.ok !== "boolean" || typeof raw.message !== "string") return bad;
+  if (!raw.ok) {
+    if (!isDomainCode(raw.code)) return bad;
+    return failure(raw.code, raw.message, null, isRecord(raw.detail) ? raw.detail : null) as Extract<ParticipationOutcome, { ok: false }>;
+  }
+  const items = isRecord(raw.detail) ? raw.detail.items : undefined;
+  if (!Array.isArray(items) || !items.every((x) => isRecord(x) && typeof x.id === "string")) return bad;
+  return { ok: true, message: raw.message, items: items as Record<string, unknown>[] };
+}
+
+/** 회원 본인 신청 목록(orderId 없음) 또는 한 건(orderId). userId는 검증된 세션에서 꺼낸 값. */
+export async function listMyParticipations(
+  deps: ParticipationDeps,
+  input: { userId: string; orderId?: string | null },
+): Promise<MemberOrdersOutcome> {
+  if (!deps.enabled) return disabled() as Extract<ParticipationOutcome, { ok: false }>;
+  const orderId = input.orderId ?? null;
+  if (!UUID.test(input.userId) || (orderId !== null && !UUID.test(orderId))) {
+    return failure("INVALID_INPUT", "조회 정보가 올바르지 않습니다.") as Extract<ParticipationOutcome, { ok: false }>;
+  }
+  const r = await callRpcData(deps, "participation_member_orders", { p_user_id: input.userId, p_order_id: orderId });
+  return "data" in r ? parseMemberOrders(r.data) : (r as Extract<ParticipationOutcome, { ok: false }>);
 }

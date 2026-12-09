@@ -4,7 +4,17 @@ import { PageMain } from "@/app/_components/page-main";
 import type { AdminBandSpec } from "@/components/admin/admin-photo-band";
 import { StatusNotice } from "@/components/status-notice";
 import { getViewer } from "@/lib/auth/viewer";
-import type { Badge } from "./labels";
+import { transactionsEnabled } from "@/lib/env";
+import { getLiveSwitch } from "@/server/participations/admin-service";
+import { liveSummary, parseLiveSwitch, type Badge, type LiveSwitch } from "./labels";
+
+/** ADMIN-R3: 회원 신청이 실제로 열려 있는지(배포 설정 + DB 스위치). 꺼짐 안내를 이 값으로만 보인다. */
+export async function liveState(actorId: string): Promise<{ env: boolean; sw: LiveSwitch | null; live: boolean; text: string }> {
+  const env = transactionsEnabled();
+  const r = await getLiveSwitch({ actorId });
+  const sw = r.ok ? parseLiveSwitch(r.detail) : null;
+  return { env, sw, ...liveSummary(env, sw ? sw.liveEnabled : null) };
+}
 
 /** 상단 메뉴 '참여·입금' 첫 화면의 사진 띠(관리자 C안, 사진 위 글 없음). */
 export const PARTICIPATION_BAND: AdminBandSpec = {

@@ -1,7 +1,7 @@
 /**
  * F05 운영 알림 대기열 관리자 서버 계약(순수 로직, BE-F05-NOTIFICATION-OUTBOX).
  * DB 함수 notification_outbox_admin_*(service_role 전용)을 부르고 결과 모양을 검사한다.
- * - deps.enabled가 false(= TRANSACTIONS_ENABLED 상수)면 TRANSACTIONS_DISABLED만 돌려주고 DB 연결을 만들지 않는다.
+ * - deps.enabled가 false(= 실거래 스위치 꺼짐, 환경 변수 TRANSACTIONS_ENABLED가 on이 아님)면 TRANSACTIONS_DISABLED만 돌려주고 DB 연결을 만들지 않는다.
  * - 실제 발송은 없다(NOTIFICATION_SENDING_ENABLED = false, 발송기 없음).
  */
 import { NOTIFICATION_STATUSES, type NotificationStatus } from "@/lib/domain/notification-kinds";

@@ -3,7 +3,7 @@
  * 근거: handoff/workspace/.ai/decisions/DEC-002-003-PAYMENT-POLICY-20261209.md
  * DB 값(supabase/migrations/20261209140000_participation_policy_values.sql)과 같아야 한다(시험으로 대조).
  *
- * 정책 값이 정해졌어도 실거래는 TRANSACTIONS_ENABLED(코드 상수 false)를 바꾸는 별도 승인 전까지 꺼져 있다.
+ * 정책 값이 정해졌어도 실거래는 서버 환경 변수 TRANSACTIONS_ENABLED=on(기본 꺼짐)을 넣기 전까지 꺼져 있다(켜기 승인 12-09, 점검표 뒤 켬).
  */
 export const PARTICIPATION_POLICY = Object.freeze({
   /** 회원이 신청 때 동의하는 정책 버전(신청 함수가 같은 값을 요구) */

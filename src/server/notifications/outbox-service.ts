@@ -1,5 +1,5 @@
 /**
- * F05 운영 알림 대기열 서버 배선(server-only). 실거래 스위치(TRANSACTIONS_ENABLED, 코드 상수 false)가 꺼져 있는 동안
+ * F05 운영 알림 대기열 서버 배선(server-only). 실거래 스위치(환경 변수 TRANSACTIONS_ENABLED=on, 기본 꺼짐)가 꺼져 있는 동안
  * TRANSACTIONS_DISABLED만 돌려주고 DB 연결을 만들지 않는다. actorId는 getViewer로 확인한 승인 관리자여야 한다.
  */
 import "server-only";

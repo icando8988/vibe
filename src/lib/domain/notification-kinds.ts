@@ -18,6 +18,11 @@ export const NOTIFICATION_KINDS = Object.freeze({
   "admin.payment_mismatch": { audience: "admins", label: "금액 대조가 필요한 입금이 있어요" },
   "admin.goal_reached": { audience: "admins", label: "캠페인이 목표를 달성했어요" },
   "admin.campaign_cancelled": { audience: "admins", label: "캠페인 모집이 취소됐어요" },
+  // BE-MEMBER-PARTICIPATION R2(20261209200000): 입금 계좌·실거래 스위치가 바뀌면 관리자(주인님) 알림
+  "admin.bank_account_changed": { audience: "admins", label: "입금 계좌가 바뀌었어요" },
+  "admin.live_switch_changed": { audience: "admins", label: "실거래 스위치가 바뀌었어요" },
+  // R3(20261209210000): 회원이 환불 받을 계좌를 적음(계좌 원문은 알림에 없음)
+  "admin.refund_account_submitted": { audience: "admins", label: "환불 계좌가 들어왔어요" },
 } as const);
 
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;

@@ -21,11 +21,20 @@ const m = vi.hoisted(() => ({
   cancelOutboxItem: vi.fn(),
   retryOutboxItem: vi.fn(),
   revalidatePath: vi.fn(),
+  // ADMIN-R3 설정 함수(기본: DB 스위치 꺼짐, 계좌 없음)
+  getLiveSwitch: vi.fn(),
+  listBankAccounts: vi.fn(),
+  getRefundAccount: vi.fn(),
+  setLiveSwitch: vi.fn(),
+  saveBankAccount: vi.fn(),
+  setCampaignAccount: vi.fn(),
 }));
 vi.mock("@/lib/auth/viewer", () => ({ getViewer: async () => m.viewer }));
 vi.mock("@/server/participations/admin-service", () => ({
   listCampaigns: m.listCampaigns, searchOrders: m.searchOrders, verifyPayment: m.verifyPayment, rejectReport: m.rejectReport,
   cancelOrder: m.cancelOrder, refundStep: m.refundStep, reopenRefund: m.reopenRefund, recordLatePayment: m.recordLatePayment, closeShortfall: m.closeShortfall,
+  getLiveSwitch: m.getLiveSwitch, listBankAccounts: m.listBankAccounts, getRefundAccount: m.getRefundAccount, setLiveSwitch: m.setLiveSwitch,
+  saveBankAccount: m.saveBankAccount, setCampaignAccount: m.setCampaignAccount,
 }));
 vi.mock("@/server/notifications/outbox-service", () => ({ listOutbox: m.listOutbox, cancelOutboxItem: m.cancelOutboxItem, retryOutboxItem: m.retryOutboxItem }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
@@ -94,6 +103,8 @@ beforeEach(() => {
   for (const f of Object.values(m)) if (typeof f === "function" && "mockReset" in f) f.mockReset();
   m.listCampaigns.mockResolvedValue(campaignsOk([camp()]));
   m.searchOrders.mockResolvedValue(searchOk(NINE()));
+  m.getLiveSwitch.mockResolvedValue({ ok: true, replay: false, message: "", order: null, detail: { live_enabled: false, changed_at: null, changed_by_name: null, reason: null } });
+  m.listBankAccounts.mockResolvedValue({ ok: true, replay: false, message: "", order: null, detail: { items: [], default_id: null } });
 });
 
 describe("관리자 확인", () => {
@@ -163,8 +174,8 @@ describe("신청·입금 화면", () => {
     expect(expectRow("금액다름", ["추가 입금 기록", "취소하고 환불 접수"])).toContain('<span class="ds-pp-diff">4,000원 모자람</span>');
     expect(expectRow("입금전", ["입금 확인", "신청 취소"])).toContain("(1원 이상)");
     expectRow("취소요청", ["취소 승인하고 환불 접수"]);
-    expectRow("환불접수", ["환불 진행 시작", "환불 반려"]);
-    expectRow("환불진행", ["환불 끝 기록", "환불 반려"]);
+    expectRow("환불접수", ["환불 진행 시작", "환불 반려", "환불 계좌"]);
+    expectRow("환불진행", ["환불 끝 기록", "환불 반려", "환불 계좌"]);
     expect(expectRow("환불반려", ["반려 취소하고 다시 접수", "환불 뒤 늦게 온 돈 기록"])).toContain("남은 돌려줄 돈은 44,000원입니다.");
     expectRow("환불끝", ["환불 뒤 늦게 온 돈 기록"]);
     expect(expectRow("기한지남", ["늦게 온 돈 기록"])).toContain("닫힌 신청이라 &quot;금액 다름&quot;으로만 기록됩니다.");

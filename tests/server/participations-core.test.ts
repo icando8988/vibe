@@ -50,8 +50,9 @@ describe("실거래 스위치", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("service.ts는 TRANSACTIONS_ENABLED(상수 false)를 쓰고 서비스 연결을 만들지 않는다", async () => {
+  it("service.ts는 실거래 스위치(환경 변수 TRANSACTIONS_ENABLED)가 비어 있으면 꺼짐이고 서비스 연결을 만들지 않는다", async () => {
     vi.resetModules();
+    vi.stubEnv("TRANSACTIONS_ENABLED", "");
     vi.doMock("server-only", () => ({}));
     const create = vi.fn(() => null);
     vi.doMock("@/lib/supabase/admin", () => ({ createSupabaseServiceClient: create }));
@@ -61,8 +62,9 @@ describe("실거래 스위치", () => {
       code: "TRANSACTIONS_DISABLED",
     });
     expect(create).not.toHaveBeenCalled();
-    const { TRANSACTIONS_ENABLED } = await import("@/lib/env");
-    expect(TRANSACTIONS_ENABLED).toBe(false);
+    const { transactionsEnabled } = await import("@/lib/env");
+    expect(transactionsEnabled()).toBe(false);
+    vi.unstubAllEnvs();
     vi.doUnmock("server-only");
     vi.doUnmock("@/lib/supabase/admin");
   });
@@ -132,12 +134,12 @@ describe("DB 함수 호출과 결과", () => {
   });
 
   it("실패 결과: 코드·상태·남은 수량 같은 detail을 그대로 전달", async () => {
-    const { deps } = fakeDeps({ ok: false, code: "SOLD_OUT", message: "남은 수량은 1개입니다.", replay: false, detail: { remaining: 1 }, order: null });
+    const { deps } = fakeDeps({ ok: false, code: "SOLD_OUT", message: "남은 수량은 1권입니다.", replay: false, detail: { remaining: 1 }, order: null });
     expect(await applyParticipation(deps, applyInput)).toEqual({
       ok: false,
       code: "SOLD_OUT",
       status: 409,
-      message: "남은 수량은 1개입니다.",
+      message: "남은 수량은 1권입니다.",
       order: null,
       detail: { remaining: 1 },
     });

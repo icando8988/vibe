@@ -104,7 +104,8 @@ describe("권한", () => {
   const API = [
     "public.participation_report_payment(uuid, uuid, integer, text)",
     "public.participation_admin_verify_payment(uuid, uuid, integer, bigint, text)",
-    "public.participation_admin_reject_report(uuid, uuid, integer, text)",
+    // R3(20261209210000)가 회원용 문장 인자를 더함(기본값 null, 옛 4개 인자 호출도 동작)
+    "public.participation_admin_reject_report(uuid, uuid, integer, text, text)",
     "public.participation_admin_cancel_order(uuid, uuid, integer, text)",
     "public.participation_admin_refund_step(uuid, uuid, integer, text, text, text)",
     "public.participation_admin_close_shortfall(uuid, uuid, text)",

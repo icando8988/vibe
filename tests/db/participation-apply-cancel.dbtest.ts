@@ -461,7 +461,7 @@ describe("수량: 1인 상한·재고", () => {
     const c = await newCampaign({ maxQty: 4, minGoal: 1, perUserLimit: 10 });
     expect((await apply(U.A, c, 3)).ok).toBe(true);
     const r = await apply(U.B, c, 2);
-    expect(r).toMatchObject({ code: "SOLD_OUT", message: "남은 수량은 1개입니다.", detail: { remaining: 1 } });
+    expect(r).toMatchObject({ code: "SOLD_OUT", message: "남은 수량은 1권입니다." /* R3(20261209210000)에서 단위 권 */, detail: { remaining: 1 } });
   });
 
   it("최대 수량 없음(null)이면 재고 제한 없이 1인 상한만", async () => {

@@ -4,6 +4,7 @@ import { StatusNotice } from "../../components/status-notice";
 import { decideAccess, getViewer } from "@/lib/auth/viewer";
 import { showAdminEntry } from "@/components/distribution-console/access";
 import { PageMain } from "../_components/page-main";
+import { MemberParticipations } from "./_participation/my-participations";
 
 export const metadata: Metadata = { title: "내 참여", robots: { index: false, follow: false } };
 // 개인 데이터 경로: 정적 생성·공유 캐시 금지
@@ -19,7 +20,7 @@ function SignOut() {
   );
 }
 
-export default async function MyPage() {
+export default async function MyPage({ searchParams }: { searchParams?: Promise<{ notice?: string }> }) {
   const viewer = await getViewer();
   const access = decideAccess(viewer, "approved_member");
 
@@ -59,10 +60,12 @@ export default async function MyPage() {
     );
   }
 
-  // DEV-006: 본인 참여 내역 조회(RLS 본인 행만) 연결 예정.
+  // FRONT-MEMBER-PARTICIPATION: 본인 신청 목록(Backend 회원 목록 함수, 세션 회원 번호만).
+  const notice = (await searchParams)?.notice;
+  const body = viewer.kind === "member" ? await MemberParticipations({ userId: viewer.userId, done: notice === "done" }) : null;
   return (
-    <PageMain title="내 참여">
-      <p>참여 내역이 없습니다.</p>
+    <PageMain title="내 참여" keepAll>
+      {body}
       <div className="ds-actions">
         {/* DQ-04: 승인된 관리자(D1)에게만 관리 진입. /admin과 콘솔은 각자 다시 판정한다. */}
         {showAdminEntry(viewer) ? (

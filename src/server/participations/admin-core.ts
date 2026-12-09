@@ -2,7 +2,7 @@
  * F04 관리자 입금·환불 서버 계약(순수 로직, BE-F04-PAYMENT-REFUND).
  * DB 함수 participation_admin_*(service_role 전용)을 부르고 결과 모양을 검사한다.
  *
- * - deps.enabled가 false(= TRANSACTIONS_ENABLED 상수)면 TRANSACTIONS_DISABLED만 돌려주고 DB 연결을 만들지 않는다.
+ * - deps.enabled가 false(= 실거래 스위치 꺼짐, 환경 변수 TRANSACTIONS_ENABLED가 on이 아님)면 TRANSACTIONS_DISABLED만 돌려주고 DB 연결을 만들지 않는다.
  * - actorId는 부르는 쪽이 검증된 관리자 세션(getViewer, admin + approved)에서 꺼내 넘긴다. DB도 다시 확인한다.
  * - 계좌번호 같은 금융 원문은 받지 않는다. 대사 참조·지급 참조는 내부 메모 번호(100자 이하).
  */
@@ -93,17 +93,27 @@ export async function verifyPayment(
   });
 }
 
-export async function rejectReport(deps: ParticipationDeps, input: OrderTarget & { reason: string }): Promise<AdminOutcome> {
+/**
+ * 입금 확인 요청 반려. reason은 내부용(감사 기록), memberMessage는 회원이 내 신청 화면에서 보는 문장(선택, 300자, R3).
+ */
+export async function rejectReport(
+  deps: ParticipationDeps,
+  input: OrderTarget & { reason: string; memberMessage?: string | null },
+): Promise<AdminOutcome> {
   if (!deps.enabled) return disabled() as Failure;
   const t = checkTarget(input);
   if (t) return t;
   const reason = trimOrNull(input.reason);
   if (reason === null || reason.length > 500) return bad("반려 사유(1~500자)가 필요합니다.");
+  const memberMessage = trimOrNull(input.memberMessage);
+  if (memberMessage !== null && memberMessage.length > 300) return bad("회원에게 보일 문장은 300자까지 쓸 수 있습니다.");
   return call(deps, "participation_admin_reject_report", {
     p_actor_id: input.actorId,
     p_order_id: input.orderId,
     p_expected_version: input.expectedVersion,
     p_reason: reason,
+    // 있을 때만 보냄: R3 DB 적용 전에도 기존 반려(인자 4개)는 그대로 동작
+    ...(memberMessage !== null ? { p_member_message: memberMessage } : {}),
   });
 }
 
@@ -257,5 +267,99 @@ export async function searchOrders(
     p_to: to,
     p_limit: limit,
     p_offset: offset,
+  });
+}
+
+// ---------------------------------------------------------------------
+// R2 관리자 설정: 즉시 끄기 DB 스위치·입금 계좌. 실거래를 켜기 전에 계좌를 넣고, 꺼진 상태에서 다시 켜야 하므로
+// 환경 변수·DB 스위치 확인 없이 부른다(DB 함수가 승인 관리자를 다시 확인, 사유·감사 기록·알림).
+// ---------------------------------------------------------------------
+async function callConfig(deps: ParticipationDeps, fn: string, args: Record<string, unknown>): Promise<AdminOutcome> {
+  const r = await callRpcData(deps, fn, args, { skipLiveCheck: true });
+  return "data" in r ? parseAdminResult(r.data) : (r as Failure);
+}
+const reasonOk = (reason: string | null) => reason !== null && reason.length <= 500;
+
+/** 즉시 끄기 DB 스위치 상태. detail: { live_enabled, changed_at, changed_by_name, reason } */
+export async function getLiveSwitch(deps: ParticipationDeps, input: { actorId: string }): Promise<AdminOutcome> {
+  if (!UUID.test(input.actorId)) return bad("처리 정보가 올바르지 않습니다.");
+  return callConfig(deps, "participation_admin_get_live_switch", { p_actor_id: input.actorId });
+}
+
+/** 즉시 끄기 DB 스위치 켜기·끄기. 끄면 바로(배포 없이) 모든 참여 처리가 멈춘다. 켜기는 환경 변수도 켜져 있어야 효과. */
+export async function setLiveSwitch(
+  deps: ParticipationDeps,
+  input: { actorId: string; enabled: boolean; reason: string },
+): Promise<AdminOutcome> {
+  if (!UUID.test(input.actorId) || typeof input.enabled !== "boolean") return bad("처리 정보가 올바르지 않습니다.");
+  const reason = trimOrNull(input.reason);
+  if (!reasonOk(reason)) return bad("사유(1~500자)가 필요합니다.");
+  return callConfig(deps, "participation_admin_set_live_switch", { p_actor_id: input.actorId, p_enabled: input.enabled, p_reason: reason });
+}
+
+/** 입금 계좌 목록(관리자는 전체 번호를 본다). detail: { items, default_id } */
+export async function listBankAccounts(deps: ParticipationDeps, input: { actorId: string }): Promise<AdminOutcome> {
+  if (!UUID.test(input.actorId)) return bad("처리 정보가 올바르지 않습니다.");
+  return callConfig(deps, "participation_admin_list_bank_accounts", { p_actor_id: input.actorId });
+}
+
+const ACCOUNT_NUMBER = /^[0-9][0-9-]{4,38}[0-9]$/;
+
+/** 입금 계좌 만들기(id 없음)·바꾸기(id). 기본으로 정하면 다른 기본은 풀린다. 계좌번호는 숫자·하이픈 6~40자(빈칸은 빼고 보냄). */
+export async function saveBankAccount(
+  deps: ParticipationDeps,
+  input: {
+    actorId: string;
+    id?: string | null;
+    bankName: string;
+    accountNumber: string;
+    holderName: string;
+    isDefault: boolean;
+    active: boolean;
+    reason: string;
+  },
+): Promise<AdminOutcome> {
+  const id = input.id ?? null;
+  if (!UUID.test(input.actorId) || (id !== null && !UUID.test(id))) return bad("처리 정보가 올바르지 않습니다.");
+  if (typeof input.isDefault !== "boolean" || typeof input.active !== "boolean") return bad("기본 계좌 여부와 사용 여부를 정해 주세요.");
+  if (input.isDefault && !input.active) return bad("기본 계좌는 사용 중이어야 합니다.");
+  const bankName = trimOrNull(input.bankName);
+  const holderName = trimOrNull(input.holderName);
+  if (bankName === null || bankName.length > 40 || holderName === null || holderName.length > 40) {
+    return bad("은행 이름과 예금주는 1~40자로 적어 주세요.");
+  }
+  const accountNumber = typeof input.accountNumber === "string" ? input.accountNumber.replace(/\s/g, "") : "";
+  if (!ACCOUNT_NUMBER.test(accountNumber) || accountNumber.includes("--")) {
+    return bad("계좌번호는 숫자와 하이픈(-)으로 6~40자로 적어 주세요.");
+  }
+  const reason = trimOrNull(input.reason);
+  if (!reasonOk(reason)) return bad("바꾸는 사유(1~500자)가 필요합니다.");
+  return callConfig(deps, "participation_admin_save_bank_account", {
+    p_actor_id: input.actorId,
+    p_id: id,
+    p_bank_name: bankName,
+    p_account_number: accountNumber,
+    p_holder_name: holderName,
+    p_is_default: input.isDefault,
+    p_active: input.active,
+    p_reason: reason,
+  });
+}
+
+/** 캠페인 입금 계좌 정하기. accountId가 비면 사이트 기본 계좌를 쓴다. */
+export async function setCampaignAccount(
+  deps: ParticipationDeps,
+  input: { actorId: string; campaignId: string; accountId: string | null; reason: string },
+): Promise<AdminOutcome> {
+  if (!UUID.test(input.actorId) || !UUID.test(input.campaignId) || (input.accountId !== null && !UUID.test(input.accountId))) {
+    return bad("처리 정보가 올바르지 않습니다.");
+  }
+  const reason = trimOrNull(input.reason);
+  if (!reasonOk(reason)) return bad("바꾸는 사유(1~500자)가 필요합니다.");
+  return callConfig(deps, "participation_admin_set_campaign_account", {
+    p_actor_id: input.actorId,
+    p_campaign_id: input.campaignId,
+    p_account_id: input.accountId,
+    p_reason: reason,
   });
 }
