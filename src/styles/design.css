@@ -663,19 +663,19 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-lib-preview-icon strong { color: var(--ds-ink); font-size: 1.1rem; letter-spacing: .06em; }
 .ds-lib-preview figcaption { padding: .6rem .9rem; border-top: 1px solid var(--ds-line); font-size: .88rem; }
 .ds-lib-side { min-width: 0; }
-.ds-main .ds-lib-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem 1.2rem; margin: 0; padding: .9rem 1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); font-size: .92rem; }
-.ds-main .ds-lib-facts dt { color: var(--ds-muted); font-weight: 600; }
+.ds-main .ds-lib-facts { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: .45rem 1.2rem; margin: 0; padding: .9rem 1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); font-size: .92rem; }
+.ds-main .ds-lib-facts dt { color: var(--ds-muted); font-weight: 600; word-break: keep-all; }
 .ds-main .ds-lib-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ds-lib-danger { margin-top: 1.6rem; padding: 1rem 1.1rem; border: 1px solid var(--ds-error); border-radius: 14px; background: var(--ds-error-soft); }
 .ds-main .ds-lib-danger .ds-lib-h2 { margin-top: 0; color: var(--ds-error); }
 .ds-lib-danger p { margin: 0 0 .8rem; font-size: .9rem; }
 @media (max-width: 760px) {
-  .ds-lib-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
-  .ds-main .ds-lib-tabs a { flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .3rem .2rem; font-size: .92rem; }
+  .ds-lib-tabs { flex-wrap: wrap; width: 100%; }
+  .ds-main .ds-lib-tabs a { flex: 1 1 0; min-width: max-content; flex-direction: column; justify-content: center; gap: .1rem; min-height: 56px; padding: .3rem .2rem; font-size: .92rem; }
   .ds-lib-upload { width: 100%; justify-content: center; }
   .ds-lib-tools { grid-template-columns: minmax(0, 1fr) auto; }
   .ds-lib-tools input { grid-column: 1 / -1; }
-  .ds-lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .ds-lib-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(7em, calc(50% - .35rem))), 1fr)); gap: .7rem; }
   .ds-lib-card-body { padding: .6rem .65rem 0; }
   .app-prose .ds-lib-tags { padding: .45rem .65rem .7rem; }
   .ds-lib-card-trash { padding: 0 .65rem .7rem; }
