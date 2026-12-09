@@ -228,11 +228,15 @@ describe("TS checkInvariants ↔ DB CHECK 전 조합 일치", () => {
   });
 });
 
-describe("종료 상태 보호 트리거 (service_role 직접 갱신 포함)", () => {
+describe("종료 상태 보호 트리거 (소유자 직접 갱신 — F04부터 service_role은 주문 쓰기 권한 없음)", () => {
   beforeAll(fixture);
 
   let seq = 0;
-  /** 소유자로 주문을 넣고 service_role로 갱신을 시도한 뒤 롤백한다. 성공 시 갱신 후 version을 돌려준다. */
+  /**
+   * 소유자로 주문을 넣고 갱신을 시도한 뒤 롤백한다. 성공 시 갱신 후 version을 돌려준다.
+   * F04(20261209150000)가 orders의 service_role 쓰기를 회수해 주문 쓰기는 함수만 한다. 트리거는 소유자(함수 안 권한)
+   * 갱신에도 그대로 걸리므로 소유자 권한으로 같은 보호를 확인한다.
+   */
   async function withOrder(state: Partial<OrderState>, format: BookFormat, update: string) {
     const s: OrderState = { order: "active", payment: "unpaid", fulfillment: "not_ready", refund: "none", ...state };
     const key = `guard-key-${String(seq++).padStart(8, "0")}`;
@@ -240,7 +244,6 @@ describe("종료 상태 보호 트리거 (service_role 직접 갱신 포함)", (
     await exec(db, "begin");
     try {
       await db.query(ins.sql, ins.params);
-      await db.exec("set local role service_role");
       const res = await db.query(`${update} returning version`, [key]);
       return { ok: true as const, version: res.rows[0]?.version };
     } catch (e) {
@@ -287,5 +290,10 @@ describe("종료 상태 보호 트리거 (service_role 직접 갱신 포함)", (
     expect((await withOrder({}, "print", `update public.orders set user_id = gen_random_uuid() where idempotency_key = $1`)).ok).toBe(false);
     const ok = await withOrder({}, "print", `update public.orders set payment_status = 'reported' where idempotency_key = $1`);
     expect(ok).toEqual({ ok: true, version: 2 });
+  });
+
+  it("F04: service_role은 주문을 직접 고칠 수 없다(42501, 쓰기는 함수만)", async () => {
+    const r = await run(db, "service_role", null, "update public.orders set payment_status = payment_status");
+    expect(r.code).toBe("42501");
   });
 });

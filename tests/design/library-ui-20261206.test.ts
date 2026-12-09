@@ -106,9 +106,9 @@ describe("올리기·상세", () => {
 
 describe("꾸밈 규칙", () => {
   const css = src("src/styles/design.css");
-  it("목록 들여쓰기 지우기·좁은 폭 탭 네 칸·고대비", () => {
+  it("목록 들여쓰기 지우기·좁은 폭 탭 줄넘김(12-09 네 칸 고정에서 바꿈)·고대비", () => {
     expect(css).toContain(".app-prose :is(.ds-lib-grid, .ds-lib-tags, .ds-lib-queue) { margin: 0; padding: 0; list-style: none; }");
-    expect(css).toContain(".ds-lib-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }");
+    expect(css).toContain("  .ds-lib-tabs { flex-wrap: wrap; width: 100%; }");
     expect(css).toMatch(/@media \(forced-colors: active\) \{\n {2}\.ds-lib-usage-bar > span, \.ds-lib-q-bar > span \{ background: Highlight; \}/);
   });
 });
