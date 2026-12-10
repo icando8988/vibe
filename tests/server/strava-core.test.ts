@@ -43,6 +43,7 @@ type Res = { status: number; body?: unknown; headers?: Record<string, string> };
 
 function fakeDb(over: Partial<Record<string, (p: Record<string, unknown>) => unknown>> = {}) {
   const calls: Call[] = [];
+  let ticketNo = 100;
   const conn = {
     row: null as null | Record<string, unknown>,
   };
@@ -82,6 +83,7 @@ function fakeDb(over: Partial<Record<string, (p: Record<string, unknown>) => unk
       return false;
     },
     [STRAVA_RPC.purge]: () => ({ ok: true, activities: 0, events: 0 }),
+    [STRAVA_RPC.ticket]: () => ++ticketNo,
     [STRAVA_RPC.disconnect]: (p) => {
       if (conn.row && conn.row.owner_user_id !== p.p_actor_id) return { ok: false, code: "FORBIDDEN" };
       const had = conn.row !== null;
@@ -167,11 +169,16 @@ describe("암호 도우미", () => {
 describe("12 받은 값은 허용 칸만", () => {
   it("활동에서 이름·설명·지도·좌표·심박은 버리고 10개 칸만, 날짜는 현지 날짜", () => {
     const a = parseActivity(FX.activities[0]);
-    expect(a).toEqual({ activityId: "990000000001", athleteId: ATH, sportType: "Ride", startDateLocal: "2026-12-09", startAt: "2026-12-08T22:10:00.000Z", distanceM: 27413, movingTimeS: 4702, elevationGainM: 312, isPrivate: false });
+    expect(a).toEqual({ activityId: "990000000001", athleteId: ATH, sportType: "Ride", startDateLocal: "2026-12-09", startAt: "2026-12-08T22:10:00.000Z", distanceM: 27413, movingTimeS: 4702, elevationGainM: 312, isPrivate: false, visibility: null });
     const t = allText(a);
     for (const bad of ["가짜 아침", "polyline", "37.5", "heartrate", "141"]) expect(t).not.toContain(bad);
     expect(parseActivity({ ...FX.activities[0], id: "abc" })).toBeNull();
     expect(parseActivity({ ...FX.activities[0], distance: -1 })).toBeNull();
+  });
+  it("HOME-STRAVA visibility는 Strava 세 값만 그대로, 없거나 모르는 값·글자 아님은 null(공개 안 됨), private=false만으로 공개값을 만들지 않음", () => {
+    for (const v of ["everyone", "followers_only", "only_me"]) expect(parseActivity({ ...FX.activities[0], visibility: v })?.visibility).toBe(v);
+    for (const v of [undefined, null, "", "Everyone", "public", true, 1]) expect(parseActivity({ ...FX.activities[0], visibility: v })?.visibility, String(v)).toBeNull();
+    expect(parseActivity({ ...FX.activities[0], private: false })?.visibility).toBeNull();
   });
   it("토큰 응답에서 선수 칸은 번호만", () => {
     const p = parseTokenResponse(FX.token)!;
@@ -304,7 +311,10 @@ describe("받기", () => {
     expect(http.calls[0]!.headers.authorization).toBe("Bearer fake-access-token-0001");
     const puts = db.calls.filter((c) => c.fn === STRAVA_RPC.put);
     expect(puts.map((p) => p.params.p_activity_id)).toEqual(["990000000001", "990000000003"]);
-    expect(Object.keys(puts[0]!.params).sort()).toEqual(["p_activity_id", "p_athlete_id", "p_distance_m", "p_elevation_gain_m", "p_is_private", "p_moving_time_s", "p_sport_type", "p_start_at", "p_start_date_local"]);
+    expect(Object.keys(puts[0]!.params).sort()).toEqual(["p_activity_id", "p_athlete_id", "p_distance_m", "p_elevation_gain_m", "p_fetch_ticket", "p_is_private", "p_moving_time_s", "p_sport_type", "p_start_at", "p_start_date_local", "p_visibility"]);
+    // HOME-STRAVA R2: 목록 한 번에 번호 한 개, 그 목록에서 넣는 줄은 모두 같은 번호
+    expect(db.calls.filter((c) => c.fn === STRAVA_RPC.ticket)).toHaveLength(1);
+    expect(puts.map((p) => p.params.p_fetch_ticket)).toEqual([101, 101]);
     expect(allText(puts)).not.toMatch(/가짜|polyline|heartrate/);
     expect(db.calls.find((c) => c.fn === STRAVA_RPC.prune)!.params.p_keep).toEqual(["990000000001", "990000000002", "990000000003"]);
     // 1시간 안이면 다시 부르지 않음
@@ -388,6 +398,64 @@ describe("받기", () => {
     expect(puts[0]!.params).toMatchObject({ p_activity_id: "990000000004", p_sport_type: "GravelRide", p_start_date_local: "2026-12-09" });
     expect(puts[1]!.params).toMatchObject({ p_activity_id: "990000000005", p_sport_type: null });
     expect(db.calls.filter((c) => c.fn === STRAVA_RPC.finish).map((c) => c.params.p_ok)).toEqual([true, true]);
+  });
+  it("HOME-STRAVA R2 수집 표: Strava에 묻기 전에 번호를 받고(목록 한 번·상세마다 새 번호), 받지 못하면 null로 넘김(공개 근거 없음)", async () => {
+    const http = fakeFetch([
+      [/athlete\/activities/, "GET", { status: 200, body: FX.activities }],
+      [/activities\/990000000004$/, "GET", { status: 200, body: FX.detail }],
+      [/activities\/990000000005$/, "GET", { status: 200, body: FX.detail }],
+    ]);
+    // 번호를 내줄 때 이미 나간 Strava 요청 수를 적어 둔다(번호가 요청보다 먼저인지)
+    const seenAt: number[] = [];
+    let n = 500;
+    const db = connectedDb(new Date(NOW.getTime() + 3600e3), {
+      [STRAVA_RPC.ticket]: () => {
+        seenAt.push(http.calls.length);
+        return ++n;
+      },
+      [STRAVA_RPC.claim]: () => [{ id: 1, object_id: 990000000004, aspect_type: "create" }, { id: 2, object_id: 990000000005, aspect_type: "update" }],
+    });
+    expect(await syncRecent(deps({ db, http }), db.client, { force: true })).toBe("synced");
+    expect(seenAt).toEqual([0, 1, 2]);
+    const puts = db.calls.filter((c) => c.fn === STRAVA_RPC.put).map((c) => [c.params.p_activity_id, c.params.p_fetch_ticket]);
+    expect(puts).toEqual([["990000000001", 501], ["990000000003", 501], ["990000000004", 502], ["990000000004", 503]]);
+
+    // R3: 번호마다 그 뒤, 다음 Strava 요청 전에 토큰을 다시 읽음(토큰 읽은 뒤 재연결되면 번호가 새 연결 하한 이하)
+    const order: string[] = [];
+    const h3 = fakeFetch([
+      [/athlete\/activities/, "GET", { status: 200, body: FX.activities }],
+      [/activities\/990000000004$/, "GET", { status: 200, body: FX.detail }],
+      [/activities\/990000000005$/, "GET", { status: 200, body: FX.detail }],
+    ]);
+    let m = 700;
+    const d3 = connectedDb(new Date(NOW.getTime() + 3600e3), {
+      [STRAVA_RPC.ticket]: () => {
+        order.push(`T${h3.calls.length}`);
+        return ++m;
+      },
+      [STRAVA_RPC.claim]: () => [{ id: 1, object_id: 990000000004, aspect_type: "create" }, { id: 2, object_id: 990000000005, aspect_type: "update" }],
+    });
+    const readTok = d3.client.rpc;
+    d3.client.rpc = async (fn: string, params: Record<string, unknown>) => {
+      if (fn === STRAVA_RPC.readToken) order.push(`R${h3.calls.length}`);
+      return readTok(fn, params);
+    };
+    expect(await syncRecent(deps({ db: d3, http: h3 }), d3.client, { force: true })).toBe("synced");
+    // 각 번호(T n) 바로 뒤에 같은 요청 수에서 토큰 읽기(R n)가 와야 함
+    order.forEach((x, i) => {
+      if (x.startsWith("T")) expect(order[i + 1], order.join(" ")).toBe(`R${x.slice(1)}`);
+    });
+    expect(order.filter((x) => x.startsWith("T"))).toEqual(["T0", "T1", "T2"]);
+
+    // 번호 함수가 실패하거나 이상한 값을 주면 null
+    for (const bad of [() => { throw new Error("x"); }, () => 0, () => -1, () => "abc", () => 1.5, () => null]) {
+      const h = fakeFetch([[/athlete\/activities/, "GET", { status: 200, body: FX.activities }]]);
+      const d2 = connectedDb(new Date(NOW.getTime() + 3600e3), { [STRAVA_RPC.ticket]: bad });
+      expect(await syncRecent(deps({ db: d2, http: h }), d2.client, { force: true })).toBe("synced");
+      const ps = d2.calls.filter((c) => c.fn === STRAVA_RPC.put);
+      expect(ps.length).toBeGreaterThan(0);
+      for (const p of ps) expect(p.params.p_fetch_ticket, String(bad)).toBeNull();
+    }
   });
 });
 

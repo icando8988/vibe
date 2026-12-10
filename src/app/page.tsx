@@ -5,6 +5,9 @@ import { getLatestStories, type LatestStoriesData } from "@/server/public-feed/l
 import { getTrainingPublicSource } from "@/server/public-feed/training-source";
 import { trainingCardView } from "@/lib/content/training-card-view";
 import type { TrainingCardView } from "../components/training-card";
+import { getStravaPublic } from "@/server/public-feed/strava-public-source";
+import { toHomeStravaData } from "@/lib/content/strava-public";
+import type { HomeStravaData } from "../components/home-strava";
 
 /**
  * 홈(Server Component) — FE-HOME-PUBLIC-FEED-085.
@@ -58,8 +61,20 @@ async function loadTrainingCard(): Promise<TrainingCardView | null> {
   }
 }
 
+/**
+ * HOME-STRAVA 최근 7일 공개 기록 — getStravaPublic()(server-only, 공개 키·anon)이 주는 계약 r2 값만 화면 입력으로 옮긴다.
+ * 공개 스위치 꺼짐·연결 없음·재연결 필요·관리자 자격 없음·공개 활동 없음·오류는 모두 null이고 구역을 그리지 않는다.
+ */
+async function loadStrava(): Promise<HomeStravaData | null> {
+  try {
+    return toHomeStravaData(await getStravaPublic());
+  } catch {
+    return null;
+  }
+}
+
 // ProjectHome이 자체 main#main-content와 h1을 포함한다. 추가 main으로 감싸지 않는다.
 export default async function HomePage() {
-  const [channelFeeds, latestStories, trainingCard] = await Promise.all([loadChannelFeeds(), loadLatestStories(), loadTrainingCard()]);
-  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} training={trainingCard ? { card: trainingCard } : null} />;
+  const [channelFeeds, latestStories, trainingCard, strava] = await Promise.all([loadChannelFeeds(), loadLatestStories(), loadTrainingCard(), loadStrava()]);
+  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} training={trainingCard ? { card: trainingCard } : null} strava={strava} />;
 }
