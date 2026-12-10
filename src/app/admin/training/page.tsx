@@ -69,7 +69,6 @@ export default async function AdminTrainingPage({ searchParams }: { searchParams
   const strava = await loadStravaAdminView().catch(() => ({ status: "error" }) as const);
   return (
     <PageMain title="훈련 기록 관리" keepAll band={TRAINING_BAND}>
-      <p><Link className="ds-text-link" href="/admin">관리로 돌아가기</Link></p>
       {stravaNotice ? (
         <div className="ds-st-msgs"><StatusNotice tone={stravaNotice.tone} title={stravaNotice.text} announce>{null}</StatusNotice></div>
       ) : null}

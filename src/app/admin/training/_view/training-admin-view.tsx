@@ -9,8 +9,12 @@
  * - 승인 양식은 화면에 보인 승인 대기 값의 digest를 그대로 보낸다. 고치기·지우기·지운 날짜 다시 입력은 그날 현재 줄의 seq를 보낸다.
  * - 사유 필수: 반려, 공개 중단, 지우기(화면에서 막음). 홈에 반영된 날짜 고치기는 DB가 판정한다(B2 조회 값에 반영 번호가 없음).
  * - 상태는 글로 구분한다(색 단독 아님). 고치기는 <details>로 펼친다.
- * - 쓰는 화면은 PageMain keepAll(낱말 단위 줄바꿈)로 감싼다. 새 CSS 없이 기존 클래스와 인라인 크기만 쓴다
+ * - 쓰는 화면은 PageMain keepAll(낱말 단위 줄바꿈)로 감싼다
  *   (라디오·체크 이름과 펼침 줄은 누름 칸 44px, 체크 칸은 입력칸 폭 100% 규칙에서 뺀다, 거리 덩어리는 줄바꿈 없이).
+ * - 배치(AGY 시안 DESIGN-ADMIN-TRAINING-LAYOUT-CLEANUP-20261210, Codex-master 배정 msg_dfb706691143):
+ *   R2(주인님 추가 지시, Codex-master msg_2b6fc4398333): 왼쪽 열은 Strava, 오른쪽 열은 날짜별 입력(오늘 상태는 머리 글 딱지),
+ *   입력한 기록, 훈련 시작일(접힘), 홈 공개와 승인(승인 대기가 있으면 펼침), 최근 변경(접힘)을 세로로 쌓는다. 좁으면 한 열.
+ *   사유 칸은 줄바꿈이 되는 작은 칸(한 줄 높이, 쓴 만큼 늘어남). 서버 동작 7개와 양식 칸 이름은 그대로.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { StatusNotice } from "@/components/status-notice";
@@ -72,7 +76,7 @@ function Reason({ id, need, label = "사유" }: { id: string; need: "yes" | "no"
   return (
     <>
       <label htmlFor={id}>{label}{tail}</label>
-      <textarea id={id} name="reason" rows={2} maxLength={REASON_MAX} required={need === "yes"} aria-describedby={`${id}-help`} />
+      <textarea id={id} name="reason" rows={1} className="ds-train-reason" maxLength={REASON_MAX} required={need === "yes"} aria-describedby={`${id}-help`} />
       <p id={`${id}-help`} className="ds-muted">{REASON_MAX}자 이내. 관리자 기록에만 남고 홈에는 나오지 않습니다.</p>
     </>
   );
@@ -121,8 +125,94 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
         </StatusNotice>
       ) : null}
 
-      <section aria-labelledby="train-admin-status">
-        <h2 id="train-admin-status">홈 공개 상태</h2>
+      <Pair side={strava}>
+      <div className="ds-train-stack">
+      <section aria-labelledby="train-admin-new" className="ds-train-card">
+        <div className="ds-train-head">
+          <h2 id="train-admin-new">날짜별 기록 입력</h2>
+          {todayEntry ? (
+            <span className="ds-pp-badge ds-pp-badge--ok">오늘 입력함</span>
+          ) : (
+            <span className="ds-pp-badge ds-pp-badge--warn">{`오늘(${dateText(today)}) 미입력`}</span>
+          )}
+        </div>
+        {todayEntry ? null : (
+          <p className="ds-muted">입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 <span className="ds-nowrap">중&rsquo;으로</span> 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
+        )}
+        <ActionForm action={actions.setEntry}>
+          <p className="ds-muted">처음 입력하는 날짜에 씁니다. 지난 날짜도 넣을 수 있습니다. 이미 입력했거나 지운 날짜는 아래 목록에서 고칩니다.{strava ? " Strava 기록을 보고 직접 적어 주세요(자동으로 채우지 않습니다)." : ""}</p>
+          <label htmlFor="train-new-date">날짜</label>
+          <input id="train-new-date" name="date" type="date" required max={today} min={minDate} defaultValue={entries.some((e) => e.date === today) ? undefined : today} />
+          <input type="hidden" name="expectedSeq" value="" />
+          <KindAndDistance idPrefix="train-new" />
+          <Reason id="train-new-reason" need="no" />
+          <div className="ds-actions"><Submit>저장</Submit></div>
+        </ActionForm>
+      </section>
+
+      <section aria-labelledby="train-admin-list" className="ds-train-card">
+        <div className="ds-train-head">
+          <h2 id="train-admin-list">입력한 기록</h2>
+          <span className="ds-pp-badge">{`${entries.length}건`}</span>
+        </div>
+        {entries.length === 0 ? <p>아직 입력한 기록이 없습니다. 위 &lsquo;날짜별 기록 <span className="ds-nowrap">입력&rsquo;에서</span> 저장하면 여기에 쌓입니다.</p> : (
+          <ul className="ds-train-admin-entries">
+            {entries.map((e) => {
+              const id = `train-entry-${e.date}`;
+              const set = isSet(e);
+              return (
+                <li key={e.date}>
+                  <p><strong>{dateText(e.date)}</strong> <Km text={entryText(e)} /></p>
+                  <details>
+                    <summary style={TAP}>{set ? "고치기 또는 지우기" : "다시 입력하기"}</summary>
+                    <ActionForm action={actions.setEntry}>
+                      <input type="hidden" name="date" value={e.date} />
+                      <input type="hidden" name="expectedSeq" value={e.seq} />
+                      <KindAndDistance idPrefix={id} entry={e} />
+                      <Reason id={`${id}-reason`} need={set ? "published" : "no"} />
+                      <div className="ds-actions"><Submit>{set ? "고친 값 저장" : "다시 입력"}</Submit></div>
+                    </ActionForm>
+                    {set ? (
+                      <ActionForm action={actions.clearEntry}>
+                        <input type="hidden" name="date" value={e.date} />
+                        <input type="hidden" name="expectedSeq" value={e.seq} />
+                        <p className="ds-muted">지우면 이 날짜는 합계에서 빠지고 오늘이면 &lsquo;확인 <span className="ds-nowrap">중&rsquo;이</span> 됩니다. 이전 값은 관리자 기록에 남습니다.</p>
+                        <Reason id={`${id}-clear-reason`} need="yes" label="지우는 사유" />
+                        <div className="ds-actions"><Submit tone="danger">이 날짜 기록 지우기</Submit></div>
+                      </ActionForm>
+                    ) : null}
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <details className="ds-train-fold">
+        <summary>
+          <h2 id="train-admin-start">훈련 시작일</h2>
+          <span className="ds-pp-badge">{settings.trainingStartDate ? dateText(settings.trainingStartDate) : "미정"}</span>
+        </summary>
+        <div className="ds-train-fold-body">
+        <p>지금: {settings.trainingStartDate ? dateText(settings.trainingStartDate) : TBD_TEXT}</p>
+        <ActionForm action={actions.setStartDate}>
+          <label htmlFor="train-start-date">새 시작일</label>
+          <input id="train-start-date" name="startDate" type="date" max={today} defaultValue={settings.trainingStartDate ?? undefined} aria-describedby="train-start-help" />
+          <p id="train-start-help" className="ds-muted">아직 정하지 않았으면 날짜를 비워 두고 저장하세요(미정). 바꾸면 승인 대기 값이 새로 만들어지고, 승인 전까지 홈은 그대로입니다. 미정이면 입력된 모든 날짜를 더합니다.</p>
+          <input type="hidden" name="expectedVersion" value={settings.version} />
+          <Reason id="train-start-reason" need="no" />
+          <div className="ds-actions"><Submit tone="secondary">시작일 저장</Submit></div>
+        </ActionForm>
+        </div>
+      </details>
+
+      <details className="ds-train-fold" open={pending ? true : undefined}>
+        <summary>
+          <h2 id="train-admin-status">홈 공개 상태와 승인</h2>
+          <span className={`ds-pp-badge${pending ? " ds-pp-badge--warn" : approved ? " ds-pp-badge--ok" : ""}`}>{pending ? "승인 대기 있음" : approved ? "공개 중" : "미공개"}</span>
+        </summary>
+        <div className="ds-train-fold-body">
         <p className="ds-muted">입력은 홈을 바로 바꾸지 않습니다. 승인 대기 값을 확인하고 승인해야 홈 카드가 바뀝니다.</p>
         {approved ? <p>현재 공개본 승인일: {kstDateText(approved.approvedAt)}</p> : null}
         {!approved && !pending ? <p>아직 승인한 기록이 없어 홈에 훈련 카드가 나오지 않습니다.</p> : null}
@@ -182,85 +272,15 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
             <div className="ds-actions"><Submit tone="secondary">승인 대기 값 만들기</Submit></div>
           </ActionForm>
         ) : null}
-      </section>
+        </div>
+      </details>
 
-      <section aria-labelledby="train-admin-today">
-        <h2 id="train-admin-today">오늘 기록</h2>
-        {todayEntry ? (
-          <p>{dateText(today)}: <Km text={entryText(todayEntry)} /></p>
-        ) : (
-          <StatusNotice tone="warning" title={`오늘(${dateText(today)}) 기록이 아직 없습니다`}>
-            <p>입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 <span className="ds-nowrap">중&rsquo;으로</span> 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
-          </StatusNotice>
-        )}
-      </section>
-
-      <Pair side={strava}>
-      <section aria-labelledby="train-admin-new">
-        <h2 id="train-admin-new">날짜별 기록 입력</h2>
-        <ActionForm action={actions.setEntry}>
-          <p className="ds-muted">처음 입력하는 날짜에 씁니다. 지난 날짜도 넣을 수 있습니다. 이미 입력했거나 지운 날짜는 아래 목록에서 고칩니다.{strava ? " Strava 기록을 보고 직접 적어 주세요(자동으로 채우지 않습니다)." : ""}</p>
-          <label htmlFor="train-new-date">날짜</label>
-          <input id="train-new-date" name="date" type="date" required max={today} min={minDate} defaultValue={entries.some((e) => e.date === today) ? undefined : today} />
-          <input type="hidden" name="expectedSeq" value="" />
-          <KindAndDistance idPrefix="train-new" />
-          <Reason id="train-new-reason" need="no" />
-          <div className="ds-actions"><Submit>저장</Submit></div>
-        </ActionForm>
-      </section>
-      </Pair>
-
-      <section aria-labelledby="train-admin-list">
-        <h2 id="train-admin-list">입력한 기록</h2>
-        {entries.length === 0 ? <p>아직 입력한 기록이 없습니다.</p> : (
-          <ul className="ds-train-admin-entries">
-            {entries.map((e) => {
-              const id = `train-entry-${e.date}`;
-              const set = isSet(e);
-              return (
-                <li key={e.date}>
-                  <p><strong>{dateText(e.date)}</strong> <Km text={entryText(e)} /></p>
-                  <details>
-                    <summary style={TAP}>{set ? "고치기 또는 지우기" : "다시 입력하기"}</summary>
-                    <ActionForm action={actions.setEntry}>
-                      <input type="hidden" name="date" value={e.date} />
-                      <input type="hidden" name="expectedSeq" value={e.seq} />
-                      <KindAndDistance idPrefix={id} entry={e} />
-                      <Reason id={`${id}-reason`} need={set ? "published" : "no"} />
-                      <div className="ds-actions"><Submit>{set ? "고친 값 저장" : "다시 입력"}</Submit></div>
-                    </ActionForm>
-                    {set ? (
-                      <ActionForm action={actions.clearEntry}>
-                        <input type="hidden" name="date" value={e.date} />
-                        <input type="hidden" name="expectedSeq" value={e.seq} />
-                        <p className="ds-muted">지우면 이 날짜는 합계에서 빠지고 오늘이면 &lsquo;확인 <span className="ds-nowrap">중&rsquo;이</span> 됩니다. 이전 값은 관리자 기록에 남습니다.</p>
-                        <Reason id={`${id}-clear-reason`} need="yes" label="지우는 사유" />
-                        <div className="ds-actions"><Submit tone="danger">이 날짜 기록 지우기</Submit></div>
-                      </ActionForm>
-                    ) : null}
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="train-admin-start">
-        <h2 id="train-admin-start">훈련 시작일</h2>
-        <p>지금: {settings.trainingStartDate ? dateText(settings.trainingStartDate) : TBD_TEXT}</p>
-        <ActionForm action={actions.setStartDate}>
-          <label htmlFor="train-start-date">새 시작일</label>
-          <input id="train-start-date" name="startDate" type="date" max={today} defaultValue={settings.trainingStartDate ?? undefined} aria-describedby="train-start-help" />
-          <p id="train-start-help" className="ds-muted">아직 정하지 않았으면 날짜를 비워 두고 저장하세요(미정). 바꾸면 승인 대기 값이 새로 만들어지고, 승인 전까지 홈은 그대로입니다. 미정이면 입력된 모든 날짜를 더합니다.</p>
-          <input type="hidden" name="expectedVersion" value={settings.version} />
-          <Reason id="train-start-reason" need="no" />
-          <div className="ds-actions"><Submit tone="secondary">시작일 저장</Submit></div>
-        </ActionForm>
-      </section>
-
-      <section aria-labelledby="train-admin-events">
-        <h2 id="train-admin-events">최근 변경</h2>
+      <details className="ds-train-fold">
+        <summary>
+          <h2 id="train-admin-events">최근 변경</h2>
+          <span className="ds-pp-badge">{`${events.length}건`}</span>
+        </summary>
+        <div className="ds-train-fold-body">
         {events.length === 0 ? <p>변경 기록이 없습니다.</p> : (
           <ol className="ds-train-admin-events">
             {events.map((ev, i) => (
@@ -271,7 +291,11 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
             ))}
           </ol>
         )}
-      </section>
+        </div>
+      </details>
+      </div>
+      </Pair>
+
     </div>
   );
 }

@@ -190,7 +190,8 @@ describe("Tester: 꼬리말", () => {
     for (const href of ['href="/terms"', 'href="/privacy"']) expect(h).toContain(href);
     expect(h).not.toContain("(내부 시안)");
     expect(text(h)).not.toContain("확정 후 안내합니다");
-    expect(text(h)).toContain("지금은 거래와 결제를 제공하지 않습니다.");
+    // 12-10 밤 한 줄 꼬리말: 환불·거래 안내 문장은 뺐다(DESIGN-SITE-FOOTER-ONELINE-20261210 R2)
+    expect(text(h)).not.toContain("지금은 거래와 결제를 제공하지 않습니다.");
   });
 });
 

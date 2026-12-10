@@ -141,13 +141,13 @@ describe("이용약관 내부 시안 화면", () => {
 
 describe("꼬리말 정책 링크", () => {
   // 가입 공개·정책 공개 단계 꼬리말(Design DESIGN-FOOTER-SIGNUP-OPEN-COPY-20261203). 정책 공개 배포에서만 들어간다.
-  it("정책 공개 단계: 꼬리말에 약관·처리방침 링크 줄(처리방침 굵게), (내부 시안) 표시 없음, 거래·결제 미제공 안내 유지", () => {
+  it("정책 공개 단계: 꼬리말에 약관·처리방침 링크 줄(처리방침 굵게), (내부 시안) 표시 없음, 12-10 밤부터 환불 안내 문장 없음", () => {
     const f = renderToStaticMarkup(createElement(SiteFooter));
     expect(f).toContain('<p class="ds-policy-links"><a href="/terms">이용약관</a>');
     expect(f).toContain('<a href="/privacy"><strong>개인정보 처리방침</strong></a>');
     expect(f).not.toContain("(내부 시안)");
     expect(f).not.toContain("확정 후 안내합니다.");
-    expect(f).toContain("취소 및 환불 정책은 거래를 시작할 때 안내합니다. 지금은 거래와 결제를 제공하지 않습니다.");
+    expect(f).not.toContain("취소 및 환불 정책");
   });
 });
 

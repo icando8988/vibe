@@ -18,7 +18,9 @@ describe("HOME-01 사이트명 작심천일", () => {
     expect(header).not.toContain('/admin');
     expect(header).toContain('<a href="/about">도전 이야기</a><a href="/stories">이야기 목록</a><a href="/how-it-works">참여 안내</a><a href="/books">책 준비 안내</a>');
     const footer = renderToStaticMarkup(createElement(SiteFooter));
-    expect(footer).toContain('<p class="ds-footer-title">작심천일</p>');
+    // 12-10 밤 한 줄 꼬리말: 사이트 이름 줄은 뺐다(머리줄과 문서 제목에 그대로 있음)
+    expect(footer).not.toContain("ds-footer-title");
+    expect(footer).not.toContain("작심천일");
     const layout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
     expect(layout).toContain('default: "작심천일",');
     expect(layout).toContain('template: "%s | 작심천일",');

@@ -105,14 +105,16 @@ describe("공개 상태와 승인", () => {
 });
 
 describe("입력", () => {
-  it("오늘 기록 없음 안내: 홈은 '확인 중', 쉬는 날로 바뀌지 않음(Q4)", () => {
-    const t = text(render());
-    expect(t).toContain("오늘(2027. 1. 15.) 기록이 아직 없습니다");
-    expect(t).toContain("쉬는 날로 바뀌지 않습니다");
+  it("오늘 기록 없음: 입력 카드 머리 글 딱지 + 홈은 '확인 중', 쉬는 날로 바뀌지 않음(Q4)", () => {
+    const h = render();
+    expect(h).toMatch(/ds-pp-badge--warn">오늘\(2027\. 1\. 15\.\) 미입력</);
+    expect(text(h)).toContain("쉬는 날로 바뀌지 않습니다");
     const withToday = render({ entries: [{ date: "2027-01-15", seq: 7, action: "set", kind: "rest", meters: null }, ...base.entries] });
-    expect(text(withToday)).not.toContain("기록이 아직 없습니다");
-    // 오늘을 지웠으면 다시 '없음' 안내
-    expect(text(render({ entries: [{ date: "2027-01-15", seq: 7, action: "clear", kind: null, meters: null }] }))).toContain("기록이 아직 없습니다");
+    expect(withToday).toContain('ds-pp-badge--ok">오늘 입력함</span>');
+    expect(text(withToday)).not.toContain("미입력");
+    expect(text(withToday)).not.toContain("쉬는 날로 바뀌지 않습니다");
+    // 오늘을 지웠으면 다시 '미입력'
+    expect(text(render({ entries: [{ date: "2027-01-15", seq: 7, action: "clear", kind: null, meters: null }] }))).toContain("오늘(2027. 1. 15.) 미입력");
   });
 
   it("새 입력: 미래 날짜 막음(max=오늘), 시작일 이전 막음(min), 기록 번호 비움, 사유 선택", () => {
@@ -194,6 +196,63 @@ describe("연결 전과 안내", () => {
     const t = text(render({ events: [...base.events, { type: "snapshot_rejected", at: "2027-01-14T01:00:00.000Z", byMe: false, reason: "거리 오타", date: null }] }));
     expect(t).toContain("2027. 1. 15. 00:30 나 · 기록 입력 · 2027. 1. 14.");
     expect(t).toContain("2027. 1. 14. 10:00 다른 관리자 · 반려 · 사유: 거리 오타");
+  });
+
+  it("배치 정리 R2(AGY 시안 LAYOUT-CLEANUP R2): 오른쪽 열에 입력 → 입력한 기록 → 시작일 → 홈 공개와 승인 → 최근 변경 순서", () => {
+    const h = render();
+    const at = (id: string) => h.indexOf(`id="${id}"`);
+    const order = ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-status", "train-admin-events"].map(at);
+    // Strava가 있으면 왼쪽 열 Strava, 오른쪽 열 하나(ds-train-stack)에 다섯 구역이 모두 들어간다
+    const withSide = renderToStaticMarkup(createElement(TrainingAdminView, { overview: base, actions: ALL, notice: null, strava: createElement("section", { id: "strava-side" }, "S") }));
+    const pair = withSide.indexOf('class="ds-st-pair"'), side = withSide.indexOf('id="strava-side"'), stack = withSide.indexOf('class="ds-train-stack"');
+    expect(pair).toBeGreaterThan(-1);
+    expect(pair < side && side < stack).toBe(true);
+    const inStack = withSide.slice(stack);
+    for (const id of ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-status", "train-admin-events"]) expect(inStack).toContain(`id="${id}"`);
+    expect(withSide.match(/class="ds-train-stack"/g) ?? []).toHaveLength(1);
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(h).not.toContain('id="train-admin-today"');
+    // /admin은 상단 메뉴와 같은 곳으로 가므로 '관리로 돌아가기' 링크를 뺀다(로그인 링크는 남김)
+    const page = readFileSync(join(process.cwd(), "src/app/admin/training/page.tsx"), "utf8");
+    expect(page).not.toContain("관리로 돌아가기");
+    expect(page).not.toMatch(/href="\/admin"/);
+    expect(page).toContain('pathname: "/login", query: { returnTo: "/admin/training" }');
+    // 접는 카드 셋, 제목 h2는 summary 안
+    expect(h.match(/<details class="ds-train-fold"/g) ?? []).toHaveLength(3);
+    for (const id of ["train-admin-status", "train-admin-start", "train-admin-events"]) {
+      expect(h).toMatch(new RegExp(`<summary><h2 id="${id}"`));
+    }
+  });
+
+  it("홈 공개와 승인: 승인 대기가 있으면 펼침, 없으면 접힘. 상태는 글 딱지로", () => {
+    const fold = (h: string) => (h.match(/<details class="ds-train-fold"[^>]*>\s*<summary><h2 id="train-admin-status"[\s\S]*?<\/summary>/) ?? [""])[0];
+    const withPending = fold(render());
+    expect(withPending).toMatch(/<details class="ds-train-fold" open=""/);
+    expect(text(withPending)).toContain("승인 대기 있음");
+    const live = fold(render({ pending: null }));
+    expect(live).not.toContain("open");
+    expect(text(live)).toContain("공개 중");
+    expect(text(fold(render({ pending: null, approved: null })))).toContain("미공개");
+    // 시작일·최근 변경은 늘 접힘
+    expect(render().match(/<details class="ds-train-fold" open/g) ?? []).toHaveLength(1);
+    expect(text(render())).toMatch(/훈련 시작일 2026\. 12\. 1\./);
+    expect(text(render({ settings: { ...base.settings, trainingStartDate: null } }))).toMatch(/훈련 시작일 미정/);
+    expect(text(render())).toMatch(/최근 변경 1건/);
+    expect(text(render())).toMatch(/입력한 기록 3건/);
+  });
+
+  it("사유 칸은 줄바꿈 되는 작은 칸(textarea 한 줄), 500자 제한은 그대로", () => {
+    const h = render();
+    const areas = h.match(/<textarea[^>]*>/g) ?? [];
+    expect(areas.length).toBeGreaterThan(5);
+    for (const a of areas) {
+      expect(a).toContain('name="reason"');
+      expect(a).toContain('rows="1"');
+      expect(a).toContain('class="ds-train-reason"');
+      expect(a).toContain('maxLength="500"');
+    }
+    expect(h).not.toMatch(/<input[^>]*name="reason"/);
   });
 
   it("화면 파일은 서버·DB를 직접 부르지 않는다(B2 서버 동작만)", () => {

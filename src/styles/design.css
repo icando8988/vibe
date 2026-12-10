@@ -32,7 +32,7 @@ body { margin: 0; color: var(--ds-ink); background: var(--ds-paper); font-family
 .ds-main--admin-words .ds-lib-drop { padding-inline: min(1rem, 4%); } /* 글자 200%·좁은 폭에서 겹친 여백 줄임 */
 .ds-main--admin-words :is(.ds-lib-tags, .ds-lib-drop-rule) { overflow-wrap: anywhere; } /* 태그·파일 형식 목록: 칸보다 긴 영문·태그 덩어리만 */
 .ds-footer { word-break: keep-all; }
-.ds-main h1, .ds-main h2, .ds-main h3, .ds-footer h2 { color: var(--ds-ink); line-height: 1.3; letter-spacing: -.035em; text-wrap: balance; }
+.ds-main h1, .ds-main h2, .ds-main h3 { color: var(--ds-ink); line-height: 1.3; letter-spacing: -.035em; text-wrap: balance; }
 .ds-main h1 { font-size: clamp(2rem, 4.6vw, 3.8rem); margin: 0 0 1.3rem; }
 .ds-main h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 1rem; }
 .ds-main h3 { font-size: 1.2rem; margin: .8rem 0; }
@@ -95,11 +95,11 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-step-number { color: var(--ds-blue-dark); font-weight: 750; font-size: 1.4rem; }
 .ds-steps p { color: var(--ds-muted); }
 .ds-closing { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; }
-.ds-footer { background: var(--ds-surface); border-top: 1px solid var(--ds-line); padding-block: 2.8rem; }
-.ds-footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
-.ds-footer-title { font-weight: 800; }
+/* 꼬리말 한 줄(주인님 12-10 밤, DESIGN-SITE-FOOTER-ONELINE-20261210 R2): 이용약관 | 개인정보 처리방침 두 링크만. 좁거나 글자가 크면 링크 단위로 줄바꿈(링크 안 낱말은 keep-all). */
+.ds-footer { background: var(--ds-surface); border-top: 1px solid var(--ds-line); padding-block: 1rem; }
 .ds-contact { scroll-margin-top: 1.5rem; }
-.ds-footer h2 { font-size: 1.2rem; margin: 0 0 1rem; }
+.ds-footer .ds-policy-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; margin: 0; }
+.ds-footer-sep { color: var(--ds-muted); }
 .ds-footer p { color: var(--ds-muted); }
 .ds-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: 2rem; }
 .ds-breadcrumb a { min-height: 44px; display: inline-flex; align-items: center; }
@@ -141,7 +141,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 @media (max-width: 700px) {
   .ds-container { width: calc(100% - 2rem); }
   .ds-hero { padding-block: 2.5rem; }
-  .ds-footer-grid, .ds-steps { grid-template-columns: 1fr; }
+  .ds-steps { grid-template-columns: 1fr; }
   .ds-editor-grid { grid-template-columns: 1fr; }
   .ds-section { padding-block: 2.5rem; }
   .ds-nav { gap: .3rem .9rem; }
@@ -1272,3 +1272,28 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-st-msgs { container-type: inline-size; display: grid; gap: .8rem; }
 @container (max-width: 24em) { .ds-st-msgs .ds-notice { padding: .6rem .3rem; border-left-width: 3px; } }
 @media (forced-colors: active) { .ds-st, .ds-st-sum { border: 1px solid CanvasText; } }
+/* FRONT-ADMIN-TRAINING-CLEANUP(AGY 시안 DESIGN-ADMIN-TRAINING-LAYOUT-CLEANUP-20261210): 훈련 관리 화면 정리.
+   카드 사이 간격, 카드 머리(제목 + 글 딱지), 접는 카드(홈 공개와 승인, 훈련 시작일, 최근 변경), 넓은 칸은 접는 카드 두 칸, 작은 사유 칸. */
+.ds-train-admin { display: grid; gap: 1.6rem; }
+.ds-train-admin > * { min-width: 0; }
+.ds-train-card { padding: 1.25rem min(1.5rem, 4%); border: 1px solid var(--ds-line); border-radius: 14px; background: #fff; box-shadow: 0 8px 24px -18px rgba(15, 23, 42, .18); }
+.ds-train-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; margin-bottom: .9rem; padding-bottom: .75rem; border-bottom: 1px solid var(--ds-line); }
+.ds-main .ds-train-head h2, .ds-main .ds-train-fold > summary h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.35rem); }
+/* 기록 목록은 들여쓰기 없이 줄 나눔선으로(글자 200%·320px에서 거리 묶음이 줄 칸을 넘지 않게) */
+.ds-train-card .ds-train-admin-entries { margin: 0; padding: 0; list-style: none; }
+.ds-train-card .ds-train-admin-entries > li + li { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--ds-line); }
+/* R2: 오른쪽 열 쌓기(날짜별 입력, 입력한 기록, 훈련 시작일, 홈 공개, 최근 변경). Strava 옆 두 열은 화면 961px 이상이면서 칸 폭 48em 이상일 때만(960px 이하와 글자 200%는 한 열) 1.35:1, 열 사이 1.5rem. 그보다 좁거나 글자 200%면 한 열. */
+.ds-train-stack { display: grid; gap: 1rem; align-content: start; }
+.ds-train-stack > * { min-width: 0; }
+.ds-train-admin .ds-st-pair { gap: 1.5rem; }
+@media (min-width: 961px) { @container (min-width: 48em) { .ds-train-admin .ds-st-pair { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } } }
+.ds-train-fold { border: 1px solid var(--ds-line); border-radius: 12px; background: #fff; }
+.ds-train-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; min-height: 54px; padding: .7rem 1.1rem; cursor: pointer; list-style: none; }
+.ds-train-fold > summary::-webkit-details-marker { display: none; }
+.ds-train-fold > summary::after { content: "▾" / ""; margin-left: auto; font-size: 1.1rem; line-height: 1; transition: transform .15s; }
+.ds-train-fold[open] > summary::after { transform: rotate(180deg); }
+.ds-train-fold-body { display: grid; gap: .9rem; padding: 1rem 1.1rem 1.2rem; border-top: 1px solid var(--ds-line); }
+.ds-train-fold-body > * { min-width: 0; margin-block: 0; }
+.ds-editor-fields textarea.ds-train-reason { min-height: 48px; field-sizing: content; max-height: 12em; }
+@media (prefers-reduced-motion: reduce) { .ds-train-fold > summary::after { transition: none; } }
+@media (forced-colors: active) { .ds-train-card, .ds-train-fold { border: 1px solid CanvasText; } }
