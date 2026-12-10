@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { AdminBandSpec } from "@/components/admin/admin-photo-band";
 import { StatusNotice } from "@/components/status-notice";
 import { loadStravaAdminView } from "@/server/strava/service";
 import { getTrainingAdminOverview } from "@/server/training/admin";
@@ -21,6 +22,14 @@ import {
 export const metadata: Metadata = { title: "훈련 기록 관리", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
+/** 상단 메뉴 '훈련 기록' 첫 화면의 사진 띠(AGY-design 시안 DESIGN-ADMIN-TRAINING-BAND-20261210, 노란선 주행 사진, 사진 위 글 없음). 띠의 h1이 이 화면의 h1이다. */
+const TRAINING_BAND: AdminBandSpec = {
+  kicker: "훈련 기록",
+  photo: "adminTraining",
+  position: "55% 40%",
+  lead: "출항 전 천 일 훈련 기록과 Strava 연동을 관리합니다.",
+};
+
 const ACTIONS = {
   setEntry: setTrainingEntryAction,
   clearEntry: clearTrainingEntryAction,
@@ -38,7 +47,7 @@ export default async function AdminTrainingPage({ searchParams }: { searchParams
 
   if (result.status !== "ok") {
     return (
-      <PageMain title="훈련 기록 관리" keepAll>
+      <PageMain title="훈련 기록 관리" keepAll band={TRAINING_BAND}>
         {result.status === "denied" ? (
           <StatusNotice tone="warning" title="승인된 관리자만 이용할 수 있습니다">
             <Link className="ds-text-link" href={{ pathname: "/login", query: { returnTo: "/admin/training" } }}>로그인</Link>
@@ -59,7 +68,7 @@ export default async function AdminTrainingPage({ searchParams }: { searchParams
   // 훈련 화면을 쓸 수 있는 관리자에게만 Strava를 읽는다(읽기 실패는 Strava 구역 안 오류 안내, 직접 입력은 그대로).
   const strava = await loadStravaAdminView().catch(() => ({ status: "error" }) as const);
   return (
-    <PageMain title="훈련 기록 관리" keepAll>
+    <PageMain title="훈련 기록 관리" keepAll band={TRAINING_BAND}>
       <p><Link className="ds-text-link" href="/admin">관리로 돌아가기</Link></p>
       {stravaNotice ? (
         <div className="ds-st-msgs"><StatusNotice tone={stravaNotice.tone} title={stravaNotice.text} announce>{null}</StatusNotice></div>

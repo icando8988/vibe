@@ -13,6 +13,7 @@ export const PHOTO_FILES = {
   adminRoadClose: { webp: '/images/admin/admin-band-road-close.webp', jpg: '/images/admin/admin-band-road-close.jpg', width: 1600, height: 1200 },
   adminSea: { webp: '/images/admin/admin-band-sea.webp', jpg: '/images/admin/admin-band-sea.jpg', width: 1600, height: 1200 },
   adminHand: { webp: '/images/admin/admin-band-hand.webp', jpg: '/images/admin/admin-band-hand.jpg', width: 1200, height: 1600 },
+  adminTraining: { webp: '/images/admin/admin-band-training.webp', jpg: '/images/admin/admin-band-training.jpg', width: 1200, height: 1600 },
 } as const;
 
 export type PhotoKey = keyof typeof PHOTO_FILES;

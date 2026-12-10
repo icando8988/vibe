@@ -9,10 +9,10 @@ import { PHOTO_FILES } from "@/components/photo-credit";
  */
 const root = process.cwd();
 const src = (p: string) => readFileSync(join(root, p), "utf8");
-const ADMIN = ["adminRoadWide", "adminRoadClose", "adminSea", "adminHand"] as const;
+const ADMIN = ["adminRoadWide", "adminRoadClose", "adminSea", "adminHand", "adminTraining"] as const;
 
 describe("관리자 띠 사진 파일", () => {
-  it("네 장 모두 webp·jpg 둘 다 있고, 크기 표기가 실제 jpg와 같다", () => {
+  it("다섯 장 모두 webp·jpg 둘 다 있고, 크기 표기가 실제 jpg와 같다", () => {
     for (const k of ADMIN) {
       const f = PHOTO_FILES[k];
       expect(f.webp).toMatch(/^\/images\/admin\/admin-band-[a-z-]+\.webp$/);
@@ -57,6 +57,17 @@ describe("화면별 띠 사진(시안 2절 매핑)", () => {
     for (const f of ["src/app/admin/distribution/page.tsx", "src/app/admin/automation/preparing.tsx", "src/app/admin/publish/_view/shell.tsx", "src/app/admin/participation/_view/shell.tsx", "src/components/library/gate.tsx", "src/app/admin/dev-docs/page.tsx", "src/app/admin/profile/page.tsx"]) {
       expect(src(f)).not.toMatch(/photo: "(hero|band|prep)"/);
     }
+  });
+});
+
+describe("훈련 기록 띠(AGY 시안 DESIGN-ADMIN-TRAINING-BAND-20261210, 12-10 배정)", () => {
+  const page = src("src/app/admin/training/page.tsx");
+  it("노란선 주행 사진 55% 40%, 머리말 '훈련 기록', 안내 한 줄", () => {
+    expect(page).toContain('kicker: "훈련 기록",\n  photo: "adminTraining",\n  position: "55% 40%",\n  lead: "출항 전 천 일 훈련 기록과 Strava 연동을 관리합니다.",');
+  });
+  it("두 PageMain(안내 상태, 본 화면) 모두 띠를 넘기고 제목은 그대로", () => {
+    expect(page.split('<PageMain title="훈련 기록 관리" keepAll band={TRAINING_BAND}>').length - 1).toBe(2);
+    expect(page).not.toMatch(/<PageMain title="훈련 기록 관리" keepAll>/);
   });
 });
 
