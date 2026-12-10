@@ -1304,3 +1304,7 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-train-head :is(h3, h4) { margin: 0; font-size: 1.15rem; }
 @container (max-width: 28rem) { .ds-train-grid, .ds-train-grid:has(> div:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); gap: .2rem; } .ds-train-grid div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding-block: .55rem; border-top-width: 1px; } .ds-train-grid dd { margin: 0; text-align: right; margin-left: auto; } }
 @container home-train (max-width: 15rem) { .ds-metric-train > .ds-train { padding: .9rem 0 0; border-width: 1px 0 0; border-radius: 0; } .ds-metric-train .ds-train-grid div { display: block; } .ds-metric-train .ds-train-grid dd { text-align: left; } } /* 글자 200%로 칸이 글자 15개 폭보다 좁으면(묶음 여백 안이라 예전보다 약 80px 좁음) 카드 테두리와 안쪽 여백을 빼서 폭을 되찾고, 이름 아래 값 */
+/* HOME-08 12-11 R2(AGY-design msg_db562aabea22 대조, Codex-master msg_e554eaa61de9): 훈련 카드가 있을 때만 두 묶음 높이를 각 내용에 맞춘다(오른쪽 빈 공간 줄임). 기록 없음은 그대로 같은 높이. */
+.ds-metrics:has(.ds-metric-train) { align-items: start; }
+/* R3: 좁은 폭에서 글자를 키우면 훈련 목표(38,500km)와 여정 계획(31,929km) 수치가 묶음 밖으로 나간다. 그 두 수치만, 보통 크기(16px)는 원래 1.7rem(27.2px) 그대로 두고 글자를 키웠을 때만 1.25rem까지 줄인다(10vw는 301~400px에서 늘 27.2px보다 커 위 한계 1.7rem이 이긴다. 300px 이하는 원래 1.3rem 규칙 그대로). */
+@media (min-width: 301px) and (max-width: 400px) { .ds-metric-group--training > .ds-metric-list .ds-metric-value, .ds-metric-group--journey .ds-metric:first-child .ds-metric-value { font-size: clamp(1.25rem, 10vw, 1.7rem); } }
