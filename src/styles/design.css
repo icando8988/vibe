@@ -1308,3 +1308,141 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-metrics:has(.ds-metric-train) { align-items: start; }
 /* R3: 좁은 폭에서 글자를 키우면 훈련 목표(38,500km)와 여정 계획(31,929km) 수치가 묶음 밖으로 나간다. 그 두 수치만, 보통 크기(16px)는 원래 1.7rem(27.2px) 그대로 두고 글자를 키웠을 때만 1.25rem까지 줄인다(10vw는 301~400px에서 늘 27.2px보다 커 위 한계 1.7rem이 이긴다. 300px 이하는 원래 1.3rem 규칙 그대로). */
 @media (min-width: 301px) and (max-width: 400px) { .ds-metric-group--training > .ds-metric-list .ds-metric-value, .ds-metric-group--journey .ds-metric:first-child .ds-metric-value { font-size: clamp(1.25rem, 10vw, 1.7rem); } }
+
+/* HOME-STRAVA(12-11, AGY-design DESIGN-HOME-STRAVA-LUXURY-20261211 Midnight Gold): 공개 홈 Strava 최근 7일 쇼케이스. 밝은 홈 위 단 하나의 어두운 구역. */
+.ds-hs {
+  --hs-surface: rgba(255, 255, 255, .045);
+  --hs-surface-hi: rgba(232, 201, 109, .085);
+  --hs-border: rgba(232, 201, 109, .22);
+  --hs-border-subtle: rgba(255, 255, 255, .09);
+  --hs-gold: #e8c96d;
+  --hs-gold-bright: #f7e3a3;
+  --hs-ink: #f8fafc;
+  --hs-muted: #a8b3c7;
+  --hs-strava: #ff7a3d;
+  --hs-amber: #fbbf24;
+  container: home-strava / inline-size;
+  position: relative;
+  margin-top: 2rem;
+  padding: clamp(1.1rem, 3vw, 2.2rem);
+  overflow: hidden;
+  color: var(--hs-ink);
+  background: linear-gradient(155deg, #0b101b 0%, #121b2e 58%, #0e1525 100%);
+  border: 1px solid var(--hs-border);
+  border-radius: 24px;
+  box-shadow: 0 28px 64px -20px rgba(9, 14, 26, .42), inset 0 1px 0 rgba(247, 227, 163, .16);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.ds-hs::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #fc4c02 0%, #e8c96d 45%, rgba(232, 201, 109, .1) 100%); }
+.ds-hs p, .ds-hs h3, .ds-hs h4, .ds-hs ul, .ds-hs dl, .ds-hs dd { margin: 0; }
+.ds-hs * { min-width: 0; }
+.ds-hs-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .8rem 1.2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--hs-border-subtle); }
+.ds-hs-eyebrow { margin-bottom: .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--hs-gold); }
+.ds-main .ds-hs .ds-hs-title { margin: 0; line-height: 1.3; font-size: clamp(1.25rem, 2.4vw, 1.65rem); font-weight: 800; letter-spacing: -.02em; color: var(--hs-ink); }
+.ds-hs-period { margin-top: .25rem; font-size: .85rem; color: var(--hs-muted); }
+.ds-hs-status { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border-radius: 999px; background: var(--hs-surface); border: 1px solid var(--hs-border); font-size: .8rem; font-weight: 700; color: var(--hs-gold-bright); }
+.ds-hs-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hs-gold); box-shadow: 0 0 10px var(--hs-gold); }
+.ds-hs-status--stale { border-color: rgba(251, 191, 36, .45); color: var(--hs-amber); }
+.ds-hs-status--stale .ds-hs-dot { background: var(--hs-amber); box-shadow: 0 0 10px var(--hs-amber); }
+.ds-hs-status--idle { color: var(--hs-muted); }
+.ds-hs-status--idle .ds-hs-dot { background: var(--hs-muted); box-shadow: none; }
+.ds-hs-banner strong { display: block; font-weight: 750; }
+.ds-hs-banner { margin-top: 1rem; padding: .75rem 1rem; border-radius: 12px; border-left: 3px solid var(--hs-amber); background: rgba(251, 191, 36, .09); color: #fde68a; font-size: .88rem; }
+.ds-hs-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.4rem; }
+.ds-hs-panel { padding: clamp(1rem, 2.2vw, 1.5rem); background: var(--hs-surface); border: 1px solid var(--hs-border-subtle); border-radius: 18px; }
+.ds-hs-hero-label { font-size: .8rem; font-weight: 700; letter-spacing: .04em; color: var(--hs-gold); }
+.ds-hs-hero-val { margin-top: .2rem; font-size: min(clamp(2.1rem, 4.4vw, 3.25rem), 15cqi); white-space: nowrap; font-weight: 850; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--hs-gold-bright); background: linear-gradient(180deg, #fff 15%, #f7e3a3 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.ds-hs-hero-val small { margin-left: .12em; font-size: .46em; font-weight: 700; }
+.ds-hs-hero-sub { margin: .35rem 0 1.2rem; font-size: .84rem; color: var(--hs-muted); }
+.ds-hs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.2rem, calc(50% - .4rem))), 1fr)); gap: .75rem; }
+.ds-hs-kpi { padding: .8rem .9rem; border-radius: 12px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .07); }
+.ds-hs-kpi dt { font-size: .76rem; font-weight: 600; color: var(--hs-muted); }
+.ds-hs-kpi dd { margin-top: .22rem; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--hs-ink); }
+.ds-hs-rhythm-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; margin-bottom: 1rem; }
+.ds-hs-rhythm-head h4, .ds-hs-days-title { font-size: .95rem; font-weight: 750; color: var(--hs-ink); }
+.ds-hs-goal-tag { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 650; color: var(--hs-gold); }
+.ds-hs-goal-tag::before { content: ""; width: 1.4rem; border-top: 1.5px dashed var(--hs-gold); }
+.ds-hs-plot { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.25rem, 1vw, .65rem); height: 168px; padding-top: 1.4rem; }
+.ds-hs-goal-line { position: absolute; left: 0; right: 0; bottom: calc((168px - 1.4rem) * var(--hs-goal-n, 0)); border-top: 1.5px dashed rgba(232, 201, 109, .65); pointer-events: none; }
+/* 세로 막대: 막대는 칸 바닥에서 --hs-h만큼(목표선과 같은 눈금), 숫자는 막대 위에 따로 띄워 막대 높이를 누르지 않는다. 날짜는 아래 축 줄. */
+.ds-hs-bar-col { position: relative; }
+.ds-hs-bar-day { display: none; }
+.ds-hs-bar-track { position: absolute; inset: 0; }
+.ds-hs-bar { position: absolute; bottom: 0; left: 50%; width: min(100%, 36px); height: var(--hs-h); transform: translateX(-50%); border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #64748b 0%, #334155 100%); transition: height .25s ease, width .25s ease; }
+.ds-hs-bar-num { position: absolute; left: -.5rem; right: -.5rem; bottom: calc(var(--hs-h) + .3rem); font-size: .72rem; font-weight: 700; line-height: 1.3; text-align: center; font-variant-numeric: tabular-nums; color: var(--hs-muted); white-space: nowrap; }
+.ds-hs-bar-col.is-goal .ds-hs-bar-num { color: var(--hs-gold-bright); }
+.ds-hs-bar-col.is-goal .ds-hs-bar { background: linear-gradient(180deg, #f7e3a3 0%, #d4af37 65%, #9c7a1d 100%); box-shadow: 0 0 18px rgba(232, 201, 109, .28); }
+.ds-hs-bar-col.is-zero .ds-hs-bar { height: 22px; background: transparent; border: 1.5px dashed rgba(168, 179, 199, .35); }
+.ds-hs-bar-col.is-zero .ds-hs-bar-num { bottom: calc(22px + .3rem); }
+.ds-hs-num > span { display: inline-block; white-space: nowrap; }
+.ds-hs-axis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.25rem, 1vw, .65rem); margin-top: .4rem; font-size: .74rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--hs-muted); }
+.ds-hs-days { display: grid; gap: .9rem; margin-top: 1.4rem; }
+.ds-hs-days-title { color: var(--hs-gold-bright); }
+.ds-hs-day { overflow: hidden; background: var(--hs-surface); border: 1px solid var(--hs-border-subtle); border-radius: 16px; }
+.ds-hs-day-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; padding: .8rem 1.1rem; background: rgba(255, 255, 255, .025); border-bottom: 1px solid var(--hs-border-subtle); }
+.ds-hs-day-date { font-size: .9rem; font-weight: 750; color: var(--hs-ink); }
+.ds-hs-day-sum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--hs-gold-bright); }
+.ds-hs-goal-pill { padding: .15rem .5rem; border-radius: 999px; background: var(--hs-surface-hi); border: 1px solid var(--hs-border); font-size: .7rem; font-weight: 750; color: var(--hs-gold); }
+.ds-hs-acts { padding: 0; list-style: none; }
+.ds-hs-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; padding: .85rem 1.1rem; }
+.ds-hs-act + .ds-hs-act { border-top: 1px solid rgba(255, 255, 255, .05); }
+.ds-hs-act-main { display: grid; gap: .35rem; flex: 1 1 16rem; }
+.ds-hs-act-title { font-size: .92rem; font-weight: 700; color: var(--hs-ink); }
+.ds-hs-act-name { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--hs-gold-bright); }
+.ds-hs-type { display: inline-block; margin-right: .35rem; padding: .1rem .5rem; border-radius: 6px; background: rgba(255, 122, 61, .14); border: 1px solid rgba(255, 122, 61, .28); font-size: .72rem; font-weight: 750; color: #ffb088; }
+.ds-hs-act-meta { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .84rem; font-variant-numeric: tabular-nums; color: var(--hs-muted); }
+.ds-hs-act-meta strong { font-weight: 750; color: var(--hs-ink); }
+.ds-hs a.ds-hs-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 .85rem; border-radius: 10px; border: 1px solid rgba(255, 122, 61, .35); background: rgba(255, 122, 61, .07); font-size: .82rem; font-weight: 750; color: var(--hs-strava); text-decoration: none; }
+.ds-hs-link::after { content: "\2197" / ""; margin-left: .3rem; } /* 화살표는 꾸밈: 접근 이름에서 뺀다 */
+.ds-hs a.ds-hs-link > span[lang] { min-width: auto; } /* 영어 낱말 안에서 끊기지 않게(공통 min-width:0 되돌림) */
+.ds-hs a.ds-hs-link:hover { background: rgba(255, 122, 61, .16); color: #ffa070; }
+.ds-hs-link:focus-visible { outline: 2px solid var(--hs-gold-bright); outline-offset: 2px; }
+.ds-hs-empty-note { padding: .9rem 1.1rem; border-radius: 12px; border: 1px dashed rgba(168, 179, 199, .3); font-size: .88rem; color: var(--hs-muted); }
+.ds-hs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--hs-border-subtle); font-size: .8rem; color: var(--hs-muted); }
+/* 공식 오렌지 로고의 POWERED BY 글자는 어두운 회색이라 어두운 바탕에서 안 보인다: 로고 색은 그대로 두고 흰 칩 위에 올린다 */
+.ds-hs-brand { display: block; box-sizing: content-box; width: auto; max-width: calc(100% - 1.2rem); height: 22px; padding: .4rem .6rem; border-radius: 10px; background: #fff; }
+@container home-strava (max-width: 56rem) { .ds-hs-top { grid-template-columns: minmax(0, 1fr); } }
+@container home-strava (max-width: 36rem) {
+  .ds-hs-link { width: 100%; }
+  .ds-hs-act-main { flex-basis: 100%; }
+}
+/* 좁은 구역(34rem 이하, 글자 200% 포함): 일곱 세로 칸에 날짜·숫자가 안 들어가므로 '날짜 | 가로 막대 | km' 줄로 바꾼다. 목표선은 각 줄 막대 길의 같은 비율 자리 점선. */
+@container home-strava (max-width: 34rem) {
+  .ds-hs-plot { grid-template-columns: minmax(0, 1fr); gap: .6rem; height: auto; padding-top: 0; }
+  .ds-hs-goal-line, .ds-hs-axis { display: none; }
+  .ds-hs-bar-col { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) 3.4em; align-items: center; gap: .6rem; font-size: .78rem; }
+  .ds-hs-bar-day { display: block; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--hs-muted); }
+  .ds-hs-bar-track { position: relative; inset: auto; height: .8rem; border-radius: 999px; background: rgba(255, 255, 255, .05); }
+  .ds-hs-bar-track::after { content: ""; position: absolute; top: -.25rem; bottom: -.25rem; left: calc(var(--hs-goal-n, 0) * 100%); border-left: 1.5px dashed rgba(232, 201, 109, .75); }
+  .ds-hs-bar { top: 0; left: 0; width: var(--hs-h); height: auto; transform: none; border-radius: 999px; background: linear-gradient(90deg, #334155 0%, #64748b 100%); }
+  .ds-hs-bar-col.is-goal .ds-hs-bar { background: linear-gradient(90deg, #9c7a1d 0%, #d4af37 55%, #f7e3a3 100%); }
+  .ds-hs-bar-col.is-zero .ds-hs-bar { width: 0; height: auto; border: 0; }
+  .ds-hs-bar-num, .ds-hs-bar-col.is-zero .ds-hs-bar-num { position: static; font-size: inherit; text-align: right; }
+}
+@container home-strava (max-width: 22rem) {
+  .ds-hs { padding: 1rem .8rem; }
+  .ds-hs-panel { padding: .8rem; }
+  .ds-hs-kpi { padding: .6rem .65rem; }
+  .ds-hs-banner { padding: .6rem .75rem; font-size: .8rem; }
+  .ds-hs-day-top, .ds-hs-act { padding-inline: .8rem; }
+  .ds-hs a.ds-hs-link { padding-inline: .6rem; }
+  .ds-hs-empty-note { padding: .7rem .75rem; font-size: .82rem; }
+}
+/* 아주 좁으면 날짜·km를 윗줄 양끝에, 막대는 아랫줄 전체 폭으로 */
+@container home-strava (max-width: 20rem) {
+  .ds-hs-bar-col { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "day num" "track track"; row-gap: .3rem; }
+  .ds-hs-bar-day { grid-area: day; }
+  .ds-hs-bar-num, .ds-hs-bar-col.is-zero .ds-hs-bar-num { grid-area: num; }
+  .ds-hs-bar-track { grid-area: track; }
+  .ds-hs-kpi { padding: .5rem; }
+  .ds-hs-kpi dd { font-size: 1rem; }
+  .ds-hs-banner { font-size: .76rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ds-hs-bar { transition: none; } }
+@media (forced-colors: active) {
+  .ds-hs, .ds-hs-panel, .ds-hs-day, .ds-hs-kpi { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .ds-hs-hero-val { -webkit-text-fill-color: CanvasText; background: none; }
+  .ds-hs-bar { background: CanvasText; }
+  .ds-hs-goal-line { border-top-color: Highlight; }
+}

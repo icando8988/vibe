@@ -33,12 +33,36 @@ const MENTION_OK = [
   /^src\/server\/distribution\/api-keys\/core\.ts$/, // 키 저장소 provider 이름(strava_client_id·secret)
   /^src\/app\/admin\/distribution\/connections\/api-key-model\.ts$/, // 관리자 키 화면 묶음
 ];
+/**
+ * HOME-STRAVA(12-11 주인님 공개 허락 "허락받았다니까"·"고급지고 럭셔리하게 정리해서 노출해"): 공개 홈 표시 부품 두 개만 예외.
+ * 이 둘은 공개용으로 정리된 값을 받아 그리기만 한다. 서버 Strava 모듈·Supabase·fetch를 부르지 않는다(아래 시험).
+ */
+const PUBLIC_VIEW = ["src/components/home-strava.tsx", "src/components/project-home.tsx"];
+/** 공개 표시 부품끼리 부를 수 있는 길(그 밖의 strava 경로 import는 여전히 막는다) */
+const PUBLIC_VIEW_IMPORT: Readonly<Record<string, readonly string[]>> = { "src/components/project-home.tsx": ["./home-strava"] };
+/**
+ * HOME-STRAVA 공개 읽기(Claude-back, 계약 r2): 공개 함수 strava_public_snapshot 한 곳만 공개 키로 부르는 파일과 홈 연결.
+ * 서버 Strava 모듈(토큰·키)은 부르지 않는다. service_role·secret 키를 쓰지 않는다(아래 시험).
+ */
+const PUBLIC_READ = [
+  "src/lib/content/strava-public.ts",
+  "src/server/public-feed/strava-public-source-core.ts",
+  "src/server/public-feed/strava-public-source.ts",
+  "src/app/page.tsx",
+];
+/** 공개 읽기 파일끼리 부를 수 있는 길(정확한 경로만, 서버 Strava 모듈은 여전히 막는다) */
+const PUBLIC_READ_IMPORT: Readonly<Record<string, readonly string[]>> = {
+  "src/lib/content/strava-public.ts": ["@/components/home-strava"],
+  "src/server/public-feed/strava-public-source-core.ts": ["@/lib/content/strava-public"],
+  "src/server/public-feed/strava-public-source.ts": ["@/lib/content/strava-public", "./strava-public-source-core"],
+  "src/app/page.tsx": ["@/server/public-feed/strava-public-source", "@/lib/content/strava-public", "../components/home-strava"],
+};
 /** src/server/strava를 import해도 되는 곳 */
 const IMPORT_OK = [/^src\/server\/strava\//, /^src\/app\/api\/admin\/strava\//, /^src\/app\/api\/strava\/webhook\//, /^src\/app\/admin\/training\//];
 
 describe("Strava import 경계", () => {
   it("주석을 뺀 코드에 strava가 나오는 파일은 허용 목록뿐", () => {
-    const bad = files.filter((f) => /strava/i.test(code(f)) && !MENTION_OK.some((re) => re.test(f)));
+    const bad = files.filter((f) => /strava/i.test(code(f)) && !MENTION_OK.some((re) => re.test(f)) && !PUBLIC_VIEW.includes(f) && !PUBLIC_READ.includes(f));
     expect(bad).toEqual([]);
   });
   it("src/server/strava를 부르는 곳(정적·동적·상대)은 허용 목록뿐", () => {
@@ -46,7 +70,7 @@ describe("Strava import 경계", () => {
     const bad: string[] = [];
     for (const f of files) {
       for (const m of code(f).matchAll(importRe)) {
-        if (!IMPORT_OK.some((re) => re.test(f))) bad.push(`${f} → ${m[1]}`);
+        if (!IMPORT_OK.some((re) => re.test(f)) && !(PUBLIC_VIEW_IMPORT[f] ?? []).includes(m[1]!) && !(PUBLIC_READ_IMPORT[f] ?? []).includes(m[1]!)) bad.push(`${f} → ${m[1]}`);
       }
     }
     expect(bad).toEqual([]);
@@ -67,12 +91,32 @@ describe("Strava import 경계", () => {
       /^src\/lib\//,
       /^src\/components\//,
     ];
-    const hits = files.filter((f) => guarded.some((re) => re.test(f)) && /strava/i.test(code(f)));
+    const hits = files.filter((f) => guarded.some((re) => re.test(f)) && /strava/i.test(code(f)) && !PUBLIC_VIEW.includes(f) && !PUBLIC_READ.includes(f));
     expect(hits).toEqual([]);
     // 지킴 목록이 실제 파일을 덮는지(경로가 바뀌어 빈 검사가 되지 않게)
     for (const re of [/^src\/server\/public-feed\//, /^src\/server\/training\//, /^src\/kits\//, /^src\/server\/distribution\//]) {
       expect(files.some((f) => re.test(f)), String(re)).toBe(true);
     }
+  });
+  it("공개 홈 Strava 표시 부품은 그리기만 한다: 서버 Strava 모듈·Supabase·fetch·서버 전용 모듈 0, home-strava.tsx는 react만", () => {
+    for (const f of PUBLIC_VIEW) {
+      const c = code(f);
+      expect(c, f).not.toMatch(/server\/strava|supabase|\bfetch\s*\(|server-only|process\.env/i);
+    }
+    const imports = [...code("src/components/home-strava.tsx").matchAll(/(?:from\s+|import\s*\(\s*)["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+    expect(imports).toEqual(["react"]);
+  });
+  it("공개 읽기 파일은 공개 함수 하나만 공개 키로: 서버 Strava 모듈·service_role·secret·관리자 client·표 직접 읽기·rpc 인자 0", () => {
+    for (const f of PUBLIC_READ) {
+      const c = code(f);
+      expect(c, f).not.toMatch(/server\/strava|service_role|secret|supabase\/admin|\.from\s*\(|process\.env/i);
+    }
+    const core = code("src/server/public-feed/strava-public-source-core.ts");
+    expect([...core.matchAll(/\.rpc\(([^)]*)\)/g)].map((m) => m[1])).toEqual(["STRAVA_PUBLIC_RPC"]);
+    expect(code("src/server/public-feed/strava-public-source.ts")).toMatch(/publishableKey/);
+    // 홈은 진입점과 옮기는 함수만 부른다
+    const page = [...code("src/app/page.tsx").matchAll(/from\s+["'`]([^"'`]*strava[^"'`]*)["'`]/gi)].map((m) => m[1]).sort();
+    expect(page).toEqual(["../components/home-strava", "@/lib/content/strava-public", "@/server/public-feed/strava-public-source"]);
   });
   it("Strava 서버 모듈은 공개 키 연결·AI 모듈을 import하지 않는다(service_role 배선만)", () => {
     for (const f of files.filter((x) => /^src\/server\/strava\//.test(x))) {

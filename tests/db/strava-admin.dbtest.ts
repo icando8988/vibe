@@ -89,8 +89,9 @@ describe("1 직접 읽기 0, 권한", () => {
   });
   it("함수 15개는 service_role만, 회원·anon은 실행 권한 없음, 승인 관리자가 아니면 거절", async () => {
     const fns = (await run(db, null, null, `select p.oid::regprocedure::text s from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'strava\\_%'`)).rows.map((r) => String(r.s));
-    expect(fns).toHaveLength(15);
-    for (const f of fns) {
+    // HOME-STRAVA(20261211150000): 공개 스위치·공개 읽기·수집 표 세 개 더함. 공개 읽기만 anon 실행(strava-public.dbtest)
+    expect(fns).toHaveLength(18);
+    for (const f of fns.filter((x) => x !== "strava_public_snapshot()")) {
       for (const role of ["anon", "authenticated"]) expect((await one(`select has_function_privilege('${role}', '${f}', 'execute') x`)).x, `${role} ${f}`).toBe(false);
       expect((await one(`select has_function_privilege('service_role', '${f}', 'execute') x`)).x, f).toBe(true);
     }
@@ -152,7 +153,7 @@ describe("화면 값(본인): 날짜별 비교, 7일 창, 허용 칸만", () => 
   });
   it("12 허용 칸만: 활동 표 칸 목록 고정(이름·지도·좌표·심박 칸 없음), 자전거 아니면 지움, 다른 선수는 무시", async () => {
     const cols = (await run(db, null, null, `select column_name from information_schema.columns where table_schema = 'private' and table_name = 'strava_activities' order by column_name`)).rows.map((r) => r.column_name);
-    expect(cols).toEqual(["activity_id", "athlete_id", "distance_m", "elevation_gain_m", "fetched_at", "is_private", "moving_time_s", "sport_type", "start_at", "start_date_local"]);
+    expect(cols).toEqual(["activity_id", "athlete_id", "distance_m", "elevation_gain_m", "fetched_at", "is_private", "moving_time_s", "public_hold_seq", "sport_type", "start_at", "start_date_local", "visibility"]);
     await reset();
     await save(U.A);
     const d = await kstDate(0);

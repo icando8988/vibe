@@ -4,6 +4,7 @@ import { PublicChannelFeedGrid, type PublicChannelFeed } from './public-channel-
 import { HomeDepartureFact } from './home-departure-fact';
 import { LatestStories } from './latest-stories';
 import { TrainingCard, type TrainingCardView } from './training-card';
+import { HomeStrava, buildHomeStravaView, type HomeStravaData } from './home-strava';
 import { JOURNEY_PLAN_KM, JOURNEY_PLAN_SCOPE_LABEL, JOURNEY_SEGMENTS, TRAINING_DAILY_METERS, TRAINING_DAYS, TRAINING_GOAL_METERS } from '@/lib/content/training-public';
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
@@ -82,8 +83,8 @@ function HomeMetric({ label, value, unit, unitSpoken = unit, pre, kind, note }: 
   );
 }
 
-/** HOME-03 홈 도전 수치 구역. 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 다른 묶음에 둬 두 거리를 섞지 않는다. 훈련 기록 카드는 출항 전 묶음 안. */
-export function HomeMetrics({ trainingCard = null }: { trainingCard?: TrainingCardView | null } = {}) {
+/** HOME-03 홈 도전 수치 구역. 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 다른 묶음에 둬 두 거리를 섞지 않는다. 훈련 기록 카드는 출항 전 묶음 안. Strava 최근 7일 기록은 출처 줄 아래(HOME-STRAVA, 공개 값이 없으면 없음). */
+export function HomeMetrics({ trainingCard = null, strava = null }: { trainingCard?: TrainingCardView | null; strava?: HomeStravaData | null } = {}) {
   return (
     <section className="ds-section ds-container" aria-labelledby="metrics-title">
       <p className="ds-eyebrow">숫자로 보는 도전</p>
@@ -106,6 +107,7 @@ export function HomeMetrics({ trainingCard = null }: { trainingCard?: TrainingCa
         </section>
       </div>
       <p className="ds-metrics-src">자료: 도전자 제공 계획{'\u00a0'}· <time dateTime={METRICS_APPROVED_AT.iso}>{METRICS_APPROVED_AT.text}</time> 공개 승인. 실제 기록이 쌓이면 실적을 따로 보여 드립니다.</p>
+      <HomeStrava view={buildHomeStravaView(strava)} />
     </section>
   );
 }
@@ -117,7 +119,7 @@ export function HomeMetrics({ trainingCard = null }: { trainingCard?: TrainingCa
  * HOME-06: latestStories는 page가 getLatestStories() 결과(서버 판정 공개 DTO)를 넘긴다. 넘기지 않으면(null) 최신 이야기 영역을 그리지 않는다.
  * HOME-08: training은 공개된 본인 기록을 화면용으로 바꾼 값이다. 공개본이 없으면 page가 null을 넘기고 출항 전 묶음에 카드가 없다.
  */
-export function ProjectHome({ channelFeeds = [], latestStories = null, training = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null }) {
+export function ProjectHome({ channelFeeds = [], latestStories = null, training = null, strava = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null; strava?: HomeStravaData | null }) {
   return (
     <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
       {/* FRONT-HOME-HERO-B(12-10, 주인님 B안 확정·큰 문구 변경, Design DESIGN-HOME-HERO-PORTRAIT-PROTO R3): 바탕 사진을 빼고 글 옆 액자 사진 두 장(굽은 산길 크게, 상생의 손 작게).
@@ -151,7 +153,7 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
       </section>
 
       {/* HOME-03: 도전 수치(첫 화면 바로 아래, 최신 이야기 앞). HOME-08 훈련 기록 카드는 이 구역의 출항 전 묶음 안(12-11), 값이 없으면 카드 생략. */}
-      <HomeMetrics trainingCard={training?.card ?? null} />
+      <HomeMetrics trainingCard={training?.card ?? null} strava={strava} />
 
       {/* HOME-06 D2: 최신 이야기는 기존 채널별 공개 글 그리드 바로 앞에 둔다(그리드·기존 자료 경로 유지). */}
       {latestStories ? <LatestStories data={latestStories} /> : null}

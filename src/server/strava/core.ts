@@ -63,6 +63,7 @@ export const STRAVA_RPC = Object.freeze({
   claim: "strava_service_claim_events",
   finish: "strava_service_finish_event",
   purge: "strava_service_purge",
+  ticket: "strava_service_fetch_ticket",
 } as const);
 
 export type FetchLike = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<{
@@ -159,7 +160,11 @@ export type ActivityRow = {
   movingTimeS: number;
   elevationGainM: number;
   isPrivate: boolean;
+  /** Strava visibility 그대로(everyone·followers_only·only_me). 모르는 값·없음은 null(공개 홈에 안 나감). */
+  visibility: StravaVisibility | null;
 };
+export type StravaVisibility = "everyone" | "followers_only" | "only_me";
+const VISIBILITY: readonly string[] = ["everyone", "followers_only", "only_me"];
 const DATE_PREFIX = /^(\d{4}-\d{2}-\d{2})T/;
 const round = (v: unknown, max: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : null;
@@ -175,7 +180,8 @@ export function parseActivity(v: unknown): ActivityRow | null {
   const moving = round(v.moving_time, 2_592_000);
   const elev = round(v.total_elevation_gain ?? 0, 100_000);
   if (!activityId || !athleteId || !sport || !local || !startAt || distance === null || moving === null || elev === null) return null;
-  return { activityId, athleteId, sportType: sport, startDateLocal: local, startAt, distanceM: distance, movingTimeS: moving, elevationGainM: elev, isPrivate: v.private === true };
+  return { activityId, athleteId, sportType: sport, startDateLocal: local, startAt, distanceM: distance, movingTimeS: moving, elevationGainM: elev, isPrivate: v.private === true,
+    visibility: typeof v.visibility === "string" && VISIBILITY.includes(v.visibility) ? (v.visibility as StravaVisibility) : null };
 }
 
 export type WebhookEvent = {
@@ -555,7 +561,19 @@ async function apiGet(deps: StravaDeps, client: RpcClient, token: string, path: 
   return { status: res.status, body };
 }
 
-async function putActivity(client: RpcClient, a: ActivityRow): Promise<string> {
+/**
+ * 수집 표(HOME-STRAVA R2): Strava에 묻기 전에 DB에서 번호를 받는다. 웹훅 무효화가 이 번호보다 뒤면 그 응답은 공개를 되살리지 못한다.
+ * 받지 못하면 null(그 응답은 공개 근거가 되지 않는다).
+ */
+async function fetchTicket(client: RpcClient): Promise<number | string | null> {
+  const r = await rpc(client, STRAVA_RPC.ticket, {});
+  if (r.error) return null;
+  if (typeof r.data === "number" && Number.isSafeInteger(r.data) && r.data > 0) return r.data;
+  if (typeof r.data === "string" && /^[1-9]\d{0,18}$/.test(r.data)) return r.data;
+  return null;
+}
+
+async function putActivity(client: RpcClient, a: ActivityRow, ticket: number | string | null): Promise<string> {
   const r = await rpc(client, STRAVA_RPC.put, {
     p_athlete_id: a.athleteId,
     p_activity_id: a.activityId,
@@ -566,6 +584,8 @@ async function putActivity(client: RpcClient, a: ActivityRow): Promise<string> {
     p_moving_time_s: a.movingTimeS,
     p_elevation_gain_m: a.elevationGainM,
     p_is_private: a.isPrivate,
+    p_visibility: a.visibility,
+    p_fetch_ticket: ticket,
   });
   return typeof r.data === "string" ? r.data : "failed";
 }
@@ -592,6 +612,7 @@ export async function syncRecent(deps: StravaDeps, client: RpcClient, opts: { fo
     return after && after !== "error" && after.state === "needs_reauth" ? "needs_reauth" : "failed";
   }
   const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const ticket = await fetchTicket(client);
   const r = await apiGet(deps, client, t.token, `/athlete/activities?after=${Math.floor(from.getTime() / 1000)}&per_page=50&page=1`);
   if (!r) {
     logFail(deps, "list_unreachable");
@@ -611,7 +632,7 @@ export async function syncRecent(deps: StravaDeps, client: RpcClient, opts: { fo
     const a = parseActivity(raw);
     if (!a || a.athleteId !== t.row.athleteId) continue;
     keep.push(a.activityId);
-    if (isStravaSportType(a.sportType)) await putActivity(client, a);
+    if (isStravaSportType(a.sportType)) await putActivity(client, a, ticket);
   }
   // 50개를 꽉 채웠으면 더 있을 수 있어 지우기 보정은 하지 않는다(다음 받기·웹훅·7일 정리에 맡김)
   if (r.body.length < 50) await rpc(client, STRAVA_RPC.prune, { p_athlete_id: t.row.athleteId, p_from: from.toISOString(), p_keep: keep });
@@ -635,13 +656,14 @@ export async function processEvents(deps: StravaDeps, client: RpcClient, limit: 
       failed++;
       continue;
     }
+    const ticket = await fetchTicket(client);
     const r = await apiGet(deps, client, t.token, `/activities/${objectId}`);
     let ok = false;
     if (r && r.status === 404) {
-      ok = (await putActivity(client, { activityId: objectId, athleteId: t.row.athleteId, sportType: "", startDateLocal: "1970-01-01", startAt: "1970-01-01T00:00:00.000Z", distanceM: 0, movingTimeS: 0, elevationGainM: 0, isPrivate: false })) !== "failed";
+      ok = (await putActivity(client, { activityId: objectId, athleteId: t.row.athleteId, sportType: "", startDateLocal: "1970-01-01", startAt: "1970-01-01T00:00:00.000Z", distanceM: 0, movingTimeS: 0, elevationGainM: 0, isPrivate: false, visibility: null }, ticket)) !== "failed";
     } else if (r && r.status === 200) {
       const a = parseActivity(r.body);
-      ok = a !== null && a.athleteId === t.row.athleteId && (await putActivity(client, a)) !== "failed";
+      ok = a !== null && a.athleteId === t.row.athleteId && (await putActivity(client, a, ticket)) !== "failed";
     }
     await rpc(client, STRAVA_RPC.finish, { p_id: id, p_ok: ok });
     if (ok) done++;
