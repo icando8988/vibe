@@ -3,10 +3,11 @@ import { StatusNotice } from './status-notice';
 
 export interface BookLink { slug: string; title: string; format: "ebook" | "print" }
 
+// ds-main--keep-all: 다른 공개 화면처럼 낱말 단위 줄바꿈(TEST-POSTDEPLOY-1C917BAC 뒤 Claude-master 지시).
 // books가 있으면(FRONT-MEMBER-PARTICIPATION 공개 읽기) 빈 상태·준비 안내 대신 책 목록. 없으면 예전 화면 그대로.
 export function BooksView({ books = [] }: { books?: BookLink[] }) {
   return (
-    <main id="main-content" tabIndex={-1} className="ds-main">
+    <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
       <div className="ds-container ds-section">
         <nav aria-label="현재 위치" className="ds-breadcrumb"><Link href="/">홈</Link><span aria-hidden="true">/</span><span aria-current="page">책과 참여</span></nav>
         <p className="ds-eyebrow">이야기를 담을 책</p>
@@ -32,8 +33,10 @@ export function BooksView({ books = [] }: { books?: BookLink[] }) {
               <p>표지와 목차, 책 형식, 가격, 출간 일정이 확정되지 않았습니다.<br className="ds-desktop-break" /> 확인된 자료가 준비되면 이곳에서 안내합니다.</p>
               <Link className="ds-button ds-button--secondary" href="/about">먼저 도전 이야기 읽기</Link>
             </section>
-            <StatusNotice tone="warning" title="신청·입금·외부 펀딩은 아직 연결되지 않았습니다">
-              <p>현재 구매 신청이나 회원 가입을 접수하지 않습니다. 실제 판매 조건과 취소·환불 정책은 참여 기능을 열기 전에 안내합니다.</p>
+            <StatusNotice tone="warning" title={<><span className="ds-nowrap">신청·</span><span className="ds-nowrap">입금·</span>외부 펀딩은 아직 연결되지 않았습니다</>}>
+              <p>현재 구매 신청은 받지 않습니다. 실제 판매 조건과 <span className="ds-nowrap">취소·</span>환불 정책은 참여 기능을 열기 전에 안내합니다.</p>
+              {/* 12-03 주인님 결정(가입 열기)에 맞춤: 가입·로그인은 지금도 된다(운영 대조 TEST-POSTDEPLOY-1C917BAC). 돌아올 곳은 /books */}
+              <p>회원 가입과 로그인은 지금도 할 수 있습니다. <Link className="ds-text-link" href="/login?mode=signup&returnTo=%2Fbooks">회원가입</Link> 또는 <Link className="ds-text-link" href="/login?returnTo=%2Fbooks">로그인</Link></p>
             </StatusNotice>
           </>
         )}

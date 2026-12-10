@@ -285,11 +285,11 @@ export function parseCampaigns(detail: Record<string, unknown> | null) {
 
 const RECRUIT_LABEL: Record<string, string> = { scheduled: "모집 예정", open: "모집 중", closed: "모집 마감", cancelled: "모집 취소" };
 
-/** 카드 한 줄 설명: 모집 상태 · 마감 · 1개 값 */
+/** 카드 한 줄 설명: 모집 상태 · 마감 · 1권 값 */
 export function campaignMeta(c: AdminCampaign): string {
   const status = c.recruitmentStatus === "open" && c.recruitmentEnded ? "모집 마감" : RECRUIT_LABEL[c.recruitmentStatus] ?? c.recruitmentStatus;
   const close = kst(c.closesAt);
-  return [status, close ? `마감 ${close}` : null, c.unitPriceKrw !== null ? `1개 ${won(c.unitPriceKrw)}` : null].filter(Boolean).join(" · ");
+  return [status, close ? `마감 ${close}` : null, c.unitPriceKrw !== null ? `1권 ${won(c.unitPriceKrw)}` : null].filter(Boolean).join(" · ");
 }
 
 /** 목표 줄과 막대 값. 목표 기준이 verified면 입금 확인 수량, applied면 신청 수량으로 센다. 목표가 없으면 null. */

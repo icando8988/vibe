@@ -3,7 +3,7 @@
  * AbortSignal.timeout을 흉내 내 요청마다 건 한도(ms)를 기록하고, 응답이 오지 않는 가짜 fetch를 그 신호로 끊어
  * 실제로 기다리지 않고 14곳 모두 확인한다. 게시 요청(publish.ts)은 이 도우미를 쓰지 않는다(재시도 0 원칙 그대로).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -123,6 +123,10 @@ describe("인스타 로그인 7곳: 15초, 넘으면 다시 연결 안내", () =
 
 describe("인스타 글 만들기 4곳: 짧은 글 60초, 3,000토큰 글 90초", () => {
   const gen = () => import("@/server/kit-instagram/lib/ai/generator");
+  // 무거운 모듈 첫 불러오기를 첫 시험(5초 제한)이 떠안지 않게 미리(바쁠 때 5초를 넘겨 다음 시험까지 오염되던 흔들림)
+  beforeAll(async () => {
+    await gen();
+  }, 60_000);
 
   it.each([
     ["generatePostContent", 60_000],

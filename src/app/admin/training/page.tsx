@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusNotice } from "@/components/status-notice";
+import { loadStravaAdminView } from "@/server/strava/service";
 import { getTrainingAdminOverview } from "@/server/training/admin";
 import { PageMain } from "../../_components/page-main";
+import { StravaPanel } from "./_view/strava-panel";
+import { stravaPanelModel, stravaResultNotice } from "./_view/strava-labels";
 import { TrainingAdminView } from "./_view/training-admin-view";
 import {
   approveTrainingSnapshotAction, clearTrainingEntryAction, rejectTrainingSnapshotAction, republishTrainingAction,
@@ -12,6 +15,8 @@ import {
 /**
  * HOME-08 훈련 기록 관리(F2). 관리자 확인과 조회는 B2 getTrainingAdminOverview()가 한다(승인된 관리자 + DB 함수 재확인).
  * 화면은 그 결과만 그리고 서버 동작 7개(B2 actions.ts)를 양식에 잇는다. 이 파일은 DB·서비스 키를 직접 쓰지 않는다.
+ * FRONT-STRAVA-ADMIN: Strava 구역은 Backend loadStravaAdminView()(승인 관리자 + DB 함수 재확인, 다른 관리자는 상태만) 결과만 그린다.
+ *   ?strava=코드(Backend 경로가 돌려보내는 허용 목록 값)는 위쪽 한 줄 안내로. Strava 값은 직접 입력 양식에 넘기지 않는다.
  */
 export const metadata: Metadata = { title: "훈련 기록 관리", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -26,9 +31,10 @@ const ACTIONS = {
   republish: republishTrainingAction,
 };
 
-export default async function AdminTrainingPage({ searchParams }: { searchParams: Promise<{ notice?: string | string[] }> }) {
+export default async function AdminTrainingPage({ searchParams }: { searchParams: Promise<{ notice?: string | string[]; strava?: string | string[] }> }) {
   const [result, params] = await Promise.all([getTrainingAdminOverview(), searchParams]);
   const notice = typeof params.notice === "string" ? params.notice : null;
+  const stravaNotice = stravaResultNotice(params.strava);
 
   if (result.status !== "ok") {
     return (
@@ -50,10 +56,15 @@ export default async function AdminTrainingPage({ searchParams }: { searchParams
     );
   }
 
+  // 훈련 화면을 쓸 수 있는 관리자에게만 Strava를 읽는다(읽기 실패는 Strava 구역 안 오류 안내, 직접 입력은 그대로).
+  const strava = await loadStravaAdminView().catch(() => ({ status: "error" }) as const);
   return (
     <PageMain title="훈련 기록 관리" keepAll>
       <p><Link className="ds-text-link" href="/admin">관리로 돌아가기</Link></p>
-      <TrainingAdminView overview={result.data} actions={ACTIONS} notice={notice} />
+      {stravaNotice ? (
+        <div className="ds-st-msgs"><StatusNotice tone={stravaNotice.tone} title={stravaNotice.text} announce>{null}</StatusNotice></div>
+      ) : null}
+      <TrainingAdminView overview={result.data} actions={ACTIONS} notice={notice} strava={<StravaPanel model={stravaPanelModel(strava)} />} />
     </PageMain>
   );
 }

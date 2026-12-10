@@ -21,7 +21,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
   const res = await getLibraryItem(id);
   if (!res.ok) {
     return (
-      <PageMain title="자료를 찾지 못했습니다">
+      <PageMain title="자료를 찾지 못했습니다" adminWords>
         <StatusNotice tone="warning" title={LIBRARY_ERROR_TEXT[res.code]}>
           <Link className="ds-text-link" href="/admin/library">자료실로 돌아가기</Link>
         </StatusNotice>
@@ -32,7 +32,7 @@ export default async function LibraryItemPage({ params }: { params: Promise<{ id
   const where = item.section === "reference" ? ["레퍼런스", REF_KIND_OPTIONS.find((k) => k.key === item.refKind)?.label].filter(Boolean) : ["일반"];
 
   return (
-    <PageMain title={item.title}>
+    <PageMain title={item.title} adminWords>
       <p className="ds-lib-crumb">
         <Link className="ds-text-link" href="/admin/library">자료실</Link>
         {item.deletedAt ? <> <span aria-hidden="true">›</span> 휴지통</> : where.map((w) => <span key={w}> <span aria-hidden="true">›</span> {w}</span>)}

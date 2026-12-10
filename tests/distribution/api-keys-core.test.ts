@@ -72,6 +72,8 @@ describe("상태 목록", () => {
       ["facebook_app_id", "missing"],
       ["facebook_app_secret", "missing"],
       ["instagram_unified_config_id", "missing"],
+      ["strava_client_id", "missing"],
+      ["strava_client_secret", "missing"],
     ]);
     const json = JSON.stringify(out);
     expect(json).not.toContain("섞여 온 값");
@@ -152,17 +154,19 @@ describe("서버 환경값 덮기", () => {
     expect(await effectiveEnv(deps({ env: base, rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "x" } }) }))).toBe(base);
   });
 
-  it("provider 목록은 계약서 3개 + 자동화 키트 10개 + 인스타 통합 로그인 구성 ID(Instagram 앱 ID·시크릿은 2026-12-06 삭제)", () => {
+  it("provider 목록은 계약서 3개 + 자동화 키트 10개 + 인스타 통합 로그인 구성 ID + Strava 앱 두 칸(Instagram 앱 ID·시크릿은 2026-12-06 삭제)", () => {
     expect([...API_KEY_PROVIDERS]).toEqual([
       "openai_api_key", "threads_app_id", "threads_app_secret",
       "gemini_api_key", "perplexity_api_key", "anthropic_api_key", "apify_api_key", "youtube_api_key", "pixabay_api_key", "pexels_api_key", "cronjob_org_api_key", "facebook_app_id", "facebook_app_secret",
       "instagram_unified_config_id",
+      "strava_client_id", "strava_client_secret",
     ]);
   });
 
   it("코드 목록 = DB 제약 목록 − 삭제한 Instagram 앱 두 칸(마지막으로 제약을 바꾼 migration 기준, DB 변경 없음)", () => {
-    const sql = readFileSync("supabase/migrations/20261205120000_instagram_unified_login.sql", "utf8");
-    const inList = [...sql.slice(sql.indexOf("check (provider in")).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    const sql = readFileSync("supabase/migrations/20261209250000_strava_admin.sql", "utf8");
+    const from = sql.indexOf("check (provider in");
+    const inList = [...sql.slice(from, sql.indexOf("));", from)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     // DB 제약·저장된 행은 그대로 둔다(삭제 여부는 나중에 주인님 결정) — 코드만 두 칸을 받지 않는다
     expect(inList).toContain("instagram_app_id");
     expect(inList).toContain("instagram_app_secret");

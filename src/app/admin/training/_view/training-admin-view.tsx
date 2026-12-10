@@ -53,6 +53,12 @@ function entryText(e: TrainingAdminEntry): string {
   return e.kind === "rest" ? "쉬는 날" : `${metersToKm(e.meters ?? 0)}km`;
 }
 
+/** FRONT-STRAVA-ADMIN: 옆 구역(Strava, 관리자 본인 전용)이 있으면 "날짜별 기록 입력"과 나란히(넓은 칸) 또는 위아래로 놓는다. 값은 넘기지 않는다. */
+function Pair({ side, children }: { side?: ReactNode; children: ReactNode }) {
+  if (!side) return <>{children}</>;
+  return <div className="ds-st-wrap"><div className="ds-st-pair">{side}{children}</div></div>;
+}
+
 function Submit({ children, tone = "primary", blocked = false }: { children: ReactNode; tone?: "primary" | "secondary" | "danger"; blocked?: boolean }) {
   return (
     <button className={`ds-button ds-button--${tone}`} type="submit" disabled={blocked || undefined}>
@@ -92,10 +98,12 @@ function KindAndDistance({ idPrefix, entry }: { idPrefix: string; entry?: Traini
   );
 }
 
-export function TrainingAdminView({ overview, actions = {}, notice }: {
+export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
   overview: TrainingAdminOverview;
   actions?: TrainingAdminActions;
   notice?: string | null;
+  /** Strava 구역(서버 화면 조각). 없으면 예전 배치 그대로 */
+  strava?: ReactNode;
 }) {
   const { today, settings, approved, pending, entries, events } = overview;
   const message = trainingNoticeView(notice);
@@ -182,15 +190,16 @@ export function TrainingAdminView({ overview, actions = {}, notice }: {
           <p>{dateText(today)}: <Km text={entryText(todayEntry)} /></p>
         ) : (
           <StatusNotice tone="warning" title={`오늘(${dateText(today)}) 기록이 아직 없습니다`}>
-            <p>입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 중&rsquo;으로 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
+            <p>입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 <span className="ds-nowrap">중&rsquo;으로</span> 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
           </StatusNotice>
         )}
       </section>
 
+      <Pair side={strava}>
       <section aria-labelledby="train-admin-new">
         <h2 id="train-admin-new">날짜별 기록 입력</h2>
         <ActionForm action={actions.setEntry}>
-          <p className="ds-muted">처음 입력하는 날짜에 씁니다. 지난 날짜도 넣을 수 있습니다. 이미 입력했거나 지운 날짜는 아래 목록에서 고칩니다.</p>
+          <p className="ds-muted">처음 입력하는 날짜에 씁니다. 지난 날짜도 넣을 수 있습니다. 이미 입력했거나 지운 날짜는 아래 목록에서 고칩니다.{strava ? " Strava 기록을 보고 직접 적어 주세요(자동으로 채우지 않습니다)." : ""}</p>
           <label htmlFor="train-new-date">날짜</label>
           <input id="train-new-date" name="date" type="date" required max={today} min={minDate} defaultValue={entries.some((e) => e.date === today) ? undefined : today} />
           <input type="hidden" name="expectedSeq" value="" />
@@ -199,6 +208,7 @@ export function TrainingAdminView({ overview, actions = {}, notice }: {
           <div className="ds-actions"><Submit>저장</Submit></div>
         </ActionForm>
       </section>
+      </Pair>
 
       <section aria-labelledby="train-admin-list">
         <h2 id="train-admin-list">입력한 기록</h2>
@@ -223,7 +233,7 @@ export function TrainingAdminView({ overview, actions = {}, notice }: {
                       <ActionForm action={actions.clearEntry}>
                         <input type="hidden" name="date" value={e.date} />
                         <input type="hidden" name="expectedSeq" value={e.seq} />
-                        <p className="ds-muted">지우면 이 날짜는 합계에서 빠지고 오늘이면 &lsquo;확인 중&rsquo;이 됩니다. 이전 값은 관리자 기록에 남습니다.</p>
+                        <p className="ds-muted">지우면 이 날짜는 합계에서 빠지고 오늘이면 &lsquo;확인 <span className="ds-nowrap">중&rsquo;이</span> 됩니다. 이전 값은 관리자 기록에 남습니다.</p>
                         <Reason id={`${id}-clear-reason`} need="yes" label="지우는 사유" />
                         <div className="ds-actions"><Submit tone="danger">이 날짜 기록 지우기</Submit></div>
                       </ActionForm>

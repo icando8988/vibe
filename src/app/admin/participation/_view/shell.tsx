@@ -38,7 +38,7 @@ export async function participationGate(title: string, returnTo: string, withBan
       ) : null}
     </StatusNotice>
   );
-  return { page: withBand ? <PageMain title={title} band={PARTICIPATION_BAND}>{body}</PageMain> : <SubMain title={title}>{body}</SubMain> };
+  return { page: withBand ? <PageMain title={title} band={PARTICIPATION_BAND}><div className="ds-pp-page">{body}</div></PageMain> : <SubMain title={title}>{body}</SubMain> };
 }
 
 /** 하위 화면 틀: 경로 줄(참여·입금 ›) + h1. PageMain과 같은 랜드마크·본문 바로가기 대상. */

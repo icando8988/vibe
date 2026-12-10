@@ -143,8 +143,8 @@ describe("신청·입금 화면", () => {
 
   it("캠페인 이름·목표·마감과 현황 7칸·칩 숫자는 서버 값 그대로", async () => {
     const page = await ordersPage({ view: "all" });
-    expect(page).toContain("<h2>작심천일 사진집 1권</h2><p>모집 중 · 마감 2026-12-20 18:00 KST · 1개 22,000원</p>");
-    expect(page).toContain("<strong>입금 확인 62개</strong> / 목표 100개");
+    expect(page).toContain("<h2>작심천일 사진집 1권</h2><p>모집 중 · 마감 2026-12-20 18:00 KST · 1권 22,000원</p>");
+    expect(page).toContain("<strong>입금 확인 62권</strong> / 목표 100권");
     expect(page).toContain("(목표는 입금이 확인된 수량으로 셉니다)");
     expect(page).toContain('aria-valuenow="62"');
     expect(statsOf(page)).toEqual(["전체 신청 10", "입금 전 1", "입금 확인 요청 1", "금액 다름 2", "입금 확인 5", "환불 처리 중 2", "취소·기한 지남 5"]);
@@ -252,7 +252,7 @@ describe("첫 화면", () => {
     expect(page).toContain('href="/admin/participation/outbox?status=failed">실패한 알림 2건 보기');
     const cards = page.split('<article class="ds-pp-camp"').slice(1);
     expect(cards).toHaveLength(2);
-    expect(cards[0]).toContain("모집 중 · 마감 2026-12-20 18:00 KST · 1개 22,000원");
+    expect(cards[0]).toContain("모집 중 · 마감 2026-12-20 18:00 KST · 1권 22,000원");
     expect([...cards[0]!.matchAll(/ds-pp-badge[^"]*">([^<]+)</g)].map((x) => x[1])).toEqual(["확인 요청 1", "취소 요청 1", "금액 다름 2", "환불 2", "환불 반려 1"]);
     expect(cards[0]).toContain(`href="/admin/participation/campaigns/${CAMP}">신청·입금 보기`);
     expect(cards[1]).toContain("목표 수량이 정해지지 않았습니다.");

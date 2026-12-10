@@ -188,7 +188,17 @@ describe("책과 참여 목록 /books", () => {
     m.listPublicBooks.mockResolvedValue({ status: "ok", books: [], transactions_live: false });
     expect(await list()).toContain("아직 공개된 책이 없습니다.");
     m.listPublicBooks.mockResolvedValue({ status: "unavailable" });
-    expect(await list()).toContain("신청·입금·외부 펀딩은 아직 연결되지 않았습니다");
+    expect(await list()).toContain("<span class=\"ds-nowrap\">신청·</span><span class=\"ds-nowrap\">입금·</span>외부 펀딩은 아직 연결되지 않았습니다");
+  });
+  it("빈 상태 안내는 가입이 열린 지금과 맞게: 구매 신청만 안 받고, 가입·로그인 고리(돌아올 곳 /books)", async () => {
+    m.listPublicBooks.mockResolvedValue({ status: "ok", books: [], transactions_live: false });
+    const p = await list();
+    expect(p).not.toContain("회원 가입을 접수하지 않습니다");
+    expect(p).toContain("현재 구매 신청은 받지 않습니다.");
+    // 낱말 단위 줄바꿈(다른 공개 화면과 같이)과 가운뎃점이 줄 머리로 가지 않게 앞 조각과 묶기
+    expect(p).toContain('<main id="main-content" tabindex="-1" class="ds-main ds-main--keep-all">');
+    expect(p).toContain('<span class="ds-nowrap">취소·</span>환불 정책은');
+    expect(p).toContain('회원 가입과 로그인은 지금도 할 수 있습니다. <a class="ds-text-link" href="/login?mode=signup&amp;returnTo=%2Fbooks">회원가입</a> 또는 <a class="ds-text-link" href="/login?returnTo=%2Fbooks">로그인</a>');
   });
 });
 

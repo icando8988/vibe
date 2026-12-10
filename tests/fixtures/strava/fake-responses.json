@@ -1,0 +1,78 @@
+{
+  "_note": "가짜 자료. Strava 응답 모양만 흉내 냈고 실제 기록·토큰이 아니다. 선수 900000001, 활동 99000000000x.",
+  "token": {
+    "token_type": "Bearer",
+    "access_token": "fake-access-token-0001",
+    "refresh_token": "fake-refresh-token-0001",
+    "expires_at": 1893456000,
+    "expires_in": 21600,
+    "athlete": { "id": 900000001, "firstname": "가짜", "lastname": "선수", "profile": "https://example.invalid/p.png", "city": "가짜시" }
+  },
+  "refreshed": {
+    "token_type": "Bearer",
+    "access_token": "fake-access-token-0002",
+    "refresh_token": "fake-refresh-token-0002",
+    "expires_at": 1893477600,
+    "expires_in": 21600
+  },
+  "activities": [
+    {
+      "id": 990000000001,
+      "athlete": { "id": 900000001 },
+      "name": "가짜 아침 라이딩",
+      "description": "가짜 설명",
+      "sport_type": "Ride",
+      "type": "Ride",
+      "start_date": "2026-12-08T22:10:00Z",
+      "start_date_local": "2026-12-09T07:10:00Z",
+      "distance": 27412.6,
+      "moving_time": 4702,
+      "total_elevation_gain": 312.4,
+      "private": false,
+      "map": { "id": "a1", "summary_polyline": "fake_polyline_abc" },
+      "start_latlng": [37.5, 127.0],
+      "end_latlng": [37.6, 127.1],
+      "average_heartrate": 141.2,
+      "max_heartrate": 171
+    },
+    {
+      "id": 990000000002,
+      "athlete": { "id": 900000001 },
+      "name": "가짜 달리기",
+      "sport_type": "Run",
+      "type": "Run",
+      "start_date": "2026-12-07T22:00:00Z",
+      "start_date_local": "2026-12-08T07:00:00Z",
+      "distance": 5000,
+      "moving_time": 1800,
+      "total_elevation_gain": 10,
+      "private": false
+    },
+    {
+      "id": 990000000003,
+      "athlete": { "id": 900000001 },
+      "name": "가짜 실내",
+      "sport_type": "VirtualRide",
+      "type": "VirtualRide",
+      "start_date": "2026-12-06T11:00:00Z",
+      "start_date_local": "2026-12-06T20:00:00Z",
+      "distance": 20000,
+      "moving_time": 2700,
+      "total_elevation_gain": 0,
+      "private": true
+    }
+  ],
+  "detail": {
+    "id": 990000000004,
+    "athlete": { "id": 900000001 },
+    "name": "가짜 저녁 라이딩",
+    "sport_type": "GravelRide",
+    "start_date": "2026-12-09T09:00:00Z",
+    "start_date_local": "2026-12-09T18:00:00Z",
+    "distance": 15000,
+    "moving_time": 3000,
+    "total_elevation_gain": 80,
+    "private": false,
+    "map": { "summary_polyline": "fake_polyline_def" }
+  }
+}
