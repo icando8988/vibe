@@ -76,7 +76,7 @@ export default async function DistributionOverviewPage() {
       title="대시보드"
       description="콘텐츠와 채널별 현재 상태를 한눈에 봅니다."
       // C안 얇은 사진 띠(주인님 12-06 "C안으로 진행해"·"얇은 띠 다시 넣기"). 띠가 h1·설명을 맡는다.
-      band={{ kicker: "콘텐츠 배포", photo: "band", position: "50% 55%", lead: "콘텐츠와 채널별 현재 상태를 한눈에 봅니다." }}
+      band={{ kicker: "콘텐츠 배포", photo: "adminRoadWide", position: "65% 40%", lead: "콘텐츠와 채널별 현재 상태를 한눈에 봅니다." }}
       actions={canWrite ? <Link className="ds-button ds-button--primary" href={routes.newContent}>새 원고 작성</Link> : undefined}
       gateNotice={<p className={styles.state}>예약 자동 게시는 준비 중입니다. 네이버 블로그는 확장 입력 후 직접 발행할 수 있습니다.</p>}
     >

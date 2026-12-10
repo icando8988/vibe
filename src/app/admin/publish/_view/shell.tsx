@@ -10,8 +10,8 @@ import { BASE, type Badge, type Tone } from "./labels";
 /** 상단 메뉴 '발행' 첫 화면의 사진 띠(관리자 C안, 사진 위 글 없음 — Design 시안 list.html). */
 export const PUBLISH_BAND: AdminBandSpec = {
   kicker: "발행",
-  photo: "band",
-  position: "50% 50%",
+  photo: "adminRoadClose",
+  position: "60% 28%",
   lead: "글을 한 번 쓰고, 올릴 곳을 골라 한꺼번에 또는 골라서 올립니다.",
 };
 

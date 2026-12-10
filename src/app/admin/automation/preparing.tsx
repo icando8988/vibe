@@ -19,7 +19,7 @@ export async function AutomationPreparing({ title, needs }: { title: string; nee
   }
   return (
     // A안 사진 띠: 머리말은 메뉴 이름, h1은 "준비 중입니다"(문서 제목은 각 page metadata가 그대로 맡는다).
-    <PageMain title="준비 중입니다" keepAll band={{ kicker: title, photo: "band", position: "50% 40%", lead: "기능을 옮기는 대로 이 화면에서 쓸 수 있습니다." }}>
+    <PageMain title="준비 중입니다" keepAll band={{ kicker: title, photo: "adminRoadWide", position: "65% 48%", lead: "기능을 옮기는 대로 이 화면에서 쓸 수 있습니다." }}>
       <h2>필요한 연결</h2>
       <ul>
         {needs.map((n) => (

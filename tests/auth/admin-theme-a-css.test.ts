@@ -18,7 +18,7 @@ describe("관리자 A안(여정 사진 띠, 주인님 12-04 선택)", () => {
     expect(css).toMatch(/\.ds-admin-band-media \{[^}]*object-fit: cover;/);
   });
 
-  it("강제 색 모드에서는 사진과 어둡게 덮는 층을 숨긴다", () => {
-    expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.ds-admin-band-media, \.ds-admin-band::before \{ display: none; \}/);
+  it("강제 색 모드에서는 사진과 어둡게 덮는 층, 위쪽 금선을 숨긴다(AGY 시안 12-10)", () => {
+    expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.ds-admin-band-media, \.ds-admin-band::before, \.ds-admin-band::after \{ display: none; \}/);
   });
 });

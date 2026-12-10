@@ -44,4 +44,4 @@ export async function libraryGate(title: string, returnTo: string, withBand: boo
   return null;
 }
 
-export const LIBRARY_BAND = { kicker: "자료실", photo: "band" as const, position: "50% 50%", lead: "사진·지도·문서 파일을 올리고 찾아 씁니다. 관리자만 볼 수 있습니다." };
+export const LIBRARY_BAND = { kicker: "자료실", photo: "adminSea" as const, position: "62% 38%", lead: "사진·지도·문서 파일을 올리고 찾아 씁니다. 관리자만 볼 수 있습니다." };

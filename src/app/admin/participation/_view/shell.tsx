@@ -19,8 +19,8 @@ export async function liveState(actorId: string): Promise<{ env: boolean; sw: Li
 /** 상단 메뉴 '참여·입금' 첫 화면의 사진 띠(관리자 C안, 사진 위 글 없음). */
 export const PARTICIPATION_BAND: AdminBandSpec = {
   kicker: "참여·입금",
-  photo: "band",
-  position: "50% 50%",
+  photo: "adminSea",
+  position: "62% 38%",
   lead: "캠페인별 신청, 계좌 입금 확인, 환불을 처리합니다.",
 };
 

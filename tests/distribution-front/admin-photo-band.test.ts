@@ -53,15 +53,15 @@ describe("PageMain 띠", () => {
 });
 
 describe("상단 메뉴 첫 화면에만 띠", () => {
-  it("콘텐츠 배포 대시보드는 C안 얇은 띠(CC0 초원 노을, 12-06 교체)를 다시 넘긴다(주인님 12-06)", () => {
+  it("콘텐츠 배포 대시보드는 C안 얇은 띠(주인님 직접 촬영 원경 산길, AGY 시안 12-10)를 넘긴다", () => {
     const dashboard = src("src/app/admin/distribution/page.tsx");
-    expect(dashboard).toContain('band={{ kicker: "콘텐츠 배포", photo: "band", position: "50% 55%"');
+    expect(dashboard).toContain('band={{ kicker: "콘텐츠 배포", photo: "adminRoadWide", position: "65% 40%"');
     expect(dashboard).toContain('title="대시보드"');
   });
   it("사진 띠를 사용하는 첫 화면은 지정된 사진을 넘긴다", () => {
-    expect(src("src/app/admin/automation/preparing.tsx")).toContain('band={{ kicker: title, photo: "band", position: "50% 40%"');
-    expect(src("src/app/admin/dev-docs/page.tsx")).toContain('band={{ kicker: "개발 문서", photo: "hero"');
-    expect(src("src/app/admin/profile/page.tsx")).toContain('band={{ kicker: "내 정보", photo: "prep", position: "50% 60%" }}');
+    expect(src("src/app/admin/automation/preparing.tsx")).toContain('band={{ kicker: title, photo: "adminRoadWide", position: "65% 48%"');
+    expect(src("src/app/admin/dev-docs/page.tsx")).toContain('band={{ kicker: "개발 문서", photo: "adminSea", position: "62% 38%"');
+    expect(src("src/app/admin/profile/page.tsx")).toContain('band={{ kicker: "내 정보", photo: "adminHand", position: "68% 44%" }}');
   });
   it("콘솔·개발 문서 하위 화면에는 띠가 없다", () => {
     const files = (readdirSync(join(process.cwd(), "src/app"), { recursive: true }) as string[])

@@ -64,7 +64,7 @@ export default async function AdminProfilePage({ searchParams }: {
 
   return (
     // 좁은 폭 낱말 가운데 끊김 방지('관리|자', '입|력', '표|시'): 낱말 단위 줄바꿈
-    <PageMain title="관리자 정보" keepAll band={{ kicker: "내 정보", photo: "prep", position: "50% 60%" }}>
+    <PageMain title="관리자 정보" keepAll band={{ kicker: "내 정보", photo: "adminHand", position: "68% 44%" }}>
       <p><Link className="ds-text-link" href="/admin/distribution">콘텐츠 배포로 돌아가기</Link></p>
       {/* 회원 공용 부품(/me/profile과 같은 순서). 관리자만 표시 이름 저장·비밀번호 재인증 변경 동작을 넘긴다(Backend). */}
       <AccountProfile
