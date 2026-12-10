@@ -311,6 +311,54 @@ describe("받기", () => {
     expect(await syncRecent(deps({ db, http }), db.client, { force: false })).toBe("skipped_recent");
     expect(http.calls).toHaveLength(1);
   });
+  it("실패 이유 기록(주인님 12-10 허락): 단계 이름과 응답 번호만 한 줄, 토큰·키·활동 내용은 없음", async () => {
+    const run = async (http: ReturnType<typeof fakeFetch>, over: Partial<StravaDeps> = {}, expires = new Date(NOW.getTime() + 3600e3)) => {
+      const db = connectedDb(expires);
+      const lines: string[] = [];
+      const r = await syncRecent(deps({ db, http, log: (l) => lines.push(l), ...over }), db.client, { force: true });
+      return { r, lines };
+    };
+    const forbidden = /fake-access|fake-refresh|secret|polyline|990000/;
+    for (const status of [403, 402, 500]) {
+      const { r, lines } = await run(fakeFetch([[/athlete\/activities/, "GET", { status }]]));
+      expect(r).toBe("failed");
+      expect(lines).toEqual([`[strava] sync_failed stage=list_status status=${status}`]);
+    }
+    const unreachable: FetchLike = async () => {
+      throw new Error("timeout fake-access-token-0001");
+    };
+    const u = await run({ f: unreachable, calls: [] });
+    expect(u).toEqual({ r: "failed", lines: ["[strava] sync_failed stage=list_unreachable"] });
+    const body = await run(fakeFetch([[/athlete\/activities/, "GET", { status: 200, body: { message: "x" } }]]));
+    expect(body.lines).toEqual(["[strava] sync_failed stage=list_body status=200"]);
+    const noKeys = await run(fakeFetch([]), { readAppKeys: async () => null }, new Date(NOW.getTime() + 60e3));
+    expect(noKeys.lines).toEqual(["[strava] sync_failed stage=app_keys"]);
+    const refresh = await run(fakeFetch([[/oauth\/token$/, "POST", { status: 503 }]]), {}, new Date(NOW.getTime() + 60e3));
+    expect(refresh.lines).toEqual(["[strava] sync_failed stage=refresh_status status=503"]);
+    const badKeyring = await run(fakeFetch([]), { getKeyring: () => ({ status: "missing" }) as never });
+    expect(badKeyring.lines).toEqual(["[strava] sync_failed stage=keyring"]);
+    for (const x of [u, body, noKeys, refresh, badKeyring]) expect(x.lines.join("\n")).not.toMatch(forbidden);
+    // 검수 보완 1: 첫 토큰 행 읽기 DB 오류도 token_row(예외 메시지 없음)
+    const dbErr = fakeDb({ [STRAVA_RPC.readToken]: () => {
+      throw new Error("db down fake-refresh-token-0001");
+    } });
+    const errLines: string[] = [];
+    expect(await syncRecent(deps({ db: dbErr, http: fakeFetch([]), log: (l) => errLines.push(l) }), dbErr.client, { force: true })).toBe("failed");
+    expect(errLines).toEqual(["[strava] sync_failed stage=token_row"]);
+    // 검수 보완 2: 200인데 JSON 해석 실패는 list_body status=200(응답 없음과 구분), 결과는 failed 그대로
+    const badJsonFetch: FetchLike = async () => ({ status: 200, ok: true, headers: { get: () => null }, json: async () => {
+      throw new SyntaxError("Unexpected token fake-access-token-0001");
+    } });
+    const badJson = await run({ f: badJsonFetch, calls: [] });
+    expect(badJson).toEqual({ r: "failed", lines: ["[strava] sync_failed stage=list_body status=200"] });
+    for (const x of [errLines, badJson.lines]) expect(x.join("\n")).not.toMatch(forbidden);
+    // 성공이면 아무것도 남기지 않음, log가 없거나 던져도 결과는 같음
+    const ok = await run(fakeFetch([[/athlete\/activities/, "GET", { status: 200, body: FX.activities }]]));
+    expect(ok).toEqual({ r: "synced", lines: [] });
+    const db2 = connectedDb(new Date(NOW.getTime() + 3600e3));
+    const throwing = deps({ db: db2, http: fakeFetch([[/athlete\/activities/, "GET", { status: 403 }]]), log: () => { throw new Error("x"); } });
+    expect(await syncRecent(throwing, db2.client, { force: true })).toBe("failed");
+  });
   it("한도 멈춤 시각 전이면 부르지 않음, 429면 멈춤 시각 기록", async () => {
     const db = connectedDb(new Date(NOW.getTime() + 3600e3));
     db.conn.row!.rate_limited_until = new Date(NOW.getTime() + 60e3).toISOString();

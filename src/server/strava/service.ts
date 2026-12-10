@@ -35,6 +35,7 @@ function deps(): StravaDeps {
     fetch: ((url, init) => fetch(url, { ...init, cache: "no-store" })) as FetchLike,
     siteOrigin: parseSiteOrigin(process.env.NEXT_PUBLIC_SITE_URL),
     now: () => new Date(),
+    log: (line) => console.warn(line),
   };
 }
 

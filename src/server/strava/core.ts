@@ -83,7 +83,36 @@ export type StravaDeps = {
   /** NEXT_PUBLIC_SITE_URL의 origin(https). 없으면 연결·구독 안 함. */
   siteOrigin: string | null;
   now: () => Date;
+  /** 실패 이유 한 줄(단계 이름·응답 번호만, 토큰·키·활동 내용은 넣지 않음). 없으면 남기지 않음. */
+  log?: (line: string) => void;
 };
+
+/** 주인님 12-10 "실패이유도 기록해도 되": 받기·토큰 실패 단계를 운영 기록에 남긴다. 단계는 아래 목록만, 번호는 정수만. */
+export const STRAVA_FAIL_STAGES = [
+  "token_row",
+  "keyring",
+  "decrypt",
+  "app_keys",
+  "refresh_unreachable",
+  "refresh_status",
+  "refresh_parse",
+  "refresh_save",
+  "list_unreachable",
+  "list_body",
+  "list_status",
+] as const;
+export type StravaFailStage = (typeof STRAVA_FAIL_STAGES)[number];
+export function stravaFailLine(stage: StravaFailStage, status?: number): string {
+  const st = typeof status === "number" && Number.isSafeInteger(status) ? ` status=${status}` : "";
+  return `[strava] sync_failed stage=${stage}${st}`;
+}
+function logFail(deps: StravaDeps, stage: StravaFailStage, status?: number): void {
+  try {
+    deps.log?.(stravaFailLine(stage, status));
+  } catch {
+    // 기록 실패는 무시
+  }
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const POS_ID = /^[1-9][0-9]{0,18}$/;
@@ -397,25 +426,41 @@ export async function accessToken(deps: StravaDeps, client: RpcClient): Promise<
 /** force면 만료가 멀어도 갱신을 한 번 요청한다(철회 확인용). 갱신 거절(400·401)은 "rejected". */
 async function tokenFor(deps: StravaDeps, client: RpcClient, opts: { force: boolean }): Promise<TokenOutcome> {
   const k = deps.getKeyring();
-  if (k.status !== "ok") return { kind: "none" };
+  if (k.status !== "ok") {
+    logFail(deps, "keyring");
+    return { kind: "none" };
+  }
   let force = opts.force;
   for (let attempt = 0; attempt < 2; attempt++) {
     const row = await readTokenRow(client);
-    if (!row || row === "error") return { kind: "none" };
+    if (!row || row === "error") {
+      logFail(deps, "token_row");
+      return { kind: "none" };
+    }
     if (row.state === "needs_reauth" && !force) return { kind: "none" };
     const binding = { athleteId: row.athleteId, ownerUserId: row.ownerUserId };
     const tokens = decryptTokens(k.keyring, binding, row.envelope);
-    if (!tokens) return { kind: "none" };
+    if (!tokens) {
+      logFail(deps, "decrypt");
+      return { kind: "none" };
+    }
     if (!force && row.expiresAt.getTime() - deps.now().getTime() > 10 * 60 * 1000) return { kind: "ok", token: tokens.access, row };
     const keys = await deps.readAppKeys();
-    if (!keys) return { kind: "none" };
+    if (!keys) {
+      logFail(deps, "app_keys");
+      return { kind: "none" };
+    }
     const res = await call(deps, STRAVA_TOKEN_URL, {
       method: "POST",
       headers: FORM_HEADERS,
       body: form({ client_id: keys.clientId, client_secret: keys.clientSecret, grant_type: "refresh_token", refresh_token: tokens.refresh }),
     });
-    if (!res) return { kind: "none" };
+    if (!res) {
+      logFail(deps, "refresh_unreachable");
+      return { kind: "none" };
+    }
     if (res.status === 400 || res.status === 401) {
+      logFail(deps, "refresh_status", res.status);
       await rpc(client, STRAVA_RPC.markReauth, { p_expected_version: row.version });
       return { kind: "rejected", row };
     }
@@ -425,7 +470,10 @@ async function tokenFor(deps: StravaDeps, client: RpcClient, opts: { force: bool
     } catch {
       parsed = null;
     }
-    if (!parsed) return { kind: "none" };
+    if (!parsed) {
+      logFail(deps, res.ok ? "refresh_parse" : "refresh_status", res.status);
+      return { kind: "none" };
+    }
     // refresh token은 응답마다 바뀔 수 있어 매번 저장(옛 것은 바로 무효일 수 있음)
     const env = encryptTokens(k.keyring, binding, parsed.tokens);
     const saved = await rpc(client, STRAVA_RPC.rotate, {
@@ -442,6 +490,7 @@ async function tokenFor(deps: StravaDeps, client: RpcClient, opts: { force: bool
       force = false; // 다른 처리가 먼저 갱신 → 다시 읽어 그 토큰을 씀(갱신이 됐으니 철회 아님)
       continue;
     }
+    logFail(deps, "refresh_save");
     return { kind: "none" };
   }
   return { kind: "none" };
@@ -474,7 +523,9 @@ async function apiGet(deps: StravaDeps, client: RpcClient, token: string, path: 
     try {
       body = await res.json();
     } catch {
-      return null;
+      // 본문 형식 오류: 응답은 왔으므로 null(닿지 못함) 대신 상태 번호와 빈 본문을 돌려준다.
+      // 받기는 list_body로 실패, 대기열 상세는 parseActivity(null)=null이라 전과 같이 실패로 센다.
+      return { status: res.status, body: null };
     }
   }
   return { status: res.status, body };
@@ -501,7 +552,10 @@ export type SyncResult = "synced" | "skipped_recent" | "rate_limited" | "not_con
 /** 최근 7일 목록 한 번 + 대기열. force면 15분, 아니면 1시간 안에 받았으면 건너뜀. 연결한 관리자 흐름에서만 부른다. */
 export async function syncRecent(deps: StravaDeps, client: RpcClient, opts: { force: boolean }): Promise<SyncResult> {
   const row = await readTokenRow(client);
-  if (row === "error") return "failed";
+  if (row === "error") {
+    logFail(deps, "token_row");
+    return "failed";
+  }
   if (!row) return "not_connected";
   if (row.state === "needs_reauth") return "needs_reauth";
   const now = deps.now();
@@ -515,13 +569,19 @@ export async function syncRecent(deps: StravaDeps, client: RpcClient, opts: { fo
   }
   const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const r = await apiGet(deps, client, t.token, `/athlete/activities?after=${Math.floor(from.getTime() / 1000)}&per_page=50&page=1`);
-  if (!r) return "failed";
+  if (!r) {
+    logFail(deps, "list_unreachable");
+    return "failed";
+  }
   if (r.status === 429) return "rate_limited";
   if (r.status === 401) {
     await rpc(client, STRAVA_RPC.markReauth, { p_expected_version: t.row.version });
     return "needs_reauth";
   }
-  if (r.status !== 200 || !Array.isArray(r.body)) return "failed";
+  if (r.status !== 200 || !Array.isArray(r.body)) {
+    logFail(deps, r.status !== 200 ? "list_status" : "list_body", r.status);
+    return "failed";
+  }
   const keep: string[] = [];
   for (const raw of r.body) {
     const a = parseActivity(raw);
