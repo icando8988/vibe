@@ -44,7 +44,7 @@ describe("CC0 사진 교체", () => {
   });
   it("홈 화면 글자 그대로 경로만 새 사진", () => {
     const h = readFileSync(join(root, "src/components/project-home.tsx"), "utf8");
-    expect(h).toContain('<source srcSet="/images/home/home-hero-gravel-trail.webp" type="image/webp" />');
+    expect(h).not.toContain("home-hero-gravel-trail"); // FRONT-HOME-HERO-B(12-10): 홈 히어로 바탕 사진은 빠짐(사진 파일·PHOTO_FILES.hero는 다른 화면용으로 그대로)
     expect(h).toContain('<img src="/images/home/home-band-steppe.jpg" alt="" width={1920} height={275}');
     expect(h).not.toMatch(/gravel-road|kazakhstan/);
   });
