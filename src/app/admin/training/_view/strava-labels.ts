@@ -6,6 +6,7 @@
  * - 판정 순서: storageReady → keysReady → state(시안 7절 2). 다른 관리자 연결(connected_other)은 숫자 없이 상태만.
  * - Strava 원본 링크는 고정 주소 https://www.strava.com/activities/<숫자>만 그린다.
  */
+import { TRAINING_DAILY_METERS } from "@/lib/content/training-public";
 import { STRAVA_SPORT_LABEL, isStravaSportType, type AdminView } from "@/server/strava/core";
 
 const KST_MS = 9 * 3_600_000;
@@ -13,10 +14,22 @@ const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const STRAVA_ACTIVITY_URL = /^https:\/\/www\.strava\.com\/activities\/\d{1,20}$/;
 
 export type ManualState = "same" | "diff" | "missing" | "rest";
-export type StravaActivityView = { id: string; km: string; kind: string; time: string; elevation: string; url: string | null };
-export type StravaDayView = { date: string; label: string; manual: ManualState; manualKm: string | null; diffKm: string | null; activities: StravaActivityView[] };
-export type StravaSummaryView = { days: number; rideKm: string; rideCount: number; lastReceived: string; missingCount: number; missingText: string };
-export type StravaDataView = { summary: StravaSummaryView | null; days: StravaDayView[] } | null;
+export type StravaActivityView = {
+  id: string; km: string; kind: string; time: string; elevation: string; url: string | null;
+  /** 평균 속도 "25.3km/h"(시간 0이면 null), 계산용 원값 */
+  speed: string | null; meters: number; seconds: number; elevationM: number;
+};
+export type StravaDayView = { date: string; label: string; manual: ManualState; manualKm: string | null; diffKm: string | null; activities: StravaActivityView[]; totalKm: string; meters: number };
+export type StravaSummaryView = {
+  days: number; rideKm: string; rideCount: number; lastReceived: string; missingCount: number; missingText: string;
+  /** A안 머리 칸(관리자 본인 화면 전용 파생값, DEC-STRAVA-ADMIN-ONLY) */
+  rideKmValue: string; movingTime: string; elevation: string; avgSpeed: string | null; rideDays: number;
+  goalKm: string; goalPercent: string; goalBar: number; missingDates: string;
+};
+/** 7일 리듬 차트 한 칸(오늘 KST부터 6일 전까지, 받은 활동이 없는 날도 칸은 있음) */
+export type StravaRhythmDay = { date: string; label: string; km: string | null; percent: number };
+export type StravaRhythmView = { days: StravaRhythmDay[]; goalPercent: number; goalKm: string };
+export type StravaDataView = { summary: StravaSummaryView | null; days: StravaDayView[]; rhythm: StravaRhythmView } | null;
 
 /** 연결한 본인 상태 공통(요약·목록·지금 받기·끊기) */
 type Own = {
@@ -80,6 +93,20 @@ export function durationText(sec: number): string {
   return `${h}:${mm}:${ss}`;
 }
 
+/** 거리(m)·시간(초) → "25.3km/h", 시간 0이면 null */
+export function speedText(meters: number, seconds: number): string | null {
+  if (!(seconds > 0) || !(meters >= 0)) return null;
+  return `${(Math.round((meters / seconds) * 36) / 10).toFixed(1)}km/h`;
+}
+
+const numFmt = new Intl.NumberFormat("ko-KR");
+/** 날짜 글 "2026-12-09"에서 n일 전 */
+function minusDays(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) - n)).toISOString().slice(0, 10);
+}
+const kmNumber = (meters: number) => kmText(meters).slice(0, -2);
+
 function parseManual(v: unknown): { state: ManualState; meters: number | null; diff: number | null } {
   if (!isObj(v)) return { state: "missing", meters: null, diff: null };
   const s = v.state;
@@ -93,18 +120,24 @@ function parseActivity(v: Record<string, unknown>): StravaActivityView | null {
   if (!id || dist === null) return null;
   const url = str(v.strava_url);
   const sport = v.sport_type;
+  const seconds = Math.max(0, num(v.moving_time_s) ?? 0);
+  const elevationM = Math.max(0, Math.round(num(v.elevation_gain_m) ?? 0));
   return {
     id,
     km: kmText(dist),
     kind: isStravaSportType(sport) ? STRAVA_SPORT_LABEL[sport] : "자전거",
-    time: durationText(num(v.moving_time_s) ?? 0),
-    elevation: `상승 ${Math.round(num(v.elevation_gain_m) ?? 0)}m`,
+    time: durationText(seconds),
+    elevation: `상승 ${numFmt.format(elevationM)}m`,
     url: url && STRAVA_ACTIVITY_URL.test(url) ? url : null,
+    speed: speedText(dist, seconds),
+    meters: dist,
+    seconds,
+    elevationM,
   };
 }
 
 /** overview.items(시작 시각 최신순)를 date_local로 묶는다. 공개 기록 비교는 그날 첫 줄 값 한 번만(서버 설명과 같음). */
-export function parseOverview(ov: Record<string, unknown> | null): StravaDataView {
+export function parseOverview(ov: Record<string, unknown> | null, now: number = Date.now()): StravaDataView {
   if (!ov || ov.ok !== true) return null;
   const days: StravaDayView[] = [];
   for (const raw of Array.isArray(ov.items) ? ov.items : []) {
@@ -122,26 +155,64 @@ export function parseOverview(ov: Record<string, unknown> | null): StravaDataVie
         manualKm: m.meters === null ? null : kmText(m.meters),
         diffKm: m.diff === null ? null : kmText(Math.abs(m.diff)),
         activities: [],
+        totalKm: "0km",
+        meters: 0,
       };
       days.push(day);
     }
     day.activities.push(act);
+    day.meters += act.meters;
+    day.totalKm = kmText(day.meters);
   }
+  const all = days.flatMap((d) => d.activities);
+  const totalM = all.reduce((a, x) => a + x.meters, 0);
+  const totalS = all.reduce((a, x) => a + x.seconds, 0);
+  const totalElev = all.reduce((a, x) => a + x.elevationM, 0);
   const s = isObj(ov.summary) ? ov.summary : null;
   const missing = s && Array.isArray(s.missing_days) ? s.missing_days.filter((d): d is string => typeof d === "string") : [];
   const last = s ? str(s.last_received_at) : null;
   const rideKm = s ? num(s.ride_km) : null;
+  const span = num(s?.days) ?? 7;
+  const rideKmValue = rideKm === null ? "0" : Number.isInteger(rideKm) ? rideKm.toFixed(0) : rideKm.toFixed(1);
+  const goalM = TRAINING_DAILY_METERS * span;
+  const goalRatio = goalM > 0 ? totalM / goalM : 0;
   const summary: StravaSummaryView | null = s
     ? {
-        days: num(s.days) ?? 7,
-        rideKm: `${rideKm === null ? "0" : Number.isInteger(rideKm) ? rideKm.toFixed(0) : rideKm.toFixed(1)}km`,
+        days: span,
+        rideKm: `${rideKmValue}km`,
         rideCount: num(s.ride_count) ?? 0,
         lastReceived: last ? shortDateTime(last) : "아직 없음",
         missingCount: missing.length,
         missingText: missing.length === 0 ? "0일" : `${missing.length}일 (${missing.map(shortDate).join(", ")})`,
+        rideKmValue,
+        movingTime: durationText(totalS),
+        elevation: `${numFmt.format(totalElev)}m`,
+        avgSpeed: speedText(totalM, totalS),
+        rideDays: days.length,
+        goalKm: kmText(goalM),
+        goalPercent: `${(Math.round(goalRatio * 1000) / 10).toFixed(1)}%`,
+        goalBar: Math.min(100, Math.max(0, Math.round(goalRatio * 1000) / 10)),
+        missingDates: missing.map(shortDate).join(", "),
       }
     : null;
-  return { summary, days };
+  return { summary, days, rhythm: rhythmOf(days, now) };
+}
+
+/** 오늘(KST) 포함 7일 칸. 막대 높이는 그 주 가장 긴 날과 하루 목표 중 큰 값의 1.15배를 100%로. */
+export function rhythmOf(days: readonly StravaDayView[], now: number): StravaRhythmView {
+  const today = new Date(now + KST_MS).toISOString().slice(0, 10);
+  const dates = [6, 5, 4, 3, 2, 1, 0].map((n) => minusDays(today, n));
+  const meters = dates.map((date) => days.find((day) => day.date === date && day.activities.length > 0)?.meters ?? null);
+  const top = Math.max(TRAINING_DAILY_METERS, ...meters.map((m) => m ?? 0)) * 1.15;
+  const pct = (m: number) => Math.round((m / top) * 1000) / 10;
+  return {
+    days: dates.map((date, i) => {
+      const distance = meters[i] ?? null;
+      return { date, label: shortDate(date), km: distance === null ? null : kmNumber(distance), percent: pct(distance ?? 0) };
+    }),
+    goalPercent: pct(TRAINING_DAILY_METERS),
+    goalKm: kmText(TRAINING_DAILY_METERS),
+  };
 }
 
 function ownState(view: Extract<AdminView, { status: "ok" }>, now: number): Own {
@@ -153,7 +224,7 @@ function ownState(view: Extract<AdminView, { status: "ok" }>, now: number): Own 
   const rlMs = rl ? Date.parse(rl) : NaN;
   const lastSync = str(c.last_sync_at);
   return {
-    data: parseOverview(view.overview),
+    data: parseOverview(view.overview, now),
     waitMinutes,
     rateLimited: Number.isFinite(rlMs) && rlMs > now,
     lastSyncText: lastSync ? shortDateTime(lastSync) : null,
