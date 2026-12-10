@@ -63,6 +63,8 @@ export const KEY_ISSUE_URL: Readonly<Partial<Record<ApiKeyProvider, string>>> = 
   openai_api_key: "https://platform.openai.com/api-keys",
   anthropic_api_key: "https://console.anthropic.com/settings/keys",
   gemini_api_key: "https://aistudio.google.com/apikey",
+  strava_client_id: "https://www.strava.com/settings/api",
+  strava_client_secret: "https://www.strava.com/settings/api",
 });
 
 /** 모델 선택 목록 한 줄: "이름 · 용도", Preview는 끝에 (미리보기). 최신순(공용 목록 순서 그대로). */
@@ -99,13 +101,19 @@ export const KEY_SECTIONS: readonly KeySection[] = Object.freeze([
     note: "예약 게시를 정해진 시각에 부르는 cron-job.org 키입니다.",
     providers: ["cronjob_org_api_key"],
   },
+  {
+    id: "cn-keys-strava",
+    title: "Strava",
+    note: "관리자 훈련 화면에서만 쓰는 Strava 앱 값입니다. Strava 개발자 화면(settings/api)에서 앱을 만든 뒤 넣어 주세요. 앱의 Authorization Callback Domain에는 이 사이트의 도메인을 적습니다.",
+    providers: ["strava_client_id", "strava_client_secret"],
+  },
 ]);
 
 /** 시크릿류는 앞부분도 보이지 않게 늘 전부 가린다(복호화도 하지 않음). */
 /** 화면에 그리지 않는 키(주인님 12-05 "Pexels 사용 안해 삭제해줘", 모든 화면). 키 종류·저장값은 그대로 두고 화면에서만 뺀다. */
 export const HIDDEN_KEY_PROVIDERS: readonly ApiKeyProvider[] = Object.freeze(["pexels_api_key"]);
 
-export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "facebook_app_secret"]);
+export const SECRET_KEY_PROVIDERS: ReadonlySet<ApiKeyProvider> = new Set<ApiKeyProvider>(["threads_app_secret", "facebook_app_secret", "strava_client_secret"]);
 
 export const FULL_MASK = "••••••••";
 

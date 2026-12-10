@@ -12,7 +12,7 @@ export default async function LibraryUploadPage() {
   const gate = await libraryGate("파일 올리기", "/admin/library/upload", false);
   if (gate) return gate;
   return (
-    <PageMain title="파일 올리기">
+    <PageMain title="파일 올리기" adminWords>
       <p className="ds-lib-crumb"><Link className="ds-text-link" href="/admin/library">자료실</Link> <span aria-hidden="true">›</span> 파일 올리기</p>
       <LibraryUploadForm />
     </PageMain>

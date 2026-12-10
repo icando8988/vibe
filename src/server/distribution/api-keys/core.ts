@@ -30,6 +30,9 @@ export const API_KEY_PROVIDERS = [
   "facebook_app_secret",
   // 인스타 통합 로그인(Unified login) 구성 ID — 비밀값 아님(Meta 문서 "config_id isn't a secret"), 다른 키와 같은 저장소에 둔다(2026-12-05)
   "instagram_unified_config_id",
+  // 관리자 전용 Strava 연동(주인님 12-09 결정 DEC-STRAVA-ADMIN-ONLY). 토큰은 여기 두지 않고 Strava 전용 표에 같은 키링 봉투로.
+  "strava_client_id",
+  "strava_client_secret",
 ] as const;
 export type ApiKeyProvider = (typeof API_KEY_PROVIDERS)[number];
 
@@ -50,6 +53,8 @@ export const API_KEY_SPECS: Readonly<Record<ApiKeyProvider, ProviderSpec>> = Obj
   facebook_app_id: { label: "Facebook 앱 ID", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_ID", pattern: /^[0-9]{5,32}$/ },
   facebook_app_secret: { label: "Facebook 앱 시크릿 코드", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_FACEBOOK_APP_SECRET", pattern: /^[A-Za-z0-9]{16,128}$/ },
   instagram_unified_config_id: { label: "인스타 통합 로그인 구성 ID", usedBy: ["인스타 자동화"], envName: "DISTRIBUTION_INSTAGRAM_UNIFIED_CONFIG_ID", pattern: /^[0-9]{5,32}$/ },
+  strava_client_id: { label: "Strava Client ID", usedBy: ["훈련 기록(관리자 전용 Strava 연동)"], envName: "STRAVA_CLIENT_ID", pattern: /^[0-9]{1,15}$/ },
+  strava_client_secret: { label: "Strava Client Secret", usedBy: ["훈련 기록(관리자 전용 Strava 연동)"], envName: "STRAVA_CLIENT_SECRET", pattern: /^[A-Za-z0-9]{20,128}$/ },
 });
 
 export const API_KEY_RPC = Object.freeze({

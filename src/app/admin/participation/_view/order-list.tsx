@@ -35,7 +35,7 @@ function OrderRow({ o, campaignId, view, actions }: { o: AdminOrder; campaignId:
     <li className="ds-pp-order">
       <div className="ds-pp-who"><strong>{o.displayName ?? "이름 없음"}</strong>{created ? <span>신청 {created}</span> : null}</div>
       <div className="ds-pp-money">
-        <p><b>{o.quantity.toLocaleString("ko-KR")}개 · {won(o.totalKrw)}</b></p>
+        <p><b>{o.quantity.toLocaleString("ko-KR")}권 · {won(o.totalKrw)}</b></p>
         <p>{money.text}{money.diff ? <> <span className="ds-pp-diff">{money.diff}</span></> : null}</p>
       </div>
       <div className="ds-pp-states">{orderBadges(o).map((b) => <PpBadge key={b.text} badge={b} />)}</div>

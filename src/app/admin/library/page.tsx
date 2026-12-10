@@ -47,7 +47,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   if (!res.ok) {
     return (
-      <PageMain title="자료실" band={LIBRARY_BAND}>
+      <PageMain title="자료실" band={LIBRARY_BAND} adminWords>
         <StatusNotice tone="error" title="자료 목록을 불러오지 못했습니다">
           <p>{LIBRARY_ERROR_TEXT[res.code]}</p>
         </StatusNotice>
@@ -61,7 +61,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const filtered = Boolean(refKind || format || tag || q);
 
   return (
-    <PageMain title="자료실" band={LIBRARY_BAND}>
+    <PageMain title="자료실" band={LIBRARY_BAND} adminWords>
       <div className="ds-lib">
         <div className="ds-lib-top">
           <nav className="ds-lib-tabs" aria-label="자료 구분">

@@ -22,6 +22,15 @@ body { margin: 0; color: var(--ds-ink); background: var(--ds-paper); font-family
 .ds-main, .ds-header, .ds-footer { overflow-wrap: anywhere; }
 /* 공개 화면 opt-in: 단어 단위 줄바꿈. 칸보다 긴 단어는 위 overflow-wrap이 받친다(HOME-KEEPALL-PUBLIC-20261123). */
 .ds-main--keep-all { word-break: keep-all; }
+/* FRONT-ADMIN-KEEPALL: 관리자 화면 낱말 단위 줄바꿈. break-word라 탭·칸 이름의 최소 폭을 줄이지 않고, 줄보다 긴 덩어리(주소·영문)만 끊는다 */
+.ds-main--admin-words { word-break: keep-all; overflow-wrap: break-word; }
+/* keep-all로 칸이 넓어지지 않게: 단추·label은 칸 폭까지만(칸보다 긴 낱말만 끊김), fieldset 최소 폭 0, 칸 이름 줄은 줄바꿈으로 */
+.ds-main--admin-words :is(.ds-button, label) { max-width: 100%; }
+.ds-main--admin-words fieldset { min-width: 0; }
+.ds-main--admin-words :is(.ds-lib-tabs, .ds-lib-view) { flex-wrap: wrap; }
+.ds-main--admin-words :is(.ds-editor-fields, .ds-lib-drop) { grid-template-columns: minmax(0, 1fr); }
+.ds-main--admin-words .ds-lib-drop { padding-inline: min(1rem, 4%); } /* 글자 200%·좁은 폭에서 겹친 여백 줄임 */
+.ds-main--admin-words :is(.ds-lib-tags, .ds-lib-drop-rule) { overflow-wrap: anywhere; } /* 태그·파일 형식 목록: 칸보다 긴 영문·태그 덩어리만 */
 .ds-footer { word-break: keep-all; }
 .ds-main h1, .ds-main h2, .ds-main h3, .ds-footer h2 { color: var(--ds-ink); line-height: 1.3; letter-spacing: -.035em; text-wrap: balance; }
 .ds-main h1 { font-size: clamp(2rem, 4.6vw, 3.8rem); margin: 0 0 1.3rem; }
@@ -139,6 +148,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-actions { align-items: stretch; }
   .ds-actions .ds-button { width: 100%; }
   .ds-empty-state { padding: 2rem 1rem; }
+  .ds-main--keep-all .ds-empty-state .ds-button { padding-inline: .6rem; } /* FRONT-BOOKS-SIGNUP-NOTICE: /books 빈 상자 단추. 글자 200%(320)에서 글 칸 95→127px, "이야|기" 끊김 제거 */
   .ds-desktop-break { display: none; }
   .ds-notice { padding: 1.2rem; }
 }
@@ -393,11 +403,11 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 }
 .ds-admin-menu-mobile { display: none; }
 /* FRONT-ADMIN-PARTICIPATION(12-09): 관리자 메뉴 9칸(참여·입금 추가). 접기 기준을 화면 폭(1240px) 대신 관리자 머리줄 폭을 글자 단위로 잰다.
-   첫째 조건: 머리줄 폭 71.11em 이하(보통 글자 18px에서 1280px, 9칸이 한 줄에 들어가는 폭 실측 1261px에 여유).
-   둘째 조건: 메뉴 줄에 필요한 폭(67.06em, 18px에서 1207px)이 안쪽 폭 상한 1440px보다 커지면(글자 약 119% 이상) 화면 폭과 관계없이 접는다.
+   첫째 조건: 머리줄 폭 74.06em 이하(보통 글자 18px에서 1333px). FRONT-PUBLISH-HUB(12-10): 10칸(발행 추가)이라 Design 시안 3절 실측대로 71.11→74.06em, 67.06→70em(여유 4.05em 그대로).
+   둘째 조건: 메뉴 줄에 필요한 폭(70em, 18px에서 1260px)이 안쪽 폭 상한 1440px보다 커지면(글자 약 119% 이상) 화면 폭과 관계없이 접는다.
    둘째 조건을 못 읽는 브라우저도 or라서 첫째 조건은 그대로 작동한다. 컨테이너는 블록 폭인 머리줄 자체라 폭 0 함정 없음(Design 참여 시안 관찰: 글자 200%·1300 이상 넘침). */
 .ds-header--admin { container: admin-header / inline-size; }
-@container admin-header (max-width: 71.11em) or (max-width: calc(max(0px, 67.06em - 1440px) * 10000)) {
+@container admin-header (max-width: 74.06em) or (max-width: calc(max(0px, 70em - 1440px) * 10000)) {
   .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }
   .ds-header-inner:has(.ds-admin-menu-mobile) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .ds-admin-menu-mobile { display: block; }
@@ -423,6 +433,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-admin-band-media { position: absolute; inset: 0; z-index: -2; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 70% 55%; }
 .ds-admin-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7, 17, 31, .93) 0%, rgba(7, 17, 31, .8) 45%, rgba(7, 17, 31, .3) 80%, rgba(7, 17, 31, .12) 100%); }
 .ds-admin-band-inner { padding-block: 1.5rem .7rem; } /* C안 얇은 띠(주인님 12-06) */
+.ds-admin-band-inner { word-break: keep-all; overflow-wrap: break-word; } /* FRONT-ADMIN-KEEPALL: 머리말·제목·설명은 낱말 단위로(칸 최소 폭은 줄이지 않음) */
 .ds-main .ds-admin-band-kicker { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .05em; color: #ffcf5a; }
 .ds-admin-band-kicker::before { content: ""; flex-shrink: 0; width: .5rem; height: .5rem; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 0 4px #ffcf5a33; }
 .ds-main .ds-admin-band h1 { margin: .35rem 0 0; color: #f4f7fb; font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.2; letter-spacing: -.02em; }
@@ -828,6 +839,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-main .ds-pp-pages a { display: inline-flex; align-items: center; min-height: 44px; }
 /* R3(12-09): 참여 화면 글은 낱말 단위로 줄바꿈, 칸보다 긴 값만 칸 안에서 끊음(Design 대조 권고) */
 .ds-pp-page { word-break: keep-all; overflow-wrap: anywhere; }
+.ds-pp-page .ds-notice { padding-inline: min(1.6rem, 5%); } /* FRONT-ADMIN-KEEPALL: 글자 200%·좁은 폭에서 안내 상자 글 칸이 낱말 하나 폭으로 줄지 않게 */
 
 /* FRONT-MEMBER-PARTICIPATION(12-09): 회원 내 참여·입금 안내. Design 시안 mp.css(01·02)에서 옮김, 접두사 ds-mp-. 색은 관리자 ds-pp-와 같은 값 */
 .ds-mp-page { --mp-ok: #166534; --mp-ok-soft: #f0fdf4; container-type: inline-size; word-break: keep-all; overflow-wrap: anywhere; }
@@ -933,7 +945,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-books-list a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; }
 
 /* 미달 전액 환불 */
-.ds-pp-shortfall { margin: 1.6rem 0 0; padding: 1rem 1.1rem; border: 1px solid var(--ds-error); border-radius: 14px; background: var(--ds-error-soft); }
+.ds-pp-shortfall { margin: 1.6rem 0 0; padding: 1rem min(1.1rem, 5%); border: 1px solid var(--ds-error); border-radius: 14px; background: var(--ds-error-soft); }
 .ds-main .ds-pp-shortfall h2 { margin: 0 0 .4rem; color: var(--ds-error); font-size: 1.1rem; }
 .ds-pp-shortfall ul { margin: .3rem 0 .8rem; padding-left: 1.2rem; font-size: .9rem; }
 .ds-pp-shortfall .ds-pp-form { background: var(--ds-paper); }
@@ -975,7 +987,203 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
   .ds-pp-msg > .ds-pp-acts { grid-column: 2; grid-row: 1 / span 3; justify-content: flex-end; }
 }
 
+/* FRONT-PUBLISH-HUB(12-10): 관리자 "발행" 화면(Design 시안 DESIGN-PUBLISH-HUB-PROTO ph.css 옮김). 접두사 ds-ph-.
+   딱지·처리 상자·양식·경로 줄은 위 ds-pp- 규칙을 그대로 쓴다. 옮기지 않은 것: .ds-pp-form select(위에 같은 규칙), 시안 설명 칸 .ds-ph-note.
+   딱지 두 가지: 확인 필요(노랑, Strava 화면과 같은 값), 대기·보내는 중(파랑). */
+.ds-pp-badge--warn { border-color: #ca8a04; background: #fefce8; color: #854d0e; }
+.ds-pp-badge--info { border-color: #1e40af; background: #eff6ff; color: #1e40af; }
+.ds-ph-root { container-type: inline-size; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-ph-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem; margin: 0 0 1.4rem; }
+.ds-ph-top p { margin: 0; color: var(--ds-muted); }
+.ds-ph-top > a.ds-text-link { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; }
+.ds-main .ds-ph-top .ds-button { min-height: 44px; padding: .5rem 1rem; }
+.ds-main .ds-ph-section h2 { margin: 2.2rem 0 .8rem; font-size: 1.3rem; }
+.ds-main .ds-ph-h2 { margin: 1.4rem 0 .8rem; font-size: 1.3rem; }
+.ds-main .ds-ph-h3 { margin: 1.2rem 0 .5rem; font-size: 1rem; }
+.ds-ph-section > p { color: var(--ds-muted); }
+.ds-ph-field { margin: 0 0 .35rem; font-weight: 650; font-size: .9rem; color: var(--ds-ink); }
+
+/* 원문 목록 */
+.ds-ph-items { container-type: inline-size; display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.app-prose .ds-ph-items { padding: 0; }
+.app-prose .ds-ph-items > li { margin: 0; }
+.ds-ph-item { display: grid; gap: .6rem; padding: 1rem 1.1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-ph-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; }
+.ds-main .ds-ph-item h3 { margin: 0; font-size: 1.05rem; }
+.ds-ph-item h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+.ds-ph-item-head p { margin: 0; color: var(--ds-muted); font-size: .85rem; }
+.ds-ph-chips { display: flex; flex-wrap: wrap; gap: .4rem .5rem; margin: 0; padding: 0; list-style: none; }
+.app-prose .ds-ph-chips { padding: 0; }
+.app-prose .ds-ph-chips > li { margin: 0; }
+.ds-ph-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-size: .85rem; }
+.ds-ph-chip > b { font-weight: 650; color: var(--ds-ink); }
+
+/* 원문 쓰기 + 올릴 곳 */
+.ds-ph-edit { container-type: inline-size; }
+.ds-ph-edit-grid { display: grid; gap: 1.4rem; }
+.ds-ph-edit-grid > * { min-width: 0; }
+@container (min-width: 60em) { .ds-ph-edit-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: start; } }
+.ds-ph-editor { min-height: 12rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+.ds-ph-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: .6rem; margin: 0 0 .6rem; padding: 0; list-style: none; }
+.app-prose .ds-ph-thumbs { padding: 0; }
+.app-prose .ds-ph-thumbs > li { margin: 0; }
+.ds-ph-thumb { display: grid; gap: .35rem; align-content: start; min-width: 0; padding: .4rem; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); color: var(--ds-muted); font-size: .8rem; }
+.ds-ph-thumb > img, .ds-ph-thumb > span:first-child { display: grid; place-items: center; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--ds-paper); }
+.ds-ph-thumb--cover { border: 2px solid var(--ds-blue-dark); }
+.ds-ph-thumb-acts { display: flex; flex-wrap: wrap; gap: .3rem; }
+.ds-ph-thumb-acts button { flex: 1 1 auto; min-height: 44px; padding: 0 .5rem; border: 1px solid var(--ds-muted); border-radius: 8px; background: var(--ds-paper); color: var(--ds-ink); font: inherit; font-weight: 650; cursor: pointer; word-break: keep-all; }
+.ds-ph-thumb-acts button[aria-pressed="true"] { border-color: var(--ds-blue-dark); color: var(--ds-blue-dark); }
+.ds-ph-alt { display: grid; gap: .2rem; font-size: .8rem; }
+.ds-ph-alt input { min-width: 0; width: 100%; min-height: 44px; }
+.ds-ph-file { display: grid; gap: .3rem; font-weight: 650; font-size: .9rem; }
+.ds-ph-file input { min-width: 0; max-width: 100%; min-height: 44px; }
+
+.ds-ph-pick { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ds-ph-pick legend { padding: 0; margin: 0 0 .6rem; font-weight: 750; font-size: 1.1rem; color: var(--ds-ink); }
+.ds-ph-pick-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .7rem; align-items: start; padding: .7rem .2rem; border-top: 1px solid var(--ds-line); }
+.ds-ph-pick-row:last-of-type { border-bottom: 1px solid var(--ds-line); }
+.ds-ph-pick-row input { width: 1.3rem; height: 1.3rem; margin: .7rem 0 0; accent-color: var(--ds-blue); }
+.ds-ph-pick-row label { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; min-height: 44px; font-weight: 750; cursor: pointer; }
+.ds-ph-pick-row p { grid-column: 2; margin: 0; color: var(--ds-muted); font-size: .88rem; }
+.ds-ph-pick-row--off label { cursor: not-allowed; color: var(--ds-muted); }
+.ds-ph-pick-row p a { display: inline-flex; align-items: center; min-height: 44px; }
+.ds-ph-send { display: grid; gap: .7rem; margin: 1rem 0 0; }
+.ds-main .ds-ph-send .ds-button { width: 100%; min-height: 48px; }
+.ds-ph-send p { margin: 0; color: var(--ds-muted); font-size: .88rem; }
+.ds-ph-when { display: grid; gap: .3rem; font-weight: 650; font-size: .9rem; }
+.ds-ph-when input { min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--ds-muted); border-radius: 10px; font: inherit; width: 100%; min-width: 0; }
+.ds-ph-root .ds-notice ul { margin: .3rem 0 0; }
+
+/* 플랫폼 줄(결과판) */
+.ds-ph-targets { container-type: inline-size; display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.app-prose .ds-ph-targets { padding: 0; }
+.app-prose .ds-ph-targets > li { margin: 0; }
+.ds-ph-target { display: grid; gap: .55rem; padding: 1rem 1.1rem; border: 1px solid var(--ds-line); border-left: 5px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-ph-target--ok { border-left-color: #166534; }
+.ds-ph-target--todo { border-left-color: var(--ds-orange); }
+.ds-ph-target--bad { border-left-color: var(--ds-error); }
+.ds-ph-target--warn { border-left-color: #ca8a04; }
+.ds-ph-target--info { border-left-color: #1e40af; }
+.ds-ph-target-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.ds-main .ds-ph-target h3 { margin: 0; font-size: 1.05rem; }
+.ds-ph-target p { margin: 0; }
+.ds-ph-target .ds-ph-why { color: var(--ds-muted); font-size: .9rem; }
+.ds-ph-why a { display: inline-flex; align-items: center; min-height: 44px; }
+.ds-ph-target .ds-pp-acts { display: flex; flex-wrap: wrap; gap: .5rem; place-content: start; }
+.ds-ph-target .ds-pp-act { flex-basis: 100%; }
+.ds-ph-target .ds-pp-act:not([open]) { flex-basis: auto; }
+.ds-ph-target .ds-pp-acts > .ds-notice { flex-basis: 100%; margin: 0; }
+.ds-ph-inline { display: contents; }
+.ds-ph-inline > .ds-notice { flex-basis: 100%; margin: 0; }
+.ds-ph-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+/* 미리보기 */
+.ds-ph-previews { container-type: inline-size; display: grid; gap: .6rem; }
+
+/* 설정 */
+.ds-ph-settings { container-type: inline-size; display: grid; gap: 1.2rem; }
+.ds-ph-card { padding: 1.1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); min-width: 0; }
+.ds-main .ds-ph-card h2 { margin: 0 0 .6rem; font-size: 1.2rem; }
+.ds-ph-radio { display: grid; gap: .2rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ds-ph-radio legend { padding: 0; font-size: .9rem; font-weight: 650; }
+.ds-ph-radio label { display: flex; align-items: flex-start; gap: .5rem; min-height: 44px; font-weight: 400; }
+.ds-ph-radio input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: .2rem 0 0; flex: none; accent-color: var(--ds-blue); }
+.ds-ph-saved { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin: 0 0 .5rem; }
+.ds-ph-switches { display: grid; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.app-prose .ds-ph-switches { padding: 0; }
+.app-prose .ds-ph-switches > li { margin: 0; }
+.ds-ph-switch { display: grid; gap: .4rem; padding: .8rem 0; border-top: 1px solid var(--ds-line); }
+.ds-ph-switch-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; font-weight: 750; }
+.ds-ph-card p a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* 좁은 칸(글자 200%): 상자를 겹치지 않고, 고르기 줄 설명은 전체 폭, 안내 상자·편집기 여백 줄임(시안 round-01 보완) */
+.ds-ph-edit .ds-pp-form, .ds-ph-edit .ds-ph-card { container-type: inline-size; }
+@container (max-width: 24em) {
+  .ds-ph-item, .ds-ph-target { padding: .7rem 0 .7rem .35rem; border-width: 0 0 0 4px; border-radius: 0; }
+  .ds-ph-item { border-left-color: var(--ds-line); }
+  .ds-ph-target .ds-pp-form { padding: .5rem 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .ds-ph-card { padding: .8rem 0; border-width: 1px 0; border-radius: 0; }
+  .ds-ph-settings .ds-pp-form { padding: .5rem 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .ds-main .ds-ph-target .ds-pp-act > summary { padding: 0 .5rem; }
+  .ds-ph-edit .ds-pp-form { padding: .5rem 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .ds-ph-pick-row { gap: .2rem .45rem; padding-inline: 0; }
+  .ds-ph-pick-row p { grid-column: 1 / -1; }
+  .ds-ph-root .ds-notice { padding: .6rem .3rem; border-left-width: 3px; }
+  .app-prose .ds-ph-root .ds-notice ul { padding-left: 0; list-style: none; }
+  .ds-ph-previews .ds-pp-acts { display: flex; flex-wrap: wrap; }
+  .ds-ph-previews .ds-pp-act, .ds-ph-previews .ds-pp-form { padding-inline: 0; border-inline-width: 0; border-radius: 0; background: none; }
+  .ds-ph-previews .ds-pp-acts .ds-button { flex: 1 1 100%; padding-inline: .3rem; }
+}
+/* 띠 소개 글도 낱말 단위로(시안 4절 제안: 관리자 첫 화면 띠 모두에 같은 한 줄) */
+.ds-main .ds-admin-band-lead { word-break: keep-all; overflow-wrap: anywhere; }
+
+@media (forced-colors: active) {
+  .ds-ph-target, .ds-ph-item, .ds-ph-card { border: 1px solid CanvasText; }
+}
+
 @media (forced-colors: active) {
   .ds-pp-goal-bar > span { background: Highlight; }
   .ds-main .ds-pp-chips a[aria-current] { outline: 2px solid CanvasText; }
 }
+
+/* FRONT-STRAVA-ADMIN: 훈련 관리자 화면 Strava 구역(Design DESIGN-STRAVA-ADMIN-PROTO-20261209 st.css에서 실제 화면 규칙만, 접두사 ds-st-).
+   딱지·처리 상자는 ds-pp- 규칙, 안내는 ds-notice. 넓은 칸(62em 이상)은 왼쪽 Strava + 오른쪽 직접 입력(22rem), 좁으면 위아래. */
+.ds-pp-badge--warn { border-color: #ca8a04; background: #fefce8; color: #854d0e; }
+.ds-st-wrap { container-type: inline-size; }
+.ds-st-pair { display: grid; gap: 2rem; align-items: start; }
+.ds-st-pair > * { min-width: 0; }
+@container (min-width: 62em) { .ds-st-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); } }
+.ds-main .ds-st-pair h2 { margin-top: 0; }
+.ds-st { container-type: inline-size; padding: 1.1rem 1.2rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-st-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.ds-main .ds-st-head h2 { margin: 0; }
+.ds-st > p { margin: .5rem 0 0; }
+.ds-st .ds-notice { margin: .9rem 0 0; }
+.ds-st-sum { display: grid; gap: 1px; margin: 1rem 0 0; border: 1px solid var(--ds-line); border-radius: 12px; overflow: hidden; background: var(--ds-line); }
+@container (min-width: 36em) { .ds-st-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ds-st-sum > div { padding: .7rem .9rem; background: var(--ds-surface); }
+.ds-st-sum dt { color: var(--ds-muted); font-size: .85rem; font-weight: 650; }
+.ds-st-sum dd { margin: .15rem 0 0; font-weight: 800; font-size: 1.15rem; }
+.ds-st-sum dd small { font-size: .85rem; font-weight: 600; color: var(--ds-muted); }
+.ds-st-sum .ds-st-miss { color: #854d0e; }
+.ds-main .ds-st h3 { margin: 1.3rem 0 .5rem; font-size: 1.05rem; }
+.ds-st-days { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ds-line); }
+.app-prose .ds-st-days, .app-prose .ds-st-acts { padding: 0; }
+.app-prose .ds-st-days > li, .app-prose .ds-st-acts > li { margin: 0; }
+.ds-st-day { display: grid; gap: .35rem; padding: .75rem .1rem; border-bottom: 1px solid var(--ds-line); }
+.ds-st-day--miss { background: #fff7ed; }
+.ds-st-day-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.ds-st-day-head strong { font-size: 1rem; }
+.ds-st-acts { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.ds-st-act { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; }
+.ds-st-act b { font-weight: 800; }
+.ds-st-act .ds-st-kind { color: var(--ds-muted); font-size: .9rem; }
+.ds-st-num { white-space: nowrap; }
+/* View on Strava: 글자 링크, 굵게 + 밑줄(브랜드 가이드 3절의 세 방법 중 둘). 주황 #FC5200 글자는 흰 바탕 대비 3:1 미만이라 쓰지 않는다 */
+.ds-st-view { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; text-decoration: underline; text-underline-offset: .18em; }
+.ds-st-foot { display: grid; gap: .8rem; margin: 1rem 0 0; padding: .9rem 0 0; border-top: 1px solid var(--ds-line); }
+.ds-st-foot p { margin: 0; color: var(--ds-muted); font-size: .9rem; }
+/* 공식 그림은 고치지 않고 비율 그대로 크기만 줄인다(Powered by 365×37 → 폭 220px) */
+.ds-st-brand { display: block; width: min(220px, 100%); height: auto; }
+.ds-st-btns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem; }
+.ds-st-btns > form { margin: 0; }
+.ds-main .ds-st-btns .ds-button { min-height: 44px; }
+.ds-st-btns > details { flex: 1 1 100%; }
+.ds-st-btns > details:not([open]) { flex: 0 1 auto; }
+.ds-st-btns > .ds-st-wait { flex-basis: 100%; }
+.ds-st-connect { margin: .9rem 0 0; }
+.ds-st-connect-btn { display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; line-height: 0; cursor: pointer; }
+.ds-st-connect-btn:focus-visible { outline: 3px solid var(--ds-blue); outline-offset: 3px; }
+.ds-st-connect-btn img { display: block; max-width: 100%; height: auto; }
+.ds-st-points { margin: .6rem 0 0; }
+/* 좁은 칸(글자 200%): 상자 겹침 줄이기 */
+@container (max-width: 24em) {
+  .ds-st { padding: .8rem 0; border-width: 1px 0; border-radius: 0; }
+  .ds-st .ds-notice { padding: .6rem .3rem; border-left-width: 3px; }
+  .ds-st .ds-pp-form { padding: .5rem 0; border-width: 1px 0 0; border-radius: 0; background: none; }
+  .ds-st-sum > div { padding: .6rem .35rem; }
+}
+/* 위쪽 결과 안내: 좁은 칸에서 안쪽 여백 줄임 */
+.ds-st-msgs { container-type: inline-size; display: grid; gap: .8rem; }
+@container (max-width: 24em) { .ds-st-msgs .ds-notice { padding: .6rem .3rem; border-left-width: 3px; } }
+@media (forced-colors: active) { .ds-st, .ds-st-sum { border: 1px solid CanvasText; } }

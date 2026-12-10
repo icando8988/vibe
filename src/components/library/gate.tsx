@@ -22,7 +22,7 @@ export async function libraryGate(title: string, returnTo: string, withBand: boo
   const band = withBand ? LIBRARY_BAND : undefined;
   if (viewer.kind !== "member" || !access.allowed) {
     return (
-      <PageMain title={title} band={band}>
+      <PageMain title={title} band={band} adminWords>
         <StatusNotice tone="warning" title="승인된 관리자만 이용할 수 있습니다">
           {!access.allowed && access.reason === "unauthenticated" ? (
             <Link className="ds-text-link" href={{ pathname: "/login", query: { returnTo } }}>로그인</Link>
@@ -34,7 +34,7 @@ export async function libraryGate(title: string, returnTo: string, withBand: boo
   const status = await getLibraryStatus();
   if (!status.ready) {
     return (
-      <PageMain title={title} band={band}>
+      <PageMain title={title} band={band} adminWords>
         <StatusNotice tone="warning" title="자료실을 아직 쓸 수 없습니다">
           <p>{NOT_READY[status.reason]}</p>
         </StatusNotice>

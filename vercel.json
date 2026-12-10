@@ -3,6 +3,7 @@
   "crons": [
     { "path": "/api/automation/blog/cron/cleanup-images", "schedule": "0 18 * * *" },
     { "path": "/api/automation/threads/cleanup-images", "schedule": "30 18 * * *" },
-    { "path": "/api/admin/library/cron/purge", "schedule": "0 19 * * *" }
+    { "path": "/api/admin/library/cron/purge", "schedule": "0 19 * * *" },
+    { "path": "/api/admin/strava/cron/purge", "schedule": "15 19 * * *" }
   ]
 }

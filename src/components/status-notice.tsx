@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 type StatusNoticeProps = {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   tone?: 'info' | 'warning' | 'error';
   /** Enable only for a notice inserted or updated after a user action. */

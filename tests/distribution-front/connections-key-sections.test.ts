@@ -35,12 +35,13 @@ describe("섹션 구성", () => {
     expect(KEY_SECTIONS.flatMap((s) => s.providers)).not.toContain("pexels_api_key");
     expect(KEY_SECTIONS[2]?.providers).toEqual(["apify_api_key", "youtube_api_key", "pixabay_api_key"]);
   });
-  it("섹션 순서: 플랫폼 앱 키 → AI 키 → 수집·사진 키 → 예약", () => {
-    expect(KEY_SECTIONS.map((s) => s.title)).toEqual(["플랫폼 앱 키", "AI 키", "수집·사진 키", "예약"]);
+  it("섹션 순서: 플랫폼 앱 키 → AI 키 → 수집·사진 키 → 예약 → Strava(관리자 훈련 화면 전용이라 맨 뒤)", () => {
+    expect(KEY_SECTIONS.map((s) => s.title)).toEqual(["플랫폼 앱 키", "AI 키", "수집·사진 키", "예약", "Strava"]);
+    expect(KEY_SECTIONS[4]?.providers).toEqual(["strava_client_id", "strava_client_secret"]);
     expect(KEY_SECTIONS[1]?.providers).toEqual(["openai_api_key", "gemini_api_key", "perplexity_api_key", "anthropic_api_key"]);
   });
-  it("시크릿류는 앱 시크릿 셋", () => {
-    expect([...SECRET_KEY_PROVIDERS].sort()).toEqual(["facebook_app_secret", "threads_app_secret"]);
+  it("시크릿류는 앱 시크릿 셋(Strava client secret 포함)", () => {
+    expect([...SECRET_KEY_PROVIDERS].sort()).toEqual(["facebook_app_secret", "strava_client_secret", "threads_app_secret"]);
   });
 });
 

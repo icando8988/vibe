@@ -21,11 +21,11 @@ export function GoalMeter({ c, note = false }: { c: AdminCampaign; note?: boolea
   return (
     <div className="ds-pp-goal">
       <p>
-        <strong>{g.label} {g.qty.toLocaleString("ko-KR")}개</strong> / 목표 {g.goal.toLocaleString("ko-KR")}개{tail}
+        <strong>{g.label} {g.qty.toLocaleString("ko-KR")}권</strong> / 목표 {g.goal.toLocaleString("ko-KR")}권{tail}
         {note ? <> <span className="ds-muted">({g.basisNote})</span></> : null}
       </p>
       <div className="ds-pp-goal-bar" role="meter" aria-label="목표 달성" aria-valuemin={0} aria-valuemax={g.goal} aria-valuenow={Math.min(g.qty, g.goal)}
-        aria-valuetext={`목표 ${g.goal}개 중 ${g.qty}개 ${g.label}${tail ? `, ${g.state}` : ""}`}>
+        aria-valuetext={`목표 ${g.goal}권 중 ${g.qty}권 ${g.label}${tail ? `, ${g.state}` : ""}`}>
         <span style={{ width: `${g.percent}%` }} />
       </div>
     </div>
