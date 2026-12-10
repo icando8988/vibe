@@ -9,13 +9,12 @@ import { StravaPanel } from "./_view/strava-panel";
 import { stravaPanelModel, stravaResultNotice } from "./_view/strava-labels";
 import { TrainingAdminView } from "./_view/training-admin-view";
 import {
-  approveTrainingSnapshotAction, clearTrainingEntryAction, rejectTrainingSnapshotAction, republishTrainingAction,
-  setTrainingEntryAction, setTrainingStartDateAction, withdrawTrainingAction,
+  clearTrainingEntryAction, setTrainingEntryAction, setTrainingStartDateAction,
 } from "./actions";
 
 /**
  * HOME-08 훈련 기록 관리(F2). 관리자 확인과 조회는 B2 getTrainingAdminOverview()가 한다(승인된 관리자 + DB 함수 재확인).
- * 화면은 그 결과만 그리고 서버 동작 7개(B2 actions.ts)를 양식에 잇는다. 이 파일은 DB·서비스 키를 직접 쓰지 않는다.
+ * 화면은 그 결과만 그리고 서버 동작 3개(입력·지우기·시작일, B2 actions.ts)를 양식에 잇는다. 12-11 주인님 결정으로 승인·반려·공개 중단·다시 만들기는 잇지 않는다(저장 즉시 홈 공개). 이 파일은 DB·서비스 키를 직접 쓰지 않는다.
  * FRONT-STRAVA-ADMIN: Strava 구역은 Backend loadStravaAdminView()(승인 관리자 + DB 함수 재확인, 다른 관리자는 상태만) 결과만 그린다.
  *   ?strava=코드(Backend 경로가 돌려보내는 허용 목록 값)는 위쪽 한 줄 안내로. Strava 값은 직접 입력 양식에 넘기지 않는다.
  */
@@ -34,10 +33,6 @@ const ACTIONS = {
   setEntry: setTrainingEntryAction,
   clearEntry: clearTrainingEntryAction,
   setStartDate: setTrainingStartDateAction,
-  approve: approveTrainingSnapshotAction,
-  reject: rejectTrainingSnapshotAction,
-  withdraw: withdrawTrainingAction,
-  republish: republishTrainingAction,
 };
 
 export default async function AdminTrainingPage({ searchParams }: { searchParams: Promise<{ notice?: string | string[]; strava?: string | string[] }> }) {

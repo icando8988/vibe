@@ -20,36 +20,21 @@ import type { CSSProperties, ReactNode } from "react";
 import { StatusNotice } from "@/components/status-notice";
 import { ActionForm } from "./action-form";
 import {
-  dateText, EVENT_LABEL, KM_MAX, kstDateText, kstDateTimeText, metersToKm, metersToKmInput, REASON_MAX, trainingNoticeView,
-  type TrainingAdminActions, type TrainingAdminContent, type TrainingAdminEntry, type TrainingAdminOverview,
+  dateText, EVENT_LABEL, KM_MAX, kstDateTimeText, metersToKm, metersToKmInput, REASON_MAX, trainingNoticeView,
+  type TrainingAdminActions, type TrainingAdminEntry, type TrainingAdminOverview,
 } from "./labels";
 
+const SHOWN_EVENTS: ReadonlySet<string> = new Set(["entry_set", "entry_clear", "start_date_set"]);
 const TBD_TEXT = "미정(홈에는 202X년 xx월 xx일)";
 const KM_PATTERN = "\\d{1,3}([.]\\d{1,3})?";
 const TAP: CSSProperties = { display: "flex", alignItems: "center", gap: ".5rem", minHeight: "44px" };
-const CHECK: CSSProperties = { width: "auto", minWidth: 0, minHeight: 0, margin: 0 };
 const NOWRAP: CSSProperties = { whiteSpace: "nowrap" };
-/** 비교표 dd의 브라우저 기본 들여쓰기(40px)를 없앤다: 180px에서 거리 묶음이 글 상자를 넘쳤다(측정 8~12px). */
-const DD: CSSProperties = { marginLeft: 0 };
 
 /** "12,480.549km" 같은 거리 덩어리는 숫자와 단위 사이에서 줄이 바뀌지 않게 묶는다(180px 측정 "0.549k|m"). */
 function Km({ text }: { text: string }) {
   const parts = text.split(/(\d[\d,.]*km)/);
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} style={NOWRAP}>{p}</span> : p))}</>;
 }
-
-function todayText(t: TrainingAdminContent["today"]): string {
-  if (!t) return "입력 없음(홈에는 확인 중)";
-  return t.kind === "rest" ? `${dateText(t.date)} 쉬는 날` : `${dateText(t.date)} ${metersToKm(t.meters)}km`;
-}
-
-type Row = { key: string; label: string; value: (c: TrainingAdminContent) => string };
-const ROWS: readonly Row[] = [
-  { key: "start", label: "훈련 시작일", value: (c) => (c.trainingStartDate === "TBD" ? TBD_TEXT : dateText(c.trainingStartDate)) },
-  { key: "total", label: "누적 거리", value: (c) => `${metersToKm(c.totalMeters)}km` },
-  { key: "today", label: "오늘 칸", value: (c) => todayText(c.today) },
-  { key: "updated", label: "갱신 날짜", value: (c) => kstDateText(c.updatedAt) },
-];
 
 const isSet = (e: TrainingAdminEntry) => e.action === "set";
 function entryText(e: TrainingAdminEntry): string {
@@ -109,19 +94,20 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
   /** Strava 구역(서버 화면 조각). 없으면 예전 배치 그대로 */
   strava?: ReactNode;
 }) {
-  const { today, settings, approved, pending, entries, events } = overview;
+  const { today, settings, approved, entries } = overview;
+  // 12-11: 저장마다 공개본 교체 사건이 함께 쌓이므로 사람이 한 일(입력·지움·시작일)만 보여 준다
+  const events = overview.events.filter((e) => SHOWN_EVENTS.has(e.type));
   const message = trainingNoticeView(notice);
   const unwired = Object.values(actions).every((a) => !a);
   const todayEntry = entries.find((e) => e.date === today && isSet(e));
   const minDate = settings.trainingStartDate ?? undefined;
-  const blocked = pending?.blockedReason != null;
 
   return (
     <div className="ds-train-admin">
       {message ? <StatusNotice tone={message.tone} title={message.text} announce>{null}</StatusNotice> : null}
       {unwired ? (
         <StatusNotice tone="warning" title="서버 기능 연결 전 화면입니다">
-          <p>저장·승인 버튼은 눌리지 않습니다. 관리자 서버 기능이 연결되면 동작합니다.</p>
+          <p>저장 버튼은 눌리지 않습니다. 관리자 서버 기능이 연결되면 동작합니다.</p>
         </StatusNotice>
       ) : null}
 
@@ -136,6 +122,7 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
             <span className="ds-pp-badge ds-pp-badge--warn">{`오늘(${dateText(today)}) 미입력`}</span>
           )}
         </div>
+        <p className="ds-muted">{approved ? `저장하면 바로 홈 훈련 카드에 나옵니다. 지금 홈 누적 거리: ${metersToKm(approved.content.totalMeters)}km` : "저장하면 바로 홈 훈련 카드에 나옵니다. 아직 입력한 기록이 없어 홈에 훈련 카드가 없습니다."}</p>
         {todayEntry ? null : (
           <p className="ds-muted">입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 <span className="ds-nowrap">중&rsquo;으로</span> 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
         )}
@@ -169,7 +156,7 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
                       <input type="hidden" name="date" value={e.date} />
                       <input type="hidden" name="expectedSeq" value={e.seq} />
                       <KindAndDistance idPrefix={id} entry={e} />
-                      <Reason id={`${id}-reason`} need={set ? "published" : "no"} />
+                      <Reason id={`${id}-reason`} need="no" />
                       <div className="ds-actions"><Submit>{set ? "고친 값 저장" : "다시 입력"}</Submit></div>
                     </ActionForm>
                     {set ? (
@@ -199,79 +186,11 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
         <ActionForm action={actions.setStartDate}>
           <label htmlFor="train-start-date">새 시작일</label>
           <input id="train-start-date" name="startDate" type="date" max={today} defaultValue={settings.trainingStartDate ?? undefined} aria-describedby="train-start-help" />
-          <p id="train-start-help" className="ds-muted">아직 정하지 않았으면 날짜를 비워 두고 저장하세요(미정). 바꾸면 승인 대기 값이 새로 만들어지고, 승인 전까지 홈은 그대로입니다. 미정이면 입력된 모든 날짜를 더합니다.</p>
+          <p id="train-start-help" className="ds-muted">아직 정하지 않았으면 날짜를 비워 두고 저장하세요(미정). 저장하면 홈 카드에 바로 반영됩니다. 미정이면 입력된 모든 날짜를 더합니다.</p>
           <input type="hidden" name="expectedVersion" value={settings.version} />
           <Reason id="train-start-reason" need="no" />
           <div className="ds-actions"><Submit tone="secondary">시작일 저장</Submit></div>
         </ActionForm>
-        </div>
-      </details>
-
-      <details className="ds-train-fold" open={pending ? true : undefined}>
-        <summary>
-          <h2 id="train-admin-status">홈 공개 상태와 승인</h2>
-          <span className={`ds-pp-badge${pending ? " ds-pp-badge--warn" : approved ? " ds-pp-badge--ok" : ""}`}>{pending ? "승인 대기 있음" : approved ? "공개 중" : "미공개"}</span>
-        </summary>
-        <div className="ds-train-fold-body">
-        <p className="ds-muted">입력은 홈을 바로 바꾸지 않습니다. 승인 대기 값을 확인하고 승인해야 홈 카드가 바뀝니다.</p>
-        {approved ? <p>현재 공개본 승인일: {kstDateText(approved.approvedAt)}</p> : null}
-        {!approved && !pending ? <p>아직 승인한 기록이 없어 홈에 훈련 카드가 나오지 않습니다.</p> : null}
-        {approved || pending ? (
-          <dl className="ds-train-admin-compare">
-            {ROWS.map((r) => {
-              const now = approved ? r.value(approved.content) : null;
-              const next = pending ? r.value(pending.content) : null;
-              const changed = now !== null && next !== null && now !== next;
-              return (
-                <div key={r.key}>
-                  <dt>{r.label}</dt>
-                  <dd style={DD}>현재 공개: <Km text={now ?? "없음(카드 숨김)"} /></dd>
-                  {pending ? <dd style={DD}>승인 대기: <Km text={next ?? ""} />{changed ? <strong> (바뀜)</strong> : null}</dd> : null}
-                </div>
-              );
-            })}
-          </dl>
-        ) : null}
-
-        {pending ? (
-          <div className="ds-editor-grid">
-            <ActionForm action={actions.approve}>
-              <h3>승인</h3>
-              <p>위 승인 대기 값을 홈에 반영합니다. 확인 번호 <code>{pending.digest.slice(0, 12)}</code></p>
-              {blocked ? <p><strong>처리 방법이 정해지지 않은 기록이 있어 승인할 수 없습니다.</strong> 반려하거나 입력을 고치세요.</p> : null}
-              <input type="hidden" name="snapshotId" value={pending.id} />
-              <input type="hidden" name="digest" value={pending.digest} />
-              <label style={TAP}><input type="checkbox" name="confirmApprove" value="on" required style={CHECK} /> 위 승인 대기 값을 확인했습니다</label>
-              <Reason id="train-approve-reason" need="no" />
-              <div className="ds-actions"><Submit blocked={blocked}>승인하고 홈에 반영</Submit></div>
-            </ActionForm>
-            <ActionForm action={actions.reject}>
-              <h3>반려</h3>
-              <p>승인 대기 값을 버립니다. 홈은 그대로입니다.</p>
-              <input type="hidden" name="snapshotId" value={pending.id} />
-              <Reason id="train-reject-reason" need="yes" />
-              <div className="ds-actions"><Submit tone="secondary">반려</Submit></div>
-            </ActionForm>
-          </div>
-        ) : null}
-
-        {approved ? (
-          <ActionForm action={actions.withdraw}>
-            <h3>공개 중단</h3>
-            <p>홈 훈련 카드를 숨깁니다. 기록은 지우지 않고 보관합니다. 다시 보이려면 새로 승인해야 합니다. 기록 삭제 요청도 지금은 공개 중단으로 처리합니다.</p>
-            <label style={TAP}><input type="checkbox" name="confirmWithdraw" value="on" required style={CHECK} /> 홈 카드가 사라지는 것을 확인했습니다</label>
-            <Reason id="train-withdraw-reason" need="yes" />
-            <div className="ds-actions"><Submit tone="danger">공개 중단</Submit></div>
-          </ActionForm>
-        ) : null}
-        {!pending ? (
-          <ActionForm action={actions.republish}>
-            <h3>승인 대기 값 다시 만들기</h3>
-            <p>지금 입력된 기록으로 승인 대기 값을 새로 만듭니다. 승인 전까지 홈은 그대로입니다.</p>
-            <Reason id="train-republish-reason" need="no" />
-            <div className="ds-actions"><Submit tone="secondary">승인 대기 값 만들기</Submit></div>
-          </ActionForm>
-        ) : null}
         </div>
       </details>
 

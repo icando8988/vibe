@@ -9,7 +9,8 @@ import { trainingCard, type TrainingPublicSource } from "@/lib/content/training-
 import { trainingCardView } from "@/lib/content/training-card-view";
 
 vi.mock("server-only", () => ({}));
-const { HomeTraining } = await import("@/components/project-home");
+// 12-11: 홈 카드 자리는 출항 전 묶음 안(HomeTrainingInGroup). 값 판정 시험은 그대로다.
+const { HomeTrainingInGroup: HomeTraining } = await import("@/components/project-home");
 
 const approved: NonNullable<TrainingPublicSource> = {
   approvedAt: "2027-01-15",

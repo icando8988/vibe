@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const { TrainingCard } = await import("@/components/training-card");
 type TrainingCardView = import("@/components/training-card").TrainingCardView;
-const { HOME_TRAINING_TITLE, HomeTraining, ProjectHome } = await import("@/components/project-home");
+const { HOME_TRAINING_TITLE, HomeTrainingInGroup, ProjectHome } = await import("@/components/project-home");
 
 const base: TrainingCardView = {
   dplus: 46,
@@ -106,26 +106,28 @@ describe("HOME-08 훈련 카드 화면", () => {
   });
 });
 
-describe("HOME-08 홈 훈련 기록 구역", () => {
-  const section = (c: TrainingCardView | null) => renderToStaticMarkup(createElement(HomeTraining, { card: c }));
+describe("HOME-08 홈 훈련 기록 카드(출항 전 묶음 안, 12-11)", () => {
+  const section = (c: TrainingCardView | null) => renderToStaticMarkup(createElement(HomeTrainingInGroup, { card: c }));
 
   it("제목은 주인님 12-02 승인 1안 그대로(마침표 포함)", () => {
     expect(HOME_TRAINING_TITLE).toBe("작심천일, 하루 38.5km씩 쌓아 갑니다.");
   });
 
-  it("카드가 있으면 승인 제목 h2 하나만 있는 구역 안에 카드 h3", () => {
+  it("카드가 있으면 승인 문구 한 줄(제목 아님) 다음 카드 h4, 따로 있던 구역과 h2는 없다", () => {
     const h = section(base);
-    expect(h.startsWith('<section class="ds-section ds-container" aria-labelledby="home-training-title"><div class="ds-section-heading"><div><h2 id="home-training-title">작심천일, 하루 38.5km씩 쌓아 갑니다.</h2></div></div><div class="ds-train">')).toBe(true);
-    expect(h.match(/<h2[ >]/g)).toHaveLength(1);
-    expect(h).toContain('<h3 id="home-training-card-title">훈련 기록</h3>');
-    expect(h.endsWith("</div></section>")).toBe(true);
+    expect(h.startsWith('<div class="ds-metric-train"><p class="ds-metric-train-lead">작심천일, 하루 38.5km씩 쌓아 갑니다.</p><div class="ds-train">')).toBe(true);
+    expect(h).not.toMatch(/<h[23][ >]|<section/);
+    expect(h).toContain('<h4 id="home-training-card-title">훈련 기록</h4>');
+    expect(h.endsWith("</div></div>")).toBe(true);
+    // 다른 곳(기본)은 h3 그대로
+    expect(renderToStaticMarkup(createElement(TrainingCard, { card: base }))).toContain('<h3 id="training-card-title">훈련 기록</h3>');
   });
 
-  it("카드 null이면 제목까지 구역 전체를 그리지 않는다(실기록 연결 관문)", () => {
+  it("카드 null이면 문구와 카드를 그리지 않는다", () => {
     expect(section(null)).toBe("");
   });
 
-  it("홈: 값을 넘기지 않으면(지금 page) 구역이 없고, 넘기면 첫 화면 바로 아래·채널 앞에 놓인다", () => {
+  it("홈: 값을 넘기지 않으면 카드가 없고, 넘기면 출항 전 묶음 안 목표 수치 바로 뒤에 한 번만 놓인다", () => {
     const none = renderToStaticMarkup(createElement(ProjectHome, {}));
     expect(none).not.toContain("home-training");
     expect(none).not.toContain("ds-train");
@@ -133,21 +135,21 @@ describe("HOME-08 홈 훈련 기록 구역", () => {
       expect(renderToStaticMarkup(createElement(ProjectHome, { training: t }))).not.toContain("ds-train");
     }
     const h = renderToStaticMarkup(createElement(ProjectHome, { training: { card: base } }));
-    const heroEnd = h.indexOf("</section>", h.indexOf('class="ds-hero ds-hero--photo"'));
-    const at = h.indexOf('aria-labelledby="home-training-title"');
-    expect(heroEnd).toBeGreaterThan(0);
-    expect(at).toBeGreaterThan(heroEnd);
-    expect(h.slice(heroEnd, at)).toBe('</section><section class="ds-section ds-container" ');
-    expect(at).toBeLessThan(h.indexOf('id="channels"'));
-    // 구역 밖 홈 문구는 그대로(값 없는 홈과 구역만 다름)
-    const sec = renderToStaticMarkup(createElement(HomeTraining, { card: base }));
+    expect(h).not.toContain("home-training-title");
+    expect(h.split("ds-metric-train-lead")).toHaveLength(2);
+    expect(h.split('class="ds-train"')).toHaveLength(2);
+    const group = h.match(/<section class="ds-metric-group ds-metric-group--training"[\s\S]*?<\/section>/)?.[0] ?? "";
+    const sec = renderToStaticMarkup(createElement(HomeTrainingInGroup, { card: base }));
+    expect(group).toContain("</dl>" + sec + "</section>");
+    // 카드 밖 홈 문구는 그대로(값 없는 홈과 카드만 다름)
     expect(h.replace(sec, "")).toBe(none);
   });
 
-  it("홈 소스: 구역은 최신 이야기 앞, 제목 기본 문구 없음, page는 B2 공개 읽기 결과만 카드로 넘김(F3)", () => {
+  it("홈 소스: 카드는 도전 수치 구역 안(최신 이야기 앞), 제목 기본 문구 없음, page는 B2 공개 읽기 결과만 카드로 넘김(F3)", () => {
     const home = readFileSync(join(process.cwd(), "src/components/project-home.tsx"), "utf8");
-    expect(home.indexOf("<HomeTraining ")).toBeGreaterThan(0);
-    expect(home.indexOf("<HomeTraining ")).toBeLessThan(home.indexOf("<LatestStories "));
+    expect(home).not.toContain("<HomeTraining ");
+    expect(home.indexOf("<HomeMetrics trainingCard=")).toBeGreaterThan(0);
+    expect(home.indexOf("<HomeMetrics trainingCard=")).toBeLessThan(home.indexOf("<LatestStories "));
     expect(home).not.toMatch(/title\s*=\s*['"]/); // 함수 매개변수 기본 문구 없음
     expect(home).toContain("training = null");
     const page = readFileSync(join(process.cwd(), "src/app/page.tsx"), "utf8");

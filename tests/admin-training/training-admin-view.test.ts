@@ -57,50 +57,15 @@ describe("값 표시", () => {
   });
 });
 
-describe("공개 상태와 승인", () => {
-  it("현재 공개와 승인 대기를 나란히, 바뀐 칸은 글로 표시", () => {
-    const t = text(render());
-    expect(t).toContain("현재 공개본 승인일: 2027. 1. 14.");
-    expect(t).toContain("현재 공개: 12,441km");
-    expect(t).toContain("승인 대기: 12,480km (바뀜)");
-    expect(t).toContain("승인 대기: 입력 없음(홈에는 확인 중) (바뀜)");
-    expect(t).toContain("승인 대기: 2027. 1. 15. (바뀜)"); // 갱신 날짜는 KST
-    expect(t).toMatch(/승인 대기: 2026\. 12\. 1\. (?!\(바뀜\))/); // 시작일은 같다
-  });
-
-  it("승인 양식은 보이는 승인 대기 값의 id와 digest를 그대로 보낸다", () => {
-    const f = formWith(render(), "승인하고 홈에 반영");
-    expect(f).toContain('name="snapshotId" value="22222222-2222-4222-8222-222222222222"');
-    expect(f).toContain(`name="digest" value="${DIGEST_B}"`);
-    expect(f).toMatch(/<input(?=[^>]*name="confirmApprove")(?=[^>]*value="on")(?=[^>]*required)[^>]*>/); // B2 §4.3
-    expect(requiredReason(f)).toBe(false);
-  });
-
-  it("승인 불가 값(blockedReason)은 승인 버튼 잠금과 글 안내, 반려는 가능", () => {
-    const h = render({ pending: { ...base.pending!, blockedReason: "conflict" } });
-    expect(formWith(h, "승인하고 홈에 반영")).toMatch(/<button[^>]*disabled[^>]*>승인하고 홈에 반영/);
-    expect(text(h)).toContain("승인할 수 없습니다");
-    expect(formWith(h, ">반려</button>")).not.toMatch(/<button[^>]*disabled/);
-  });
-
-  it("사유 필수: 반려, 공개 중단(§5)", () => {
-    expect(requiredReason(formWith(render(), ">반려</button>"))).toBe(true);
-    const w = formWith(render(), "공개 중단</button>");
-    expect(requiredReason(w)).toBe(true);
-    expect(text(w)).toContain("기록은 지우지 않고 보관합니다"); // Q5
-    expect(w).toMatch(/<input(?=[^>]*name="confirmWithdraw")(?=[^>]*value="on")(?=[^>]*required)[^>]*>/); // B2 §4.3
-  });
-
-  it("승인본·승인 대기 없음: 카드 숨김 안내, 승인·공개 중단 양식 없음, 다시 만들기만", () => {
-    const h = render({ approved: null, pending: null });
-    expect(text(h)).toContain("홈에 훈련 카드가 나오지 않습니다");
-    expect(h).not.toContain("승인하고 홈에 반영");
-    expect(h).not.toContain("공개 중단</button>");
-    expect(h).toContain("승인 대기 값 만들기");
-  });
-
-  it("공개 중단 뒤(승인본 없음, 승인 대기 있음): 현재 공개는 '없음(카드 숨김)'", () => {
-    expect(text(render({ approved: null }))).toContain("현재 공개: 없음(카드 숨김)");
+describe("저장 즉시 홈 공개(12-11 주인님 결정, 승인 칸 없음)", () => {
+  it("승인·반려·공개 중단·다시 만들기 양식이 없고, 저장하면 바로 홈에 나온다는 안내와 지금 홈 누적 거리", () => {
+    const h = render();
+    for (const gone of ["승인하고 홈에 반영", ">반려</button>", "공개 중단</button>", "승인 대기 값 만들기", 'id="train-admin-status"', "snapshotId", "confirmApprove", "confirmWithdraw", "digest"]) {
+      expect(h, gone).not.toContain(gone);
+    }
+    expect(text(h)).toContain("저장하면 바로 홈 훈련 카드에 나옵니다. 지금 홈 누적 거리: 12,441km");
+    expect(text(render({ approved: null, pending: null }))).toContain("아직 입력한 기록이 없어 홈에 훈련 카드가 없습니다");
+    expect(text(h)).not.toContain("승인 전까지 홈은 그대로");
   });
 });
 
@@ -132,7 +97,7 @@ describe("입력", () => {
     expect(edit).toContain('name="expectedSeq" value="6"');
     expect(edit).toContain('value="38.549"');
     expect(requiredReason(edit)).toBe(false);
-    expect(text(edit)).toContain("사유 (홈에 반영된 날짜면 필수)"); // B2 조회 값에 반영 번호가 없어 DB가 판정(reason_required)
+    expect(text(edit)).toContain("사유 (선택)"); // 12-11: 저장값이 곧 공개값이라 고칠 때 사유를 묻지 않는다
     const rest = formWith(h, 'id="train-entry-2027-01-13-km"');
     expect(rest).toContain('name="expectedSeq" value="4"');
     expect(rest).toMatch(/checked="" value="rest"/);
@@ -193,22 +158,25 @@ describe("연결 전과 안내", () => {
   });
 
   it("최근 변경에는 입력자 id 없이 '나/다른 관리자'만, 시각은 KST, 날짜와 사유", () => {
-    const t = text(render({ events: [...base.events, { type: "snapshot_rejected", at: "2027-01-14T01:00:00.000Z", byMe: false, reason: "거리 오타", date: null }] }));
+    const t = text(render({ events: [...base.events, { type: "entry_clear", at: "2027-01-14T01:00:00.000Z", byMe: false, reason: "거리 오타", date: null }, { type: "snapshot_approved", at: "2027-01-14T02:00:00.000Z", byMe: true, reason: null, date: null }] }));
     expect(t).toContain("2027. 1. 15. 00:30 나 · 기록 입력 · 2027. 1. 14.");
-    expect(t).toContain("2027. 1. 14. 10:00 다른 관리자 · 반려 · 사유: 거리 오타");
+    expect(t).toContain("2027. 1. 14. 10:00 다른 관리자 · 기록 지움 · 사유: 거리 오타");
+    // 12-11: 저장마다 자동으로 생기는 공개본 사건(승인·교체·생성)은 보이지 않는다
+    expect(t).not.toContain("승인(홈 반영)");
+    expect(t).toMatch(/최근 변경 2건/);
   });
 
-  it("배치 정리 R2(AGY 시안 LAYOUT-CLEANUP R2): 오른쪽 열에 입력 → 입력한 기록 → 시작일 → 홈 공개와 승인 → 최근 변경 순서", () => {
+  it("배치 정리 R2(AGY 시안 LAYOUT-CLEANUP R2): 오른쪽 열에 입력 → 입력한 기록 → 시작일 → 최근 변경 순서(12-11 승인 칸 삭제)", () => {
     const h = render();
     const at = (id: string) => h.indexOf(`id="${id}"`);
-    const order = ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-status", "train-admin-events"].map(at);
+    const order = ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-events"].map(at);
     // Strava가 있으면 왼쪽 열 Strava, 오른쪽 열 하나(ds-train-stack)에 다섯 구역이 모두 들어간다
     const withSide = renderToStaticMarkup(createElement(TrainingAdminView, { overview: base, actions: ALL, notice: null, strava: createElement("section", { id: "strava-side" }, "S") }));
     const pair = withSide.indexOf('class="ds-st-pair"'), side = withSide.indexOf('id="strava-side"'), stack = withSide.indexOf('class="ds-train-stack"');
     expect(pair).toBeGreaterThan(-1);
     expect(pair < side && side < stack).toBe(true);
     const inStack = withSide.slice(stack);
-    for (const id of ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-status", "train-admin-events"]) expect(inStack).toContain(`id="${id}"`);
+    for (const id of ["train-admin-new", "train-admin-list", "train-admin-start", "train-admin-events"]) expect(inStack).toContain(`id="${id}"`);
     expect(withSide.match(/class="ds-train-stack"/g) ?? []).toHaveLength(1);
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -219,23 +187,14 @@ describe("연결 전과 안내", () => {
     expect(page).not.toMatch(/href="\/admin"/);
     expect(page).toContain('pathname: "/login", query: { returnTo: "/admin/training" }');
     // 접는 카드 셋, 제목 h2는 summary 안
-    expect(h.match(/<details class="ds-train-fold"/g) ?? []).toHaveLength(3);
-    for (const id of ["train-admin-status", "train-admin-start", "train-admin-events"]) {
+    expect(h.match(/<details class="ds-train-fold"/g) ?? []).toHaveLength(2);
+    for (const id of ["train-admin-start", "train-admin-events"]) {
       expect(h).toMatch(new RegExp(`<summary><h2 id="${id}"`));
     }
   });
 
-  it("홈 공개와 승인: 승인 대기가 있으면 펼침, 없으면 접힘. 상태는 글 딱지로", () => {
-    const fold = (h: string) => (h.match(/<details class="ds-train-fold"[^>]*>\s*<summary><h2 id="train-admin-status"[\s\S]*?<\/summary>/) ?? [""])[0];
-    const withPending = fold(render());
-    expect(withPending).toMatch(/<details class="ds-train-fold" open=""/);
-    expect(text(withPending)).toContain("승인 대기 있음");
-    const live = fold(render({ pending: null }));
-    expect(live).not.toContain("open");
-    expect(text(live)).toContain("공개 중");
-    expect(text(fold(render({ pending: null, approved: null })))).toContain("미공개");
-    // 시작일·최근 변경은 늘 접힘
-    expect(render().match(/<details class="ds-train-fold" open/g) ?? []).toHaveLength(1);
+  it("시작일·최근 변경은 늘 접힘, 상태는 글 딱지로", () => {
+    expect(render().match(/<details class="ds-train-fold" open/g) ?? []).toHaveLength(0);
     expect(text(render())).toMatch(/훈련 시작일 2026\. 12\. 1\./);
     expect(text(render({ settings: { ...base.settings, trainingStartDate: null } }))).toMatch(/훈련 시작일 미정/);
     expect(text(render())).toMatch(/최근 변경 1건/);

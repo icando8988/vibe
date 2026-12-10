@@ -24,10 +24,14 @@ describe("HOME-03 홈 도전 수치", () => {
     expect(home.indexOf('aria-labelledby="metrics-title"')).toBeLessThan(home.indexOf('id="channels"'));
   });
 
-  it("훈련 기록 값이 있으면 훈련 기록 다음(첫 화면 바로 아래 자리는 훈련 기록, Master HOME-08 결정 유지)", () => {
+  it("훈련 기록 값이 있어도 도전 수치가 첫 화면 바로 아래, 카드는 출항 전 묶음 안(12-11)", () => {
     const card = { dplus: 1, startDateLabel: "2026년 12월 1일", dailyGoalLabel: "38.5km", pace: null, totalNumberLabel: "38.5", totalScopeLabel: null, goalLabel: "38,500km", percentLabel: "0.1%", barRatio: 0.001, today: { kind: "rest" }, updatedDateText: "2026. 12. 1.", updatedDateIso: "2026-12-01", stale: false, sourceLabel: "본인 기록" } as const;
     const h = renderToStaticMarkup(createElement(ProjectHome, { training: { card } }));
-    expect(h.indexOf('aria-labelledby="home-training-title"')).toBeLessThan(h.indexOf('aria-labelledby="metrics-title"'));
+    const heroEnd = h.indexOf("</section>", h.indexOf('class="ds-hero ds-hero--photo"'));
+    expect(h.slice(heroEnd, h.indexOf('aria-labelledby="metrics-title"'))).toBe('</section><section class="ds-section ds-container" ');
+    const cardAt = h.indexOf('id="home-training-card-title"');
+    expect(cardAt).toBeGreaterThan(h.indexOf('id="metrics-training"'));
+    expect(cardAt).toBeLessThan(h.indexOf('id="metrics-journey"'));
   });
 
   it("제목·묶음·값·꼬리표·설명이 시안 그대로이고 두 거리를 다른 묶음에 둔다", () => {

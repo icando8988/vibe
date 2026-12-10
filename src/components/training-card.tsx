@@ -57,8 +57,10 @@ function clampRatio(r: number): number {
   return Number.isFinite(r) ? Math.min(1, Math.max(0, r)) : 0;
 }
 
-export function TrainingCard({ card, titleId = 'training-card-title' }: { card: TrainingCardView | null; titleId?: string }) {
+/** headingLevel: 홈은 '출항 전 · 천 일 훈련' 묶음(h3) 안이라 4(h4), 다른 곳은 3(기본). */
+export function TrainingCard({ card, titleId = 'training-card-title', headingLevel = 3 }: { card: TrainingCardView | null; titleId?: string; headingLevel?: 3 | 4 }) {
   if (!card) return null;
+  const Heading = headingLevel === 4 ? 'h4' : 'h3';
   const dplus = card.dplus === null ? null : card.dplus.toLocaleString('ko-KR');
   const ratio = clampRatio(card.barRatio);
   const updated = <time dateTime={card.updatedDateIso}>{card.updatedDateText}</time>;
@@ -66,7 +68,7 @@ export function TrainingCard({ card, titleId = 'training-card-title' }: { card: 
   return (
     <div className="ds-train">
       <div className="ds-train-head">
-        <h3 id={titleId}>훈련 기록</h3>
+        <Heading id={titleId}>훈련 기록</Heading>
         {dplus === null ? null : (
           <span className="ds-train-dplus">
             <span aria-hidden="true">D+{dplus}</span>

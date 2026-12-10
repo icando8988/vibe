@@ -35,28 +35,25 @@ function breakAfterDots(text: string) {
 /** HOME-02 홈 출항일 데이터 값. 주인님 결정(2026-11-28)으로 미정(TBD)이다. 확정일 표시는 날짜 승인 뒤 별도 작업에서 연결한다. */
 const HOME_DEPARTURE_DATE: string = DEPARTURE_DATE_TBD;
 
-/** HOME-08 홈 훈련 기록 구역 제목(h2). 주인님 2026-12-02 승인 1안 그대로(마침표 포함, 소제목 없음). Design msg_ce1d97cb638d */
+/** HOME-08 홈 훈련 기록 문구. 주인님 2026-12-02 승인 1안 그대로(마침표 포함). Design msg_ce1d97cb638d
+ *  12-11(Codex-master msg_90df735d82b2): 따로 있던 훈련 구역을 없애고 '출항 전 · 천 일 훈련' 묶음 안 카드 바로 위 한 줄 글로 둔다(제목 아님). */
 export const HOME_TRAINING_TITLE = '작심천일, 하루 38.5km씩 쌓아 갑니다.';
 
-/** HOME-08 홈 훈련 기록 구역에 넘기는 값. 제목은 승인 문구로 고정이라 카드만 받는다. */
+/** HOME-08 홈 훈련 기록 값(page가 공개 기록을 화면용으로 바꿔 넘김). 카드만 받는다. */
 export type HomeTrainingData = { card: TrainingCardView | null };
 
 /**
- * HOME-08 홈 훈련 기록 구역(VIBE-HOME08-UI-REBASE, Master msg_c28e183faf9f · Design 배치 사전 검토).
- * 첫 화면 바로 아래, 최신 이야기 앞의 독립 구역이다. 제목(h2)은 승인 문구, 카드(h3 "훈련 기록")를 받아야 그린다.
- * 카드가 null이면 제목까지 구역 전체를 그리지 않는다(빈 머리만 남지 않게). 실기록 연결 관문 전까지 카드는 없다.
+ * HOME-08 훈련 기록 카드 자리(12-11 Codex-master msg_90df735d82b2, 주인님 표시 위치): 도전 수치 구역의 '출항 전 · 천 일 훈련' 묶음 안,
+ * 훈련 목표 거리 아래. 승인 문구 한 줄 + 카드(h4 "훈련 기록"). 카드가 null이면 아무것도 그리지 않고 묶음은 목표 수치만 남는다.
+ * 예전의 따로 있던 훈련 구역(h2)은 같은 내용이 두 번 나오지 않게 없앴다. 공개 값·상태별 표시는 TrainingCard 그대로다.
  */
-export function HomeTraining({ card }: HomeTrainingData) {
+export function HomeTrainingInGroup({ card }: HomeTrainingData) {
   if (!card) return null;
   return (
-    <section className="ds-section ds-container" aria-labelledby="home-training-title">
-      <div className="ds-section-heading">
-        <div>
-          <h2 id="home-training-title">{HOME_TRAINING_TITLE}</h2>
-        </div>
-      </div>
-      <TrainingCard card={card} titleId="home-training-card-title" />
-    </section>
+    <div className="ds-metric-train">
+      <p className="ds-metric-train-lead">{HOME_TRAINING_TITLE}</p>
+      <TrainingCard card={card} titleId="home-training-card-title" headingLevel={4} />
+    </div>
   );
 }
 
@@ -85,8 +82,8 @@ function HomeMetric({ label, value, unit, unitSpoken = unit, pre, kind, note }: 
   );
 }
 
-/** HOME-03 홈 도전 수치 구역. 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 다른 묶음에 둬 두 거리를 섞지 않는다. */
-export function HomeMetrics() {
+/** HOME-03 홈 도전 수치 구역. 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 다른 묶음에 둬 두 거리를 섞지 않는다. 훈련 기록 카드는 출항 전 묶음 안. */
+export function HomeMetrics({ trainingCard = null }: { trainingCard?: TrainingCardView | null } = {}) {
   return (
     <section className="ds-section ds-container" aria-labelledby="metrics-title">
       <p className="ds-eyebrow">숫자로 보는 도전</p>
@@ -97,6 +94,7 @@ export function HomeMetrics() {
           <dl className="ds-metric-list">
             <HomeMetric label="훈련 목표 거리" value={nf.format(TRAINING_GOAL_METERS / 1000)} unit="km" unitSpoken="킬로미터" kind="goal" note={`하루 ${nf.format(TRAINING_DAILY_METERS / 1000)}km × ${nf.format(TRAINING_DAYS)}일`} />
           </dl>
+          <HomeTrainingInGroup card={trainingCard} />
         </section>
         <section className="ds-metric-group ds-metric-group--journey" aria-labelledby="metrics-journey">
           <h3 id="metrics-journey">출항 뒤{'\u00a0'}· 세계일주</h3>
@@ -117,7 +115,7 @@ export function HomeMetrics() {
  * channelFeeds는 서버가 외부 게시 확인 항목만 담아 넘긴다(계약은 public-channel-feed.tsx).
  * 넘기지 않으면 세 채널 모두 빈 상태로 보인다 — 개발용 fixture를 기본값으로 두지 않는다.
  * HOME-06: latestStories는 page가 getLatestStories() 결과(서버 판정 공개 DTO)를 넘긴다. 넘기지 않으면(null) 최신 이야기 영역을 그리지 않는다.
- * HOME-08: training은 승인된 본인 기록을 화면용으로 바꾼 값이다. 승인본이 없으면 page가 null을 넘기고 구역도 없다.
+ * HOME-08: training은 공개된 본인 기록을 화면용으로 바꾼 값이다. 공개본이 없으면 page가 null을 넘기고 출항 전 묶음에 카드가 없다.
  */
 export function ProjectHome({ channelFeeds = [], latestStories = null, training = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null }) {
   return (
@@ -152,11 +150,8 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
         </div>
       </section>
 
-      {/* HOME-08: 훈련 기록은 첫 화면 바로 아래, 최신 이야기 앞(Master 결정). 값이 없으면 구역째 생략. */}
-      {training ? <HomeTraining card={training.card} /> : null}
-
-      {/* HOME-03: 도전 수치. 훈련 기록(값이 있을 때만) 다음, 최신 이야기 앞. 훈련 기록이 없으면 첫 화면 바로 아래다. */}
-      <HomeMetrics />
+      {/* HOME-03: 도전 수치(첫 화면 바로 아래, 최신 이야기 앞). HOME-08 훈련 기록 카드는 이 구역의 출항 전 묶음 안(12-11), 값이 없으면 카드 생략. */}
+      <HomeMetrics trainingCard={training?.card ?? null} />
 
       {/* HOME-06 D2: 최신 이야기는 기존 채널별 공개 글 그리드 바로 앞에 둔다(그리드·기존 자료 경로 유지). */}
       {latestStories ? <LatestStories data={latestStories} /> : null}

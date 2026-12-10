@@ -32,7 +32,7 @@ describe("홈 훈련 카드 연결", () => {
   it("승인본이 있으면 구역과 카드를 그린다: 출처 '관리자 입력 기록', 무기록은 '확인 중'", async () => {
     training.mockResolvedValue(approved);
     const h = await home();
-    expect(h).toContain('id="home-training-title"');
+    expect(h).toContain('id="home-training-card-title"');
     expect(text(h)).toContain("관리자 입력 기록 · ");
     expect(text(h)).toContain("오늘확인 중");
     expect(text(h)).not.toContain("관리자 입력 기록 기준");
@@ -47,7 +47,7 @@ describe("홈 훈련 카드 연결", () => {
     for (const impl of cases) {
       training.mockImplementation(impl);
       const h = await home();
-      expect(h).not.toContain('id="home-training-title"');
+      expect(h).not.toContain('id="home-training-card-title"');
       expect(h).toContain("<h1"); // 첫 화면은 그대로
     }
   });

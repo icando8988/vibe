@@ -1297,3 +1297,10 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-editor-fields textarea.ds-train-reason { min-height: 48px; field-sizing: content; max-height: 12em; }
 @media (prefers-reduced-motion: reduce) { .ds-train-fold > summary::after { transition: none; } }
 @media (forced-colors: active) { .ds-train-card, .ds-train-fold { border: 1px solid CanvasText; } }
+/* HOME-08 12-11: 훈련 기록 카드를 '출항 전 · 천 일 훈련' 묶음 안(목표 수치 아래)으로. 카드 테두리·여백은 그대로, 세 칸은 카드 폭 28rem 이하에서 접는다(700px 이하 규칙과 같은 모양, AGY-design msg_06206f366a52). */
+.ds-metric-train { container: home-train / inline-size; margin-top: 1.2rem; padding-top: 1.1rem; border-top: 1px solid var(--ds-line); }
+.ds-main .ds-metric-train-lead { margin: 0; font-weight: 750; color: var(--ds-ink); word-break: keep-all; overflow-wrap: anywhere; }
+.ds-metric-train .ds-train { margin-top: .9rem; }
+.ds-train-head :is(h3, h4) { margin: 0; font-size: 1.15rem; }
+@container (max-width: 28rem) { .ds-train-grid, .ds-train-grid:has(> div:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); gap: .2rem; } .ds-train-grid div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding-block: .55rem; border-top-width: 1px; } .ds-train-grid dd { margin: 0; text-align: right; margin-left: auto; } }
+@container home-train (max-width: 15rem) { .ds-metric-train > .ds-train { padding: .9rem 0 0; border-width: 1px 0 0; border-radius: 0; } .ds-metric-train .ds-train-grid div { display: block; } .ds-metric-train .ds-train-grid dd { text-align: left; } } /* 글자 200%로 칸이 글자 15개 폭보다 좁으면(묶음 여백 안이라 예전보다 약 80px 좁음) 카드 테두리와 안쪽 여백을 빼서 폭을 되찾고, 이름 아래 값 */
