@@ -352,6 +352,12 @@ describe("받기", () => {
     const badJson = await run({ f: badJsonFetch, calls: [] });
     expect(badJson).toEqual({ r: "failed", lines: ["[strava] sync_failed stage=list_body status=200"] });
     for (const x of [errLines, badJson.lines]) expect(x.join("\n")).not.toMatch(forbidden);
+    // 403 본문의 고정 오류 이름만 덧붙임(message 등 다른 글은 버림)
+    const inactive = await run(fakeFetch([[/athlete\/activities/, "GET", { status: 403, body: { message: "Forbidden fake-access-token-0001", errors: [{ resource: "Application", field: "Status", code: "Inactive" }] } }]]));
+    expect(inactive).toEqual({ r: "failed", lines: ["[strava] sync_failed stage=list_status status=403 errors=Application/Status/Inactive"] });
+    const scopeErr = await run(fakeFetch([[/athlete\/activities/, "GET", { status: 403, body: { message: "Authorization Error", errors: [{ resource: "AccessToken", field: "activity:read_permission", code: "missing" }, { resource: "x y fake-refresh", field: 1, code: "a".repeat(41) }, { resource: "A", field: "B", code: "C" }, { resource: "D", field: "E", code: "F" }] } }]]));
+    expect(scopeErr.lines).toEqual(["[strava] sync_failed stage=list_status status=403 errors=AccessToken/activity:read_permission/missing,A/B/C"]);
+    for (const x of [inactive, scopeErr]) expect(x.lines.join("\n")).not.toMatch(forbidden);
     // 성공이면 아무것도 남기지 않음, log가 없거나 던져도 결과는 같음
     const ok = await run(fakeFetch([[/athlete\/activities/, "GET", { status: 200, body: FX.activities }]]));
     expect(ok).toEqual({ r: "synced", lines: [] });

@@ -102,13 +102,30 @@ export const STRAVA_FAIL_STAGES = [
   "list_status",
 ] as const;
 export type StravaFailStage = (typeof STRAVA_FAIL_STAGES)[number];
-export function stravaFailLine(stage: StravaFailStage, status?: number): string {
+export function stravaFailLine(stage: StravaFailStage, status?: number, errors?: readonly string[]): string {
   const st = typeof status === "number" && Number.isSafeInteger(status) ? ` status=${status}` : "";
-  return `[strava] sync_failed stage=${stage}${st}`;
+  const er = errors && errors.length ? ` errors=${errors.join(",")}` : "";
+  return `[strava] sync_failed stage=${stage}${st}${er}`;
 }
-function logFail(deps: StravaDeps, stage: StravaFailStage, status?: number): void {
+
+/** Strava 실패 응답의 errors 배열에서 고정 오류 이름(resource/field/code)만 꺼낸다.
+ *  예: Application/Status/Inactive, AccessToken/activity:read_permission/missing.
+ *  영문·숫자·_ : . - 만, 칸마다 40자, 최대 3개. 그 밖의 글(message 등)은 버린다. */
+const ERR_TOKEN = /^[A-Za-z0-9_:.-]{1,40}$/;
+export function stravaErrorCodes(body: unknown): string[] {
+  if (!isObj(body) || !Array.isArray(body.errors)) return [];
+  const out: string[] = [];
+  for (const e of body.errors.slice(0, 3)) {
+    if (!isObj(e)) continue;
+    const parts = [e.resource, e.field, e.code].map((v) => (typeof v === "string" && ERR_TOKEN.test(v) ? v : "?"));
+    if (parts.every((p) => p === "?")) continue;
+    out.push(parts.join("/"));
+  }
+  return out;
+}
+function logFail(deps: StravaDeps, stage: StravaFailStage, status?: number, errors?: readonly string[]): void {
   try {
-    deps.log?.(stravaFailLine(stage, status));
+    deps.log?.(stravaFailLine(stage, status, errors));
   } catch {
     // 기록 실패는 무시
   }
@@ -513,7 +530,7 @@ export async function verifyDeauth(deps: StravaDeps, athleteId: string): Promise
   return !d.error && d.data === true ? "deauthorized" : "unverified";
 }
 
-async function apiGet(deps: StravaDeps, client: RpcClient, token: string, path: string): Promise<{ status: number; body: unknown } | null> {
+async function apiGet(deps: StravaDeps, client: RpcClient, token: string, path: string): Promise<{ status: number; body: unknown; errors?: string[] } | null> {
   const res = await call(deps, `${STRAVA_API}${path}`, { method: "GET", headers: { authorization: `Bearer ${token}` } });
   if (!res) return null;
   const pause = rateLimitPause(res.status, res.headers, deps.now());
@@ -526,6 +543,13 @@ async function apiGet(deps: StravaDeps, client: RpcClient, token: string, path: 
       // 본문 형식 오류: 응답은 왔으므로 null(닿지 못함) 대신 상태 번호와 빈 본문을 돌려준다.
       // 받기는 list_body로 실패, 대기열 상세는 parseActivity(null)=null이라 전과 같이 실패로 센다.
       return { status: res.status, body: null };
+    }
+  } else if (res.status !== 429) {
+    // 실패 응답: 본문은 돌려주지 않고 고정 오류 이름만 꺼낸다(진단 기록용).
+    try {
+      return { status: res.status, body: null, errors: stravaErrorCodes(await res.json()) };
+    } catch {
+      return { status: res.status, body: null, errors: [] };
     }
   }
   return { status: res.status, body };
@@ -579,7 +603,7 @@ export async function syncRecent(deps: StravaDeps, client: RpcClient, opts: { fo
     return "needs_reauth";
   }
   if (r.status !== 200 || !Array.isArray(r.body)) {
-    logFail(deps, r.status !== 200 ? "list_status" : "list_body", r.status);
+    logFail(deps, r.status !== 200 ? "list_status" : "list_body", r.status, r.errors);
     return "failed";
   }
   const keep: string[] = [];
