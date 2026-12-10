@@ -36,12 +36,13 @@ describe("HOME-02 홈 히어로 연결", () => {
   });
 
   it("히어로에 남은 날·D-N/D+·출항 time이 새지 않음", () => {
-    const hero = html.match(/<section class="ds-hero ds-hero--photo"[\s\S]*?<\/section>/)?.[0] ?? "";
+    const hero = html.match(/<section class="ds-hero ds-hero--photo ds-hero--portrait"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(hero).toContain("ds-hero-photo-facts");
     expect(hero).not.toMatch(/D[-+]\d|D-DAY|출항까지|출항한 지|<time/);
   });
 
   it("브랜드·날짜 아닌 히어로 문구 유지", () => {
-    expect(html).toContain('<p class="ds-hero-photo-kicker">자전거 세계일주 · 출발 준비 중</p>');
+    expect(html).toContain('<p class="ds-hero-photo-kicker" lang="en">Wonderful_Odyssey</p>'); // 주인님 12-10 큰 문구 변경(FRONT-HOME-HERO-B)
     expect(html).toContain("지구 한 바퀴,");
     expect(html).toContain("원더풀의 자전거 세계일주 도전 계획.");
     expect(html).not.toContain("원민철");

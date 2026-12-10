@@ -16,6 +16,6 @@ describe("홈 지구본 정리", () => {
     const css = readFileSync(join(root, "src/styles/design.css"), "utf8");
     expect(css).toContain(".ds-hero.ds-hero--photo {");
     expect(css).toContain(".ds-hero-photo-media img {");
-    expect(readFileSync(join(root, "src/components/project-home.tsx"), "utf8")).toContain('className="ds-hero ds-hero--photo"');
+    expect(readFileSync(join(root, "src/components/project-home.tsx"), "utf8")).toContain('className="ds-hero ds-hero--photo ds-hero--portrait"'); // FRONT-HOME-HERO-B(12-10): 글자 규칙은 --photo 그대로, 수정자 --portrait로 바탕 사진 뺌
   });
 });

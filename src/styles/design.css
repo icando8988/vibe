@@ -258,6 +258,45 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
   .ds-hero--photo::before { background: linear-gradient(0deg, rgba(7, 17, 31, .94) 0%, rgba(7, 17, 31, .82) 55%, rgba(7, 17, 31, .4) 100%); }
   .ds-photo-prep img { aspect-ratio: 4 / 3; }
 }
+/* DESIGN-HOME-HERO-PORTRAIT-PROTO-20261210 R3: 홈 히어로 B안(주인님 12-10 확정). 굽은 산길 뒷모습 크게 + 상생의 손 작게.
+   기존 .ds-hero--photo 글자 규칙을 그대로 쓰고 수정자로 바탕 사진을 뺀다. 사진 위 글 없음(DEC-IMAGE-NO-CAPTION).
+   칸 배치는 flex-wrap(글자 200%에서 사진 0×0 막음). 원본 사진 D:/PDS/Photo 보존, 가공본만 사용. */
+.ds-hero.ds-hero--portrait { --photo-gold: #e2c68c; --photo-line: rgba(226, 198, 140, .5); padding-block: 5.2rem 4.6rem; background: radial-gradient(120% 90% at 85% 8%, #16324a 0%, var(--photo-bg) 60%); border-bottom: 1px solid rgba(226, 198, 140, .22); }
+.ds-hero--portrait::before { content: none; }
+.ds-hero--portrait .ds-hero-photo-kicker::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--photo-gold) 25%, transparent); }
+.ds-main .ds-hero--portrait h1 { text-shadow: none; } /* 사이트는 시스템 글꼴만 써서 세리프는 넣지 않음(새 글꼴은 별도 결정) */
+.ds-main .ds-hero--portrait h1 [lang="en"] { font-size: min(1em, 15vw); } /* R3: 글자 200%·좁은 폭에서 mission 글자 끊김 막음(보통 크기에선 1em 그대로) */
+.ds-hero--portrait .ds-hero-photo-facts { border-top-color: var(--photo-line); }
+.ds-main .ds-hero--portrait .ds-button--primary, .ds-main .ds-hero--portrait .ds-button--secondary { border-radius: 2px; }
+.ds-main .ds-hero--portrait .ds-button--primary:hover { background: color-mix(in srgb, var(--photo-gold) 82%, #fff); border-color: color-mix(in srgb, var(--photo-gold) 82%, #fff); }
+.ds-main .ds-hero--portrait .ds-button--secondary { border-color: var(--photo-line); }
+
+/* 글 옆 액자 사진. 자리가 모자라면 사진이 글 아래로 내려간다 */
+.ds-hero-portrait-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 3.5rem; }
+.ds-hero-portrait-grid > .ds-hero-photo-copy { flex: 1 1 26rem; max-width: 36rem; min-width: 0; }
+.ds-hero-portrait-figure { position: relative; flex: 1 1 21rem; max-width: 28rem; min-width: 0; margin: 0 auto; padding: 0 0 3.4rem 3.4rem; box-sizing: border-box; }
+.ds-hero-portrait-figure::before { content: ""; position: absolute; top: -.9rem; right: -.9rem; bottom: 4.3rem; left: 4.3rem; border: 1px solid var(--photo-line); pointer-events: none; }
+.ds-hero-portrait-main, .ds-hero-portrait-sub { display: block; }
+.ds-hero-portrait-main img { position: relative; display: block; width: 100%; max-width: none; height: auto; aspect-ratio: 4 / 5; object-fit: cover; box-shadow: 0 2.4rem 4.8rem -1.8rem rgba(0, 0, 0, .75); }
+.ds-hero-portrait-sub { position: absolute; left: 0; bottom: 0; width: 42%; }
+.ds-hero-portrait-sub img { display: block; width: 100%; max-width: none; height: auto; aspect-ratio: 4 / 5; object-fit: cover; box-sizing: border-box; border: 5px solid var(--photo-bg); outline: 1px solid var(--photo-line); box-shadow: 0 1.6rem 3.2rem -1rem rgba(0, 0, 0, .8); }
+.ds-hero-portrait-figure--wide { flex-basis: 24rem; max-width: 34rem; }
+.ds-hero-portrait-figure--wide .ds-hero-portrait-main img { aspect-ratio: 4 / 3; object-position: 50% 60%; }
+.ds-hero-portrait-figure--wide .ds-hero-portrait-sub { width: 34%; }
+@media (max-width: 700px) {
+  .ds-hero.ds-hero--portrait { padding-block: 3.2rem 3.4rem; }
+  .ds-hero-portrait-figure { padding: 0 0 2.4rem 2.4rem; }
+  .ds-hero-portrait-figure::before { top: -.6rem; right: -.6rem; bottom: 3rem; left: 3rem; }
+}
+@media (max-width: 300px) {
+  .ds-hero-portrait-figure, .ds-hero-portrait-figure--wide { padding: 0 0 1.4rem 1.4rem; }
+  .ds-hero-portrait-figure::before { display: none; }
+  .ds-hero-portrait-sub img { border-width: 3px; }
+}
+@media (forced-colors: active) {
+  .ds-hero.ds-hero--portrait { background: Canvas; color: CanvasText; }
+  .ds-hero-portrait-figure::before { display: none; }
+}
 /* HOME-03 도전 수치: 훈련 목표(출항 전)와 여정 계획(출항 뒤)을 묶음 카드로 나눈다. 꼬리표(목표·계획·추정)는 글자로 구분하고 색은 보조다. 화면에서는 꼬리표→숫자→이름→설명 순, 소스는 이름→값(숫자+꼬리표)→설명 순. (Design HOME-WORDBREAK-METRICS-20261129 css.diff에서 수치 규칙만 옮김) */
 .ds-metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.2rem; margin: 1.6rem 0 1rem; }
 .ds-metric-group { margin: 0; padding: min(1.3rem, 9%); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); background: white; }

@@ -122,16 +122,13 @@ export function HomeMetrics() {
 export function ProjectHome({ channelFeeds = [], latestStories = null, training = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null }) {
   return (
     <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
-      {/* DESIGN-HOME-PHOTO-REVISION-102: 097 "지구 한 바퀴" 문구 유지, 배경을 실사 사진(분위기 연출용)으로 교체. 사진은 장식(alt=""), 정보는 텍스트로 전달. */}
-      <section className="ds-hero ds-hero--photo" aria-labelledby="home-title">
-        <picture className="ds-hero-photo-media">
-          <source srcSet="/images/home/home-hero-gravel-trail.webp" type="image/webp" />
-          <img src="/images/home/home-hero-gravel-trail.jpg" alt="" width={1080} height={1080} fetchPriority="high" decoding="async" />
-        </picture>
-        <div className="ds-container ds-hero-photo-grid">
+      {/* FRONT-HOME-HERO-B(12-10, 주인님 B안 확정·큰 문구 변경, Design DESIGN-HOME-HERO-PORTRAIT-PROTO R3): 바탕 사진을 빼고 글 옆 액자 사진 두 장(굽은 산길 크게, 상생의 손 작게).
+          인물 사진은 내용 사진이라 alt를 쓴다. 사진 위 글 없음(DEC-IMAGE-NO-CAPTION). 첫 화면이라 lazy 없이 큰 사진만 fetchPriority. 원본은 D:/PDS/Photo 보존, 가공본만 public에. */}
+      <section className="ds-hero ds-hero--photo ds-hero--portrait" aria-labelledby="home-title">
+        <div className="ds-container ds-hero-portrait-grid">
           <div className="ds-hero-photo-copy">
-            <p className="ds-hero-photo-kicker">자전거 세계일주 · 출발 준비 중</p>
-            <h1 id="home-title"><span className="ds-hero-photo-line">지구 한 바퀴,</span> <span className="ds-hero-photo-line"><span className="ds-hero-photo-accent">페달</span>로 잇습니다.</span></h1>
+            <p className="ds-hero-photo-kicker" lang="en">Wonderful_Odyssey</p>
+            <h1 id="home-title"><span className="ds-hero-photo-line">지구 한 바퀴,</span> <span className="ds-hero-photo-line"><span className="ds-hero-photo-accent">페달</span>로 잇는</span> <span className="ds-hero-photo-line" lang="en">mission</span></h1>
             <p className="ds-lead">원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 {breakAfterDots('블로그·Threads·Instagram에')} 남길 계획입니다.</p>
             <dl className="ds-hero-photo-facts">
               <HomeDepartureFact departureDate={HOME_DEPARTURE_DATE} />
@@ -142,6 +139,16 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
             </div>
             <p className="ds-hero-note">게시가 확인된 글만 아래에 모아 보여드리고, 채널별 준비 상태도 함께 안내합니다. 구독·신청 기능은 없습니다.</p>
           </div>
+          <figure className="ds-hero-portrait-figure ds-hero-portrait-figure--wide">
+            <picture className="ds-hero-portrait-main">
+              <source type="image/webp" srcSet="/images/home/home-hero-portrait-road-sm.webp 960w, /images/home/home-hero-portrait-road.webp 1920w" sizes="(max-width: 700px) calc(100vw - 4.5rem), 34rem" />
+              <img src="/images/home/home-hero-portrait-road.jpg" srcSet="/images/home/home-hero-portrait-road-sm.jpg 960w, /images/home/home-hero-portrait-road.jpg 1920w" sizes="(max-width: 700px) calc(100vw - 4.5rem), 34rem" alt="파란 자전거 길 선을 따라 굽은 산길을 달리는 짐 자전거 뒷모습" width={1920} height={1000} fetchPriority="high" decoding="async" />
+            </picture>
+            <picture className="ds-hero-portrait-sub">
+              <source type="image/webp" srcSet="/images/home/home-hero-portrait-hand-sm.webp 600w, /images/home/home-hero-portrait-hand.webp 1200w" sizes="(max-width: 700px) 40vw, 12rem" />
+              <img src="/images/home/home-hero-portrait-hand.jpg" srcSet="/images/home/home-hero-portrait-hand-sm.jpg 600w, /images/home/home-hero-portrait-hand.jpg 1200w" sizes="(max-width: 700px) 40vw, 12rem" alt="호미곶 상생의 손 조형물 앞에서 손바닥으로 조형물을 가리키는 자전거 차림의 원더풀" width={1200} height={1500} decoding="async" />
+            </picture>
+          </figure>
         </div>
       </section>
 
