@@ -358,6 +358,44 @@ describe("10 웹훅", () => {
     expect(r).toMatchObject({ status: 200, queued: true });
     expect(allText(db.calls)).not.toContain("가짜 제목");
   });
+  it("알림 보강: 칸 하나만 틀려도 400이고 DB 호출 0, DB 오류는 500 retry, DB 없음은 200, 이상한 선수 번호면 확인 안 넘김", async () => {
+    const ev = { object_type: "activity", object_id: 990000000001, aspect_type: "create", owner_id: 900000001, subscription_id: 777, event_time: 1765000000 };
+    const db = fakeDb();
+    const d = deps({ db });
+    const bad: [string, Record<string, unknown>][] = [
+      ["종류 비움", { aspect_type: null }],
+      ["종류 숫자", { aspect_type: 1 }],
+      ["대상 비움", { object_type: undefined }],
+      ["시각 0", { event_time: 0 }],
+      ["시각 음수", { event_time: -1 }],
+      ["시각 소수", { event_time: 1765000000.5 }],
+      ["시각 글자", { event_time: "1765000000" }],
+      ["시각 너무 큼", { event_time: 2 ** 53 }],
+      ["번호 비움", { object_id: null }],
+      ["선수 비움", { owner_id: undefined }],
+      ["구독 비움", { subscription_id: null }],
+    ];
+    for (const [name, patch] of bad) {
+      const r = await handleWebhookPost(d, JSON.stringify({ ...ev, ...patch }));
+      expect(r.status, name).toBe(400);
+    }
+    expect((await handleWebhookPost(d, "[]")).status).toBe(400);
+    expect((await handleWebhookPost(d, "null")).status).toBe(400);
+    expect(db.calls).toHaveLength(0);
+    // DB 오류(함수 없음 등) → 500 retry(Strava가 다시 보냄), 응답 뒤 작업 없음
+    const broken = fakeDb({ [STRAVA_RPC.receive]: undefined });
+    const r500 = await handleWebhookPost(deps({ db: broken }), JSON.stringify(ev));
+    expect(r500).toEqual({ status: 500, body: { error: "retry" } });
+    // DB 연결 자체가 없으면(설정 전) 200으로 받고 아무것도 안 함
+    const none = await handleWebhookPost({ ...deps({ db }), getClient: () => null }, JSON.stringify(ev));
+    expect(none).toEqual({ status: 200, body: { ok: true } });
+    // DB가 확인 필요를 돌려줘도 선수 번호 모양이 틀리면 확인을 넘기지 않음
+    for (const athlete_id of [null, "", "abc", "-1"]) {
+      const odd = fakeDb({ [STRAVA_RPC.receive]: () => ({ result: "verify_deauth", athlete_id }) });
+      const r = await handleWebhookPost(deps({ db: odd }), JSON.stringify(ev));
+      expect(r, String(athlete_id)).toEqual({ status: 200, body: { ok: true } });
+    }
+  });
 });
 
 describe("9 연결 끊기, 2 다른 관리자", () => {

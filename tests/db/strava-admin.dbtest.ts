@@ -237,6 +237,45 @@ describe("웹훅: 위조 무시, 삭제·철회 즉시, 대기열", () => {
 });
 
 describe("9 연결 끊기, 13 갱신 경합", () => {
+  it("알림 보강: 맞는 구독이어도 활동이 아니거나 번호·종류·시각이 틀리면 ignored(표 변화 0), 마지막 웹훅 시각은 맞는 구독일 때만, 없는 활동 삭제도 deleted", async () => {
+    await reset();
+    await save(U.A);
+    expect(await svc("strava_service_note", [false, null, "777"])).toBe(true);
+    await put("990000000801", "Ride", await kstDate(0), 5000);
+    const last = async () => (await one("select last_webhook_at from private.strava_connection")).last_webhook_at;
+    // 맞지 않는 구독은 마지막 웹훅 시각도 안 바꿈
+    expect(await receive({ sub: "778", id: "990000000802" })).toEqual({ result: "ignored" });
+    expect(await last()).toBeNull();
+    const raw = (p: unknown[]) => svc("strava_service_receive_event", p) as Promise<J>;
+    const cases: [string, unknown[]][] = [
+      ["선수 바뀜(철회 아님)", ["athlete", ATH, "update", ATH, "777", 1765000300, false]],
+      ["모르는 대상", ["route", "990000000801", "delete", ATH, "777", 1765000300, false]],
+      ["대상 비움", [null, "990000000801", "delete", ATH, "777", 1765000300, false]],
+      ["번호 비움", ["activity", null, "create", ATH, "777", 1765000300, false]],
+      ["번호 0", ["activity", "0", "delete", ATH, "777", 1765000300, false]],
+      ["번호 음수", ["activity", "-5", "delete", ATH, "777", 1765000300, false]],
+      ["모르는 종류", ["activity", "990000000803", "rename", ATH, "777", 1765000300, false]],
+      ["시각 비움", ["activity", "990000000803", "create", ATH, "777", null, false]],
+      ["시각 0", ["activity", "990000000803", "update", ATH, "777", "0", false]],
+      ["철회 칸 비움 = 철회 아님", ["activity", "990000000804", "rename", ATH, "777", 1765000300, null]],
+    ];
+    for (const [name, p] of cases) expect(await raw(p), name).toEqual({ result: "ignored" });
+    // 알려진 낮은 결함: 종류가 null이면 `not in`이 NULL이라 걸러지지 않고 대기열 insert에서 NOT NULL 오류(전체 되돌림, 표 변화 0).
+    // 웹훅 경로는 parseWebhookEvent가 종류를 글자로 강제해 여기까지 오지 못한다(서버 시험 "모양 틀리면 400").
+    // 고칠 때는 새 migration에서 coalesce(p_aspect_type, '') not in (...)로 바꾸고 이 단언을 ignored로 바꾼다.
+    await expect(raw(["activity", "990000000803", null, ATH, "777", 1765000300, false])).rejects.toThrow(/aspect_type/);
+    expect(await count("private.strava_activities")).toBe(1);
+    expect(await count("private.strava_webhook_events")).toBe(0);
+    expect(await count("private.strava_connection")).toBe(1);
+    // 맞는 구독의 이벤트는(무시되더라도) 마지막 웹훅 시각을 남김: 구독이 살아 있다는 표시
+    expect(await last()).not.toBeNull();
+    // 없는 활동 삭제는 오류 없이 deleted, 있는 활동은 그대로
+    expect(await receive({ aspect: "delete", id: "990000000999" })).toEqual({ result: "deleted" });
+    expect(await count("private.strava_activities")).toBe(1);
+    // 철회 칸 true는 대상·종류와 상관없이 확인 필요(삭제 0)
+    expect(await raw(["activity", "990000000801", "delete", ATH, "777", 1765000300, true])).toEqual({ result: "verify_deauth", athlete_id: ATH });
+    expect(await count("private.strava_activities")).toBe(1);
+  });
   it("R2 끊기는 연결한 본인만(결정 12-10): 다른 관리자는 FORBIDDEN이고 아무것도 안 지워짐, 본인은 사유 필요, 모두 지움", async () => {
     await reset();
     await save(U.A);
