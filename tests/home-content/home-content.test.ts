@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProjectHome } from "@/components/project-home";
-import { checkHomeContentInput, HOME_CONTENT_DEFAULTS, parseHomeContent, type HomeContentInput } from "@/lib/content/home-content";
+import { checkHomeContentInput, HOME_CONTENT_DEFAULTS, HOME_CONTENT_LEGACY_NOTE, parseHomeContent, type HomeContentInput } from "@/lib/content/home-content";
 import { JOURNEY_PLAN_KM, JOURNEY_PLAN_SCOPE_LABEL, JOURNEY_SEGMENTS, TRAINING_DAILY_METERS, TRAINING_DAYS, TRAINING_GOAL_METERS } from "@/lib/content/training-public";
 import { DEPARTURE_DATE_TBD } from "@/lib/domain/departure-countdown";
 import { loadHomeContent, HOME_CONTENT_PUBLIC_RPC } from "@/server/public-feed/home-content-source-core";
@@ -68,7 +68,8 @@ describe("기본값 = 지금 홈", () => {
     expect(html).toContain('<h1 id="home-title"><span class="ds-hero-photo-line">지구 한 바퀴,</span> <span class="ds-hero-photo-line"><span class="ds-hero-photo-accent">페달</span>로 잇는</span> <span class="ds-hero-photo-line" lang="en">mission</span></h1>');
     expect(html).toContain('<p class="ds-lead">원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·<wbr/>Threads·<wbr/>Instagram에 남길 계획입니다.</p>');
     expect(html).toContain('<div><dt>부산항 출항 예정일</dt><dd><span class="ds-date-tbd">202X년 xx월 xx일</span><span class="ds-visually-hidden">(미정)</span></dd></div>');
-    expect(html).toContain('<p class="ds-hero-note">게시가 확인된 글만 아래에 모아 보여드리고, 채널별 준비 상태도 함께 안내합니다. 구독·신청 기능은 없습니다.</p>');
+    // R4: 글 목록이 /latest-content로 옮겨져 안내문 기본값이 바뀌었다(Master msg_058ed3ae5818)
+    expect(html).toContain('<p class="ds-hero-note">게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다. 구독·신청 기능은 없습니다.</p>');
     expect(html).toContain('<p class="ds-eyebrow">숫자로 보는 도전</p><h2 id="metrics-title">출항 전에는 훈련으로, 출항 뒤에는 길 위에서</h2>');
     expect(html).toContain('38,500<small aria-hidden="true">km</small>');
     expect(html).toContain("하루 38.5km × 1,000일");
@@ -92,11 +93,37 @@ describe("기본값 = 지금 홈", () => {
   });
 
   it("migration 기본 행에 같은 글이 들어 있고, 기본값 자체가 검사를 통과한다", () => {
-    for (const s of [D.hero.eyebrow, ...D.hero.titleLines, D.hero.titleAccent!, D.hero.lead, D.hero.departureLabel, D.hero.note!, D.metrics.eyebrow, D.metrics.title, D.metrics.journeyPlanScopeLabel]) {
+    // R4: migration 기본 행의 안내문은 옛 기본값(HOME_CONTENT_LEGACY_NOTE), ctaLabel은 없다 → 읽을 때 올린다(아래 시험)
+    for (const s of [D.hero.eyebrow, ...D.hero.titleLines, D.hero.titleAccent!, D.hero.lead, D.hero.departureLabel, HOME_CONTENT_LEGACY_NOTE, D.metrics.eyebrow, D.metrics.title, D.metrics.journeyPlanScopeLabel]) {
       expect(SQL).toContain(`'${s}'`);
     }
+    expect(SQL).not.toContain("ctaLabel");
     expect(checkHomeContentInput(defaultsInput())).toBeNull();
     expect(Object.isFrozen(D) && Object.isFrozen(D.hero) && Object.isFrozen(D.hero.titleLines)).toBe(true);
+  });
+
+  it("R4 옛 저장 자료 올리기: ctaLabel 없으면 기본값, 옛 기본 안내문만 새 문구로, 고친 안내문·null·ctaLabel은 그대로", () => {
+    const pub = (hero: Record<string, unknown>) => ({ hero, metrics: { ...D.metrics } });
+    const oldHero: Record<string, unknown> = { ...D.hero, note: HOME_CONTENT_LEGACY_NOTE };
+    delete oldHero.ctaLabel;
+    expect(parseHomeContent(pub(oldHero))).toEqual({ ...D, hero: { ...D.hero } });
+    expect(parseHomeContent(pub({ ...oldHero, note: "직접 쓴 안내" }))!.hero).toMatchObject({ note: "직접 쓴 안내", ctaLabel: "최신콘텐츠 보기" });
+    expect(parseHomeContent(pub({ ...oldHero, note: null }))!.hero.note).toBeNull();
+    expect(parseHomeContent(pub({ ...oldHero, note: HOME_CONTENT_LEGACY_NOTE + " " }))).toBeNull(); // 다듬지 않는다(앞뒤 공백은 검사가 막음)
+    expect(parseHomeContent(pub({ ...D.hero, ctaLabel: "새 글 모아 보기" }))!.hero.ctaLabel).toBe("새 글 모아 보기");
+    for (const bad of [null, "", " 보기", "가".repeat(31), 3]) expect(parseHomeContent(pub({ ...D.hero, ctaLabel: bad })), String(bad)).toBeNull();
+    expect(parseHomeContent(pub({ ...D.hero, ctaLabel: "가".repeat(30) }))).not.toBeNull();
+    expect(checkHomeContentInput({ hero: oldHero, metrics: defaultsInput().metrics } as unknown as HomeContentInput)).toBe("invalid_shape"); // 저장은 늘 8개 키
+  });
+
+  it("R4 양식: heroCtaLabel 칸이 있으면 그 값(빈 값이면 too_long·문제 칸 heroCtaLabel), 칸이 없으면 기본값", () => {
+    const withCta = (v: string) => form({ ...FULL, heroCtaLabel: v });
+    const ok = parseHomeContentForm(withCta("  새 글 모아 보기 "));
+    expect(ok.ok && ok.params.p_content.hero.ctaLabel).toBe("새 글 모아 보기");
+    expect(parseHomeContentForm(withCta(""))).toEqual({ ok: false, notice: "too_long", fields: ["heroCtaLabel"] });
+    expect(parseHomeContentForm(withCta("가".repeat(31)))).toEqual({ ok: false, notice: "too_long", fields: ["heroCtaLabel"] });
+    const none = parseHomeContentForm(form(FULL));
+    expect(none.ok && none.params.p_content.hero.ctaLabel).toBe("최신콘텐츠 보기");
   });
 });
 

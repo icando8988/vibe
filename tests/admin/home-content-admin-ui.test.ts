@@ -45,7 +45,7 @@ const asForm = (m: Map<string, string>) => ({ get: (k: string) => m.get(k) ?? nu
 const CUSTOM: HomeContent = {
   hero: {
     eyebrow: "Odyssey 2030", titleLines: ["바다 건너,", "Ride on"], titleAccent: "Ride", lead: "새 소개·문구입니다.",
-    departureLabel: "출항일", departureDate: "2029-03-15", note: null,
+    departureLabel: "출항일", departureDate: "2029-03-15", note: null, ctaLabel: "최신콘텐츠 보기", // R4: 양식에 칸이 붙기 전엔 기본값으로 저장
   },
   metrics: {
     eyebrow: "숫자", title: "새 구역 제목", trainingDailyMeters: 40_250, trainingDays: 900, trainingGoalMeters: 36_225_000,
@@ -211,5 +211,28 @@ describe("공개 홈 연결", () => {
   it("강조 글이 없거나 제목에 없으면 강조 없이 그린다", () => {
     const html = renderToStaticMarkup(createElement(ProjectHome, { content: { ...CUSTOM, hero: { ...CUSTOM.hero, titleAccent: null } } }));
     expect(html).not.toContain("ds-hero-photo-accent");
+  });
+});
+
+describe("최신콘텐츠 버튼 문구(LATEST-CONTENT R4, 칸 heroCtaLabel)", () => {
+  const withCta = (ctaLabel: string): HomeContent => ({ ...HOME_CONTENT_DEFAULTS, hero: { ...HOME_CONTENT_DEFAULTS.hero, ctaLabel } });
+
+  it("출항일 칸 제목 다음, 보조 안내 문구 앞에 칸이 있고 저장하면 그 값이 그대로 간다", () => {
+    const html = form(data(withCta("새 글 모아 보기")));
+    const tag = /<input id="he-heroCtaLabel"[^>]*>/.exec(html)?.[0] ?? "";
+    for (const a of ['name="heroCtaLabel"', 'value="새 글 모아 보기"', 'maxLength="30"', 'aria-describedby="he-heroCtaLabel-hint"']) expect(tag).toContain(a);
+    expect(html).toContain('<span class="ds-unit-suffix" aria-hidden="true">/latest-content</span>');
+    expect(html.indexOf('name="departureLabel"')).toBeLessThan(html.indexOf('name="heroCtaLabel"'));
+    expect(html.indexOf('name="heroCtaLabel"')).toBeLessThan(html.indexOf('name="heroNote"'));
+    const fd = submitted(html);
+    const parsed = parseHomeContentForm({ get: (k: string) => fd.get(k) ?? null });
+    expect(parsed.ok && parsed.params.p_content.hero.ctaLabel).toBe("새 글 모아 보기");
+  });
+
+  it("홈 첫 단추 글자는 hero.ctaLabel, 주소는 /latest-content 고정", () => {
+    const html = renderToStaticMarkup(createElement(ProjectHome, { content: withCta("새 글 모아 보기") }));
+    expect(html).toContain('<a class="ds-button ds-button--primary" href="/latest-content">새 글 모아 보기 <span aria-hidden="true">→</span></a>');
+    const def = renderToStaticMarkup(createElement(ProjectHome, {}));
+    expect(def).toContain('href="/latest-content">최신콘텐츠 보기 <span aria-hidden="true">→</span></a>');
   });
 });

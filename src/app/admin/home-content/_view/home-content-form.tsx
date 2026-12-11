@@ -139,6 +139,14 @@ export function HomeContentForm({ data, action }: { data: HomeContentAdminData; 
               </Field>
               {text("departureLabel", "출항일 칸 제목", L.departureLabel, "예: 부산항 출항 예정일")}
             </div>
+            {/* LATEST-CONTENT R4(12-12, AGY 시안 DESIGN-ADMIN-LATEST-CONTENT-20261211 R2): 홈 첫 단추 글자만 바꾼다. 연결 주소는 /latest-content 고정(뒤붙이는 보이기만). */}
+            <Field id="he-heroCtaLabel" label="최신콘텐츠 버튼 문구" hint={`홈 첫 화면 첫 단추 글자 · 1~${L.ctaLabel}자 · 연결 주소는 바뀌지 않습니다`} error={bad("heroCtaLabel")} wide>
+              <div className="ds-unit-box ds-unit-box--wrap">
+                <input id="he-heroCtaLabel" name="heroCtaLabel" type="text" autoComplete="off" maxLength={L.ctaLabel} value={v.heroCtaLabel}
+                  onChange={(e) => set("heroCtaLabel", e.target.value)} aria-invalid={bad("heroCtaLabel") || undefined} aria-describedby={described("he-heroCtaLabel", true, bad("heroCtaLabel"))} />
+                <span className="ds-unit-suffix" aria-hidden="true">/latest-content</span>
+              </div>
+            </Field>
             {area("heroNote", "보조 안내 문구", L.note, 2, `비우면 홈에서 이 줄을 뺍니다 · ${L.note}자 이내`)}
           </div>
         </section>

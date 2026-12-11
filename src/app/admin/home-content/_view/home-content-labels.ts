@@ -17,6 +17,7 @@ export type HomeContentFormValues = {
   departureTbd: boolean;
   departureDate: string;
   heroNote: string;
+  heroCtaLabel: string;
   metricsEyebrow: string;
   metricsTitle: string;
   trainingDailyKm: string;
@@ -45,6 +46,7 @@ export function formValuesOf(c: HomeContent): HomeContentFormValues {
     departureTbd: tbd,
     departureDate: tbd ? "" : c.hero.departureDate,
     heroNote: c.hero.note ?? "",
+    heroCtaLabel: c.hero.ctaLabel,
     metricsEyebrow: c.metrics.eyebrow,
     metricsTitle: c.metrics.title,
     trainingDailyKm: metersToKmText(c.metrics.trainingDailyMeters),
@@ -120,6 +122,7 @@ export const HOME_CONTENT_FIELD_LABEL: Record<string, string> = {
   departureLabel: "출항일 칸 제목",
   departureDate: "출항 예정일",
   heroNote: "보조 안내 문구",
+  heroCtaLabel: "최신콘텐츠 버튼 문구",
   metricsEyebrow: "구역 라벨",
   metricsTitle: "구역 제목",
   trainingDailyKm: "하루 거리",
@@ -140,6 +143,7 @@ const EVENT_KEY_LABEL: Record<string, string> = {
   "hero.departureLabel": "출항일 칸 제목",
   "hero.departureDate": "출항 예정일",
   "hero.note": "보조 안내 문구",
+  "hero.ctaLabel": "최신콘텐츠 버튼 문구",
   "metrics.eyebrow": "구역 라벨",
   "metrics.title": "구역 제목",
   "metrics.trainingDailyMeters": "하루 거리",

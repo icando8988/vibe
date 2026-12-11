@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { exec, freshDb, run, type Db } from "./harness.mjs";
-import { HOME_CONTENT_DEFAULTS, type HomeContentInput } from "../../src/lib/content/home-content";
+import { HOME_CONTENT_DEFAULTS, HOME_CONTENT_LEGACY_NOTE, parseHomeContent, type HomeContentInput } from "../../src/lib/content/home-content";
 
 const A = "00000000-0000-4000-8000-0000000081a1"; // 승인 관리자
 const B = "00000000-0000-4000-8000-0000000081b1"; // 다른 승인 관리자
@@ -66,13 +66,17 @@ afterAll(async () => {
 describe("홈 콘텐츠 공개 읽기", () => {
   it("적용 직후 공개값 = 앱 기본값(글자까지), anon 읽기, 저장자·시각 키 없음", async () => {
     const p = await pub();
-    expect(p).toEqual(HOME_CONTENT_DEFAULTS);
+    // R4: 저장 자료는 옛 모양(ctaLabel 없음·옛 안내문) 그대로, 앱이 올려 읽으면 새 기본값과 같다
+    const legacyHero: J = { ...HOME_CONTENT_DEFAULTS.hero, note: HOME_CONTENT_LEGACY_NOTE };
+    delete legacyHero.ctaLabel;
+    expect(p).toEqual({ ...HOME_CONTENT_DEFAULTS, hero: legacyHero });
+    expect(parseHomeContent(p)).toEqual(HOME_CONTENT_DEFAULTS);
     expect(Object.keys(p).sort()).toEqual(["hero", "metrics"]);
     expect(JSON.stringify(p)).not.toMatch(/updated|actor|version|reason/i);
     expect(await version()).toBe(1);
     const o = await overview();
     expect(o).toMatchObject({ version: 1, updatedAt: null, events: [] });
-    expect(o.content).toEqual(HOME_CONTENT_DEFAULTS);
+    expect(o.content).toEqual({ ...HOME_CONTENT_DEFAULTS, hero: legacyHero });
   });
 });
 
@@ -91,10 +95,11 @@ describe("관리자 저장", () => {
     const ev = await events();
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({ event_type: "content_saved", version: 2, actor_id: A, reason: "출항일 확정" });
-    expect(ev[0]!.changed_keys).toEqual(["hero.departureDate", "hero.titleLines", "metrics.trainingDailyMeters"]);
+    // R4: 첫 저장은 앱 기본값(새 안내문·ctaLabel)으로 보내므로 두 키도 바뀐 것으로 남는다
+    expect(ev[0]!.changed_keys).toEqual(["hero.ctaLabel", "hero.departureDate", "hero.note", "hero.titleLines", "metrics.trainingDailyMeters"]);
     expect((ev[0]!.before as J).hero).toMatchObject({ departureDate: "TBD" });
     const o = await overview(B);
-    expect(o).toMatchObject({ version: 2, events: [{ type: "content_saved", byMe: false, reason: "출항일 확정", changedKeys: ["hero.departureDate", "hero.titleLines", "metrics.trainingDailyMeters"] }] });
+    expect(o).toMatchObject({ version: 2, events: [{ type: "content_saved", byMe: false, reason: "출항일 확정", changedKeys: ["hero.ctaLabel", "hero.departureDate", "hero.note", "hero.titleLines", "metrics.trainingDailyMeters"] }] });
     expect(typeof o.updatedAt).toBe("string");
     expect((await overview(A)).events).toMatchObject([{ byMe: true }]);
   });

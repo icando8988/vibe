@@ -90,6 +90,7 @@ const ERROR_FIELDS: Record<HomeContentError, (i: HomeContentInput) => string[]> 
     if (bad(i.hero.titleAccent, L.titleAccent)) f.push("heroTitleAccent");
     if (bad(i.hero.lead, L.lead)) f.push("heroLead");
     if (bad(i.hero.departureLabel, L.departureLabel)) f.push("departureLabel");
+    if (bad(i.hero.ctaLabel, L.ctaLabel)) f.push("heroCtaLabel");
     if (bad(i.hero.note, L.note)) f.push("heroNote");
     if (bad(i.metrics.eyebrow, L.metricsEyebrow)) f.push("metricsEyebrow");
     if (bad(i.metrics.title, L.metricsTitle)) f.push("metricsTitle");
@@ -111,6 +112,9 @@ const bad = (notice: HomeContentNotice, ...fields: string[]): ParsedHomeContentF
  * - 모든 글 칸: 앞뒤의 공용 공백 목록(NBSP·전각 공백·BOM 포함)만 걷어 낸다(normalizeHomeFormText). 가운데 금지 글자는 검사가 막는다.
  * - heroTitleLines: 줄바꿈(\r\n·\n·\r·U+2028·U+2029)으로 나눠 줄마다 같은 정리를 하고 빈 줄은 버린다. 1~4줄.
  * - heroTitleAccent·heroNote: 빈 값이면 null. departureDate: 빈 값이면 "TBD".
+ * - heroCtaLabel(R4, 홈 첫 단추 글자): 1~30자, 칸이 있는데 비면 too_long(문제 칸 heroCtaLabel).
+ *   양식에 칸 자체가 없으면(fd.get이 null — Front 칸이 붙기 전 화면) 기본값 "최신콘텐츠 보기"로 저장한다.
+ *   새 칸이라 그 전에 관리자가 고친 값이 있을 수 없어 덮어쓸 값이 없다.
  * - trainingDailyKm: "38.5"(소수 셋째 자리까지) → 38500. 다른 숫자 칸은 쉼표 없는 정수.
  */
 export function parseHomeContentForm(fd: FormLike): ParsedHomeContentForm {
@@ -143,6 +147,7 @@ export function parseHomeContentForm(fd: FormLike): ParsedHomeContentForm {
       departureLabel: str(fd.get("departureLabel")),
       departureDate: optional(fd.get("departureDate")) ?? "TBD",
       note: optional(fd.get("heroNote")),
+      ctaLabel: fd.get("heroCtaLabel") === null ? HOME_CONTENT_DEFAULTS.hero.ctaLabel : str(fd.get("heroCtaLabel")),
     },
     metrics: {
       eyebrow: str(fd.get("metricsEyebrow")),

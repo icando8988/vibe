@@ -1504,6 +1504,10 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-unit-prefix, .ds-unit-suffix { display: inline-flex; flex-shrink: 0; align-items: center; padding: 0 .8rem; max-width: 45%; background: #f1f5f9; color: var(--ds-muted); font-size: .88rem; font-weight: 750; line-height: 1.2; text-align: center; word-break: keep-all; }
 .ds-unit-prefix { border-right: 1px solid var(--ds-line); }
 .ds-unit-suffix { border-left: 1px solid var(--ds-line); }
+/* LATEST-CONTENT R4(12-12): 최신콘텐츠 버튼 문구 칸. 입력 칸이 9em보다 좁아지면(320×200%) 주소 뒤붙이만 아래 줄 전체 폭으로 */
+.ds-unit-box--wrap { flex-wrap: wrap; }
+.ds-he-form .ds-unit-box--wrap input[type=text] { flex: 999 1 9em; min-width: 0; } /* 한 줄일 때는 남는 폭을 입력 칸이 거의 다 갖는다 */
+.ds-unit-box--wrap .ds-unit-suffix { flex: 1 0 auto; max-width: 100%; min-height: 2.75rem; justify-content: center; }
 .ds-he-sub { min-width: 0; padding: 1.1rem min(1.1rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: #fafbfd; }
 .ds-he-sub--train { border-top: 4px solid var(--ds-orange); }
 .ds-he-sub--journey { border-top: 4px solid var(--ds-blue); }
@@ -1631,3 +1635,30 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-lc-link { flex: 1 0 auto; max-width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 44px; padding: .3rem min(1rem, 6%); text-align: center; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); color: var(--ds-blue-dark); font-size: .88rem; font-weight: 750; line-height: 1.3; text-decoration: none; }
 .ds-lc-link:hover { background: var(--ds-blue-soft); border-color: #93c5fd; }
 @media (forced-colors: active) { .ds-lc-item, .ds-lc-ch, .ds-lc-chip, .ds-lc-link { border: 1px solid CanvasText; } }
+/* LATEST-CONTENT R4(12-12, AGY 시안 DESIGN-ADMIN-LATEST-CONTENT-20261211 R2): /admin/latest-content 노출 관리. 칩·배지·행은 공개 목록(.ds-lc-*)을 그대로 쓰고 여기는 관리자 전용만.
+   행은 화면 폭 경계 없이 flex 줄바꿈 — 글 칸이 20rem보다 좁아지면 단추가 아래 줄 전체 폭으로. */
+.ds-alc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ds-alc :is(.ds-lc-ch, .ds-alc-state) { min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; } /* 좁은 행·글자 200%: 배지 글자는 낱말 사이에서 줄바꿈(320×200% 넘침 0). 낱말이 행보다 길 때(160 폭)만 글자에서 끊김: 메타 줄은 flex-wrap이라 다음 줄로 먼저 내려간다 */
+.ds-alc .ds-lc-filters { margin: 0; }
+.app-prose .ds-alc .ds-lc-list { margin: 0; padding-left: 0; } /* 전역 .app-prose ol 들여쓰기·li + li 위 간격 끄기(간격은 gap) */
+.app-prose .ds-alc .ds-lc-list > li + li { margin-top: 0; }
+.ds-alc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.ds-alc-summary { margin: 0; color: var(--ds-muted); font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ds-alc-scope, .ds-alc-pager { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.ds-alc-bar > * { flex: 0 1 auto; max-width: 100%; }
+.ds-alc-scope { flex-shrink: 0; } /* 두 칩은 함께 다음 줄로(세로로 쌓이지 않게), 줄보다 넓을 때만 안에서 줄바꿈 */
+:is(.ds-alc-scope, .ds-alc-pager) .ds-lc-chip { padding-inline: min(.95rem, 4vw); } /* 공개 칩 여백 4%는 내용 폭 칸 안에서 폭 계산 때 0으로 잡혀(칸 144px) 실제 그릴 때 넘쳐 두 칩이 세로로 쌓인다(1440 실측 12-12). 화면 폭 기준으로 */
+.ds-alc-page { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ds-alc-paged-title { margin: 0; font-size: 1.15rem; }
+.ds-alc-item { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: min(1.2rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-paper); }
+.ds-alc-item[aria-busy="true"] { opacity: .75; }
+.ds-alc-body { flex: 999 1 20rem; min-width: 0; }
+.ds-alc-state { display: inline-flex; align-items: center; padding: .15rem .55rem; border: 1px solid transparent; border-radius: 999px; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.ds-alc-state--on { color: #065f46; background: #ecfdf5; border-color: #10b981; }
+.ds-alc-state--off { color: #475569; background: #f1f5f9; border-color: #94a3b8; }
+.ds-alc-src { display: inline-flex; align-items: center; min-height: 44px; font-size: .88rem; font-weight: 700; }
+.ds-alc-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ds-alc-form { flex: 1 0 auto; display: flex; max-width: 100%; }
+.ds-alc-form .ds-button { flex: 1 0 auto; max-width: 100%; min-height: 44px; white-space: normal; text-align: center; }
+.ds-alc-more { margin: 0; }
+@media (forced-colors: active) { .ds-alc-item, .ds-alc-state { border: 1px solid CanvasText; } }

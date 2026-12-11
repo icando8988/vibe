@@ -5,6 +5,10 @@
  *   DB를 못 읽거나 모양이 틀리면 홈은 이 기본값으로 그린다(지금 홈과 똑같이 보임).
  * - 검사 규칙은 DB private.home_content_check와 같다(글 길이는 코드포인트 수, 앞뒤 공백·제어 문자 금지).
  * - 훈련 목표 거리(trainingGoalMeters)는 저장하지 않고 하루 × 일수로 계산한 읽기 전용 값이다.
+ * - R4(2026-12-12, 계약 BE-LATEST-CONTENT-R4-CONTRACT-20261212-CC-BACKEND-01 4절): hero.ctaLabel(홈 첫 단추 글자) 추가.
+ *   DB(migration 20261212100100)는 옛 7개 키·새 8개 키 둘 다 받고, 저장은 늘 8개 키로 한다.
+ *   읽을 때(parseHomeContent) ctaLabel이 없으면 기본값을 채우고, 안내문(note)이 옛 기본값과 글자 하나까지 같으면 새 기본값으로 바꿔 읽는다
+ *   (글 목록이 /latest-content로 옮겨져 "아래에"가 틀려졌기 때문, Master msg_058ed3ae5818). 관리자가 고친 안내문은 그대로.
  */
 
 export type HomeContent = {
@@ -16,6 +20,7 @@ export type HomeContent = {
     departureLabel: string;
     departureDate: string; // "TBD" | "YYYY-MM-DD"
     note: string | null;
+    ctaLabel: string;
   };
   metrics: {
     eyebrow: string;
@@ -41,6 +46,7 @@ export const HOME_CONTENT_LIMITS = {
   lead: 300,
   departureLabel: 40,
   note: 200,
+  ctaLabel: 30,
   metricsEyebrow: 40,
   metricsTitle: 80,
   journeyPlanScopeLabel: 20,
@@ -59,7 +65,8 @@ export const HOME_CONTENT_DEFAULTS: HomeContent = Object.freeze({
     lead: "원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·Threads·Instagram에 남길 계획입니다.",
     departureLabel: "부산항 출항 예정일",
     departureDate: "TBD",
-    note: "게시가 확인된 글만 아래에 모아 보여드리고, 채널별 준비 상태도 함께 안내합니다. 구독·신청 기능은 없습니다.",
+    note: "게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다. 구독·신청 기능은 없습니다.",
+    ctaLabel: "최신콘텐츠 보기",
   }),
   metrics: Object.freeze({
     eyebrow: "숫자로 보는 도전",
@@ -73,6 +80,9 @@ export const HOME_CONTENT_DEFAULTS: HomeContent = Object.freeze({
     journeyDaysEstimate: 400,
   }),
 }) as HomeContent;
+
+/** 20261211160000 기본 행의 안내문(글 목록이 홈 아래에 있던 때). 저장 값이 이것과 똑같으면 읽을 때 새 기본값으로 바꾼다. */
+export const HOME_CONTENT_LEGACY_NOTE = "게시가 확인된 글만 아래에 모아 보여드리고, 채널별 준비 상태도 함께 안내합니다. 구독·신청 기능은 없습니다.";
 
 export type HomeContentError = "invalid_shape" | "too_long" | "invalid_date" | "invalid_number" | "accent_not_found";
 
@@ -115,7 +125,7 @@ export function homeDateOk(v: unknown): v is string {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v && Number(v.slice(0, 4)) >= 2000;
 }
 
-const HERO_KEYS = ["departureDate", "departureLabel", "eyebrow", "lead", "note", "titleAccent", "titleLines"] as const;
+const HERO_KEYS = ["ctaLabel", "departureDate", "departureLabel", "eyebrow", "lead", "note", "titleAccent", "titleLines"] as const;
 const INPUT_METRIC_KEYS = ["eyebrow", "journeyDaysEstimate", "journeyPlanKm", "journeyPlanScopeLabel", "journeySegments", "title", "trainingDailyMeters", "trainingDays"] as const;
 
 /** 저장 모양 검사(DB private.home_content_check와 같은 순서·같은 코드). 맞으면 null. */
@@ -127,12 +137,13 @@ export function checkHomeContentInput(raw: unknown): HomeContentError | null {
   const lines = h.titleLines;
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > HOME_CONTENT_LIMITS.titleLines || !lines.every((x) => typeof x === "string")) return "invalid_shape";
   if (!(h.titleAccent === null || typeof h.titleAccent === "string") || !(h.note === null || typeof h.note === "string")) return "invalid_shape";
-  if ([h.eyebrow, h.lead, h.departureLabel, m.eyebrow, m.title, m.journeyPlanScopeLabel].some((x) => typeof x !== "string")) return "invalid_shape";
+  if ([h.eyebrow, h.lead, h.departureLabel, h.ctaLabel, m.eyebrow, m.title, m.journeyPlanScopeLabel].some((x) => typeof x !== "string")) return "invalid_shape";
   const L = HOME_CONTENT_LIMITS;
   if (!homeTextOk(h.eyebrow, L.eyebrow)) return "too_long";
   if (!lines.every((x) => homeTextOk(x, L.titleLine))) return "too_long";
   if (typeof h.titleAccent === "string" && !homeTextOk(h.titleAccent, L.titleAccent)) return "too_long";
   if (!homeTextOk(h.lead, L.lead) || !homeTextOk(h.departureLabel, L.departureLabel)) return "too_long";
+  if (!homeTextOk(h.ctaLabel, L.ctaLabel)) return "too_long";
   if (typeof h.note === "string" && !homeTextOk(h.note, L.note)) return "too_long";
   if (!homeTextOk(m.eyebrow, L.metricsEyebrow) || !homeTextOk(m.title, L.metricsTitle) || !homeTextOk(m.journeyPlanScopeLabel, L.journeyPlanScopeLabel)) return "too_long";
   if (!homeDateOk(h.departureDate)) return "invalid_date";
@@ -142,17 +153,26 @@ export function checkHomeContentInput(raw: unknown): HomeContentError | null {
   return null;
 }
 
-/** 공개 모양(trainingGoalMeters 포함) → HomeContent. 키를 새로 골라 담는다. 하나라도 틀리면 null. */
+/** 옛 저장 자료 올리기: ctaLabel 없으면 기본값, 안내문이 옛 기본값과 같으면 새 기본값. 다른 키·값은 그대로(검사는 뒤에서). */
+function upgradeHero(hero: unknown): unknown {
+  if (!isObj(hero)) return hero;
+  const out: Record<string, unknown> = { ...hero };
+  if (!Object.prototype.hasOwnProperty.call(hero, "ctaLabel")) out.ctaLabel = HOME_CONTENT_DEFAULTS.hero.ctaLabel;
+  if (hero.note === HOME_CONTENT_LEGACY_NOTE) out.note = HOME_CONTENT_DEFAULTS.hero.note;
+  return out;
+}
+
+/** 공개 모양(trainingGoalMeters 포함) → HomeContent. 키를 새로 골라 담는다. 하나라도 틀리면 null. 옛 저장 자료는 upgradeHero로 올려 읽는다. */
 export function parseHomeContent(raw: unknown): HomeContent | null {
   if (!isObj(raw) || !isObj(raw.metrics)) return null;
   const { trainingGoalMeters, ...rest } = raw.metrics;
-  const input = { hero: raw.hero, metrics: rest };
+  const input = { hero: upgradeHero(raw.hero), metrics: rest };
   if (checkHomeContentInput(input) !== null) return null;
-  const h = raw.hero as HomeContent["hero"];
+  const h = input.hero as HomeContent["hero"];
   const m = rest as Omit<HomeContent["metrics"], "trainingGoalMeters">;
   if (trainingGoalMeters !== m.trainingDailyMeters * m.trainingDays) return null;
   return {
-    hero: { eyebrow: h.eyebrow, titleLines: [...h.titleLines], titleAccent: h.titleAccent, lead: h.lead, departureLabel: h.departureLabel, departureDate: h.departureDate, note: h.note },
+    hero: { eyebrow: h.eyebrow, titleLines: [...h.titleLines], titleAccent: h.titleAccent, lead: h.lead, departureLabel: h.departureLabel, departureDate: h.departureDate, note: h.note, ctaLabel: h.ctaLabel },
     metrics: {
       eyebrow: m.eyebrow, title: m.title, trainingDailyMeters: m.trainingDailyMeters, trainingDays: m.trainingDays, trainingGoalMeters: trainingGoalMeters as number,
       journeyPlanKm: m.journeyPlanKm, journeyPlanScopeLabel: m.journeyPlanScopeLabel, journeySegments: m.journeySegments, journeyDaysEstimate: m.journeyDaysEstimate,

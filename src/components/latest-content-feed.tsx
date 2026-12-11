@@ -68,7 +68,7 @@ export function formatKstDate(iso: string): string | null {
 const clean = (s: string | null | undefined) => (typeof s === 'string' && s.trim() !== '' ? s.trim() : null);
 
 /** 카드 제목: 제목 → 없으면 요약(그때 요약 줄은 생략) → 둘 다 없으면 "{채널} 공개 글"(시안 5절). */
-export function postHeading(p: LatestContentPost): { heading: string; excerpt: string | null } {
+export function postHeading(p: Pick<LatestContentPost, 'channel' | 'title' | 'summary'>): { heading: string; excerpt: string | null } {
   const title = clean(p.title);
   const summary = clean(p.summary);
   if (title) return { heading: title, excerpt: summary };

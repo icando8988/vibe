@@ -148,7 +148,7 @@ export function ProjectHome({ training = null, strava = null, content = HOME_CON
               <HomeDepartureFact departureDate={hero.departureDate} label={hero.departureLabel} />
             </dl>
             <div className="ds-actions">
-              <Link className="ds-button ds-button--primary" href="/latest-content">최신콘텐츠 보기 <span aria-hidden="true">→</span></Link>
+              <Link className="ds-button ds-button--primary" href="/latest-content">{`${hero.ctaLabel} `}<span aria-hidden="true">→</span></Link>
               <Link className="ds-button ds-button--secondary" href="/about">도전 이야기 읽기 <span aria-hidden="true">→</span></Link>
             </div>
             {heroNote ? <p className="ds-hero-note">{heroNote}</p> : null}

@@ -10,13 +10,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { LatestContentChannel, LatestContentChannelState, LatestContentData, LatestContentPost } from "@/lib/content/latest-content";
 import { LATEST_CONTENT_CHANNELS, latestContentUnavailable } from "@/lib/content/latest-content";
-import type { PublicChannelFeedsResult } from "@/server/public-feed";
 
 vi.mock("server-only", () => ({}));
 const pathname = vi.hoisted(() => ({ value: "/latest-content" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
-const getPublicChannelFeeds = vi.hoisted(() => vi.fn<() => Promise<PublicChannelFeedsResult>>());
-vi.mock("@/server/public-feed", () => ({ getPublicChannelFeeds }));
+// R4(Claude-back 12-12): 공개 읽기 진입점은 service_role client로 DB 함수 latest_content_candidates를 채널마다 부른다.
+type Rpc = (fn: string, params: { p_channel: string; p_limit: number }) => Promise<{ data: unknown; error: unknown }>;
+const service = vi.hoisted(() => ({ client: null as null | { rpc: Rpc } }));
+vi.mock("@/lib/supabase/admin", () => ({ createSupabaseServiceClient: () => service.client }));
 
 import { LatestContentFeed, formatKstDate, parseLatestChannel, postHeading, visibleLatestPosts } from "@/components/latest-content-feed";
 import { SiteHeader } from "@/components/site-header";
@@ -115,22 +116,27 @@ describe("정상 목록", () => {
 });
 
 describe("상태 네 가지와 일부 실패", () => {
-  it("기존 공개 네이버 글은 새 목록에 남고 나머지 채널은 준비 상태를 표시한다", async () => {
-    const naver = post("naver_blog", "2026-12-10T00:00:00Z");
-    getPublicChannelFeeds.mockResolvedValueOnce({
-      status: "ok",
-      data: {
-        feeds: [{ channel: "blog", posts: [{ ...naver, channel: "blog" }] }],
-        availability: { blog: "supported", threads: "unsupported", instagram: "unsupported" },
-        excluded: {},
+  it("R4 공개 읽기 진입점: 연결 없으면 전체 준비 중, 연결되면 발행 확인 글 자동 노출·다섯 채널 ok·한 채널 실패는 그 채널만", async () => {
+    service.client = null;
+    expect(await getLatestContent(NOW)).toEqual(latestContentUnavailable("not_configured"));
+
+    const calls: string[] = [];
+    service.client = {
+      rpc: async (fn, { p_channel }) => {
+        calls.push(`${fn}:${p_channel}`);
+        if (p_channel === "instagram") return { data: null, error: { code: "XX000" } };
+        if (p_channel !== "naver_blog") return { data: [], error: null };
+        return { data: [{ source: "hub", ref: "t1", url: "https://blog.naver.com/wonder/1", published_at: "2026-12-10T00:00:00+00:00", title: "네이버 글", text: "요약", site: null }], error: null };
       },
-    });
-    const result = await getLatestContent();
-    expect(result.posts).toEqual([naver]);
-    expect(result.channels.naver_blog).toEqual({ state: "ok", count: 1 });
-    expect(render(result, "naver_blog")).toContain(naver.url);
-    expect(render(result, "tistory")).toContain("티스토리 공개 글 연동을 준비 중입니다");
+    };
+    const result = await getLatestContent(NOW);
+    expect(calls.sort()).toEqual(LATEST_CONTENT_CHANNELS.map((c) => `latest_content_candidates:${c}`).sort());
+    expect(result.posts.map((x) => [x.channel, x.title, x.url, x.publishedAt])).toEqual([["naver_blog", "네이버 글", "https://blog.naver.com/wonder/1", "2026-12-10T00:00:00.000Z"]]);
+    expect(result.channels).toEqual({ ...okAll(), naver_blog: { state: "ok", count: 1 }, instagram: { state: "error" } });
+    expect(render(result, "naver_blog")).toContain("https://blog.naver.com/wonder/1");
+    expect(render(result, "tistory")).not.toContain("준비 중");
     expect(rows(render(result, "tistory"))).toBe(0);
+    service.client = null;
   });
 
   it("전체 not_configured → '연동 준비 중', 목록·칩 없음", () => {

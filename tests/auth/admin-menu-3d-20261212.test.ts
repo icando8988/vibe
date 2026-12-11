@@ -30,7 +30,7 @@ describe("다섯 채널 3D 단추", () => {
     expect((h.match(/ds-admin-ch-btn/g) ?? []).length).toBe(5);
     expect((h.match(/role="group"/g) ?? []).length).toBe(1);
     const outside = h.replace(group, "");
-    for (const label of ["콘텐츠 배포", "홈화면관리", "훈련 기록", "참여·입금", "자료실", "개발 문서", "내 정보"]) expect(outside).toMatch(new RegExp(`<a href="[^"]+">${label}</a>|<a aria-current="page" href="[^"]+">${label}</a>`));
+    for (const label of ["콘텐츠 배포", "홈화면관리", "최신콘텐츠", "훈련 기록", "참여·입금", "자료실", "개발 문서", "내 정보"]) expect(outside).toMatch(new RegExp(`<a href="[^"]+">${label}</a>|<a aria-current="page" href="[^"]+">${label}</a>`));
   });
 
   it("지금 채널 단추에 aria-current, '홈 화면'은 '홈화면관리'로", () => {
