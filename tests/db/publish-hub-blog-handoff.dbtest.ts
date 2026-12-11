@@ -84,6 +84,46 @@ afterAll(async () => {
   await db?.close();
 });
 
+it("티스토리 확장이 등록한 블로그에 한 번만 발행하고 허브에 주소를 기록한다", async () => {
+  const { t } = await leasedTistory();
+  expect(await svc("publish_hub_record_handoff", [t.id, W, "제목", "<p>본문</p>", ["여행"]])).toMatchObject({ ok: true });
+  expect(await svc("publish_hub_record_result", [t.id, W, "needs_human", null, null, null, null, null])).toMatchObject({ ok: true });
+  const handoff = await one("select package_hash from public.publish_hub_handoffs where target_id = $1", [t.id]);
+  const hash = "e".repeat(64);
+  const blogName = "owner-blog";
+  const web = (action: string, data: J) => svc("tistory_extension_web", [ADMIN, action, JSON.stringify(data)]);
+  const request = (action: string, target: string | null, data: J) => svc("tistory_extension_request", [hash, action, target, JSON.stringify(data)]);
+  const enqueueData = { targetId: t.id, packageHash: handoff.package_hash };
+  expect(await svc("tistory_extension_request", ["f".repeat(64), "whoami", null, "{}"])).toMatchObject({ ok: false, code: "DENIED" });
+  expect(await web("connect", { blogName, tokenHash: hash })).toMatchObject({ ok: true });
+  expect(await web("read", {})).toMatchObject({ ok: true, blogName, expired: false });
+  expect(await request("whoami", null, {})).toMatchObject({ ok: true, blogName });
+  expect(await web("enqueue", enqueueData)).toMatchObject({ ok: false, code: "DISABLED" });
+  await svc("distribution_set_live_control", [ADMIN, "global", true, 1, "test"]);
+  await svc("distribution_set_live_control", [ADMIN, "tistory", true, 1, "test"]);
+  try {
+    expect(await web("enqueue", enqueueData)).toMatchObject({ ok: true });
+    expect(await web("enqueue", enqueueData)).toMatchObject({ ok: false, code: "CONFLICT" });
+    expect(await request("task", null, { blogName: "other-blog" })).toEqual({ ok: true, task: null });
+    const claim = await request("task", null, { blogName });
+    expect(claim).toMatchObject({ ok: true, task: { id: t.id, blogName, title: "제목", html: "<p>본문</p>" } });
+    expect(await request("task", null, { blogName })).toEqual({ ok: true, task: null });
+    const run = { runId: claim.task.runId };
+    expect(await request("input-result", t.id, { ...run, status: "publish_ready" })).toMatchObject({ ok: true, publication: { state: "ready" } });
+    expect(await request("arm", t.id, { ...run, blogName: "other-blog" })).toMatchObject({ ok: false, code: "CONFLICT" });
+    expect(await request("arm", t.id, { ...run, blogName })).toMatchObject({ ok: true, publication: { state: "publishing" } });
+    expect(await request("arm", t.id, { ...run, blogName })).toMatchObject({ ok: false, code: "CONFLICT" });
+    expect(await request("published", t.id, { ...run, url: "https://other-blog.tistory.com/123" })).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    const url = "https://owner-blog.tistory.com/123";
+    expect(await request("published", t.id, { ...run, url })).toMatchObject({ ok: true, publication: { state: "published", url } });
+    expect(await request("published", t.id, { ...run, url })).toMatchObject({ ok: true, publication: { state: "published", url } });
+    expect(await one("select status, external_url from public.publish_hub_targets where id = $1", [t.id])).toMatchObject({ status: "published", external_url: url });
+  } finally {
+    await svc("distribution_set_live_control", [ADMIN, "tistory", false, 2, "test complete"]);
+    await svc("distribution_set_live_control", [ADMIN, "global", false, 2, "test complete"]);
+  }
+});
+
 describe("사진 사본 등록", () => {
   it("복사 전 등록: 처음 ok, 같은 내용 재등록 ok, 다른 내용은 COPY_CONFLICT", async () => {
     const p = C(ADMIN, 1);

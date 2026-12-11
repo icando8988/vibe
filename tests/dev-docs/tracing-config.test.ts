@@ -13,13 +13,17 @@ const INDEX = "docs/dev-management/guidelines-index.json";
 const index = JSON.parse(readFileSync(join(ROOT, INDEX), "utf8")) as { entries: { path: string }[] };
 const expected = [INDEX, ...index.entries.map((e) => e.path)].map((p) => `./${p}`).sort();
 const includes = (nextConfig.outputFileTracingIncludes ?? {}) as Record<string, string[]>;
+const docsRoutes = ["/admin/dev-docs", "/admin/dev-docs/**", "/api/admin/dev-docs/**"];
 
 describe("개발 문서 지침 파일 추적 설정", () => {
   it("지침을 읽는 경로(화면·읽기 API)에만 붙인다", () => {
-    expect(Object.keys(includes).sort()).toEqual(["/admin/dev-docs", "/admin/dev-docs/**", "/api/admin/dev-docs/**"]);
+    const routesWithDocs = Object.entries(includes)
+      .filter(([, files]) => files.some((file) => expected.includes(file)))
+      .map(([route]) => route);
+    expect(routesWithDocs.sort()).toEqual(docsRoutes);
   });
 
-  it.each(Object.keys(includes))("%s: 색인과 색인 대상 파일을 정확히 넣는다(빠짐·추가 없음)", (route) => {
+  it.each(docsRoutes)("%s: 색인과 색인 대상 파일을 정확히 넣는다(빠짐·추가 없음)", (route) => {
     expect([...includes[route]!].sort()).toEqual(expected);
   });
 

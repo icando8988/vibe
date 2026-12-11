@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TistoryHandoff } from "@/server/publish-hub/service";
 import { recordTistoryCopyAction } from "../actions";
+import { queueTistoryAction } from "@/app/admin/automation/tistory/actions";
 
 export function TistoryHandoffPanel({ targetId, handoff }: { targetId: string; handoff: TistoryHandoff }) {
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,18 @@ export function TistoryHandoffPanel({ targetId, handoff }: { targetId: string; h
     }
   }
 
+  async function queuePublication() {
+    setBusy(true);
+    try {
+      const saved = await queueTistoryAction(targetId, handoff.packageHash);
+      setMessage(saved.message);
+    } catch {
+      setMessage("자동포스팅 요청 결과를 확인하지 못했습니다. 티스토리 메뉴에서 진행 상태를 확인해 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <details className="ds-pp-act">
       <summary>티스토리에서 마무리</summary>
@@ -35,6 +48,7 @@ export function TistoryHandoffPanel({ targetId, handoff }: { targetId: string; h
       <label>제목<input readOnly value={handoff.title} /></label>
       <label>본문 HTML<textarea readOnly value={handoff.html} rows={5} /></label>
       <label>태그<input readOnly value={handoff.tags.join(", ")} /></label>
+      <button type="button" className="ds-button ds-button--primary" disabled={busy} onClick={queuePublication}>연결한 블로그에 공개 자동포스팅</button>
       <button type="button" className="ds-button ds-button--secondary" disabled={busy} onClick={copyBody}>본문 HTML 복사</button>
       <p role="status">{message}</p>
     </details>

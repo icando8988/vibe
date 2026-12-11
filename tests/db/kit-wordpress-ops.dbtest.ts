@@ -11,7 +11,7 @@ beforeAll(async () => {
   db = await emptyDb();
   await db.exec(readFileSync("tests/db/supabase-stub.sql", "utf8"));
   // 운영 main 상태(이번 후보의 허브 DB 네 묶음 전)에서 시험한다. 공통 원문이 있으면 ROLLBACK은 순서 검사로 멈춘다(publish-hub-ops-chain.dbtest.ts).
-  const later = ["20261210140000_kit_wordpress.sql", "20261210150000_publish_hub_image_cleanup_guards.sql", "20261210160000_publish_hub_common_source.sql", "20261210170000_publish_hub_blog_images_handoff.sql"];
+  const later = ["20261210140000_kit_wordpress.sql", "20261210150000_publish_hub_image_cleanup_guards.sql", "20261210160000_publish_hub_common_source.sql", "20261210170000_publish_hub_blog_images_handoff.sql", "20261211170000_tistory_extension.sql"];
   for (const file of migrationFiles()) {
     if (!later.some((name) => file.endsWith(name))) await db.exec(readFileSync(file, "utf8"));
   }

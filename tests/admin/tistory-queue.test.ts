@@ -6,14 +6,15 @@
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listTistoryQueue } from "@/server/publish-hub/core";
 import type { TistoryQueueEntry } from "@/server/publish-hub/service";
 
 vi.mock("server-only", () => ({}));
-const m = vi.hoisted(() => ({ viewer: {} as Record<string, unknown>, listTistoryQueue: vi.fn() }));
+const m = vi.hoisted(() => ({ viewer: {} as Record<string, unknown>, listTistoryQueue: vi.fn(), readTistoryConnection: vi.fn() }));
 vi.mock("@/lib/auth/viewer", () => ({ getViewer: async () => m.viewer }));
 vi.mock("@/server/publish-hub/service", () => ({ listTistoryQueue: m.listTistoryQueue }));
+vi.mock("@/server/publish-hub/tistory-extension", () => ({ readTistoryConnection: m.readTistoryConnection }));
 vi.mock("@/server/distribution/runtime-controls-view", () => ({ readLiveControls: async () => ({ status: "ok", data: [] }) }));
 
 const { TistoryQueue, tistoryTargetHref, tistoryNextHref, tistoryQueueCursor } = await import("@/app/admin/automation/tistory/_view/tistory-queue");
@@ -32,10 +33,9 @@ const page = async (sp: Record<string, string> = {}) => renderToStaticMarkup(awa
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("TISTORY_AUTO_POSTING_URL", undefined);
+  m.readTistoryConnection.mockResolvedValue({ ok: true, blogName: null, expired: false, jobs: [] });
   m.viewer = { ...ADMIN };
 });
-afterEach(() => vi.unstubAllEnvs());
 
 describe("티스토리 대기 목록 화면", () => {
   it("줄마다 제목·대기 딱지·대기 시작·복사 여부·작업 링크, 건수는 전체 수, 위에 연결 설정", () => {
@@ -99,32 +99,31 @@ describe("티스토리 대기 목록 화면", () => {
   });
 
   it("화면: 승인 관리자가 아니면 목록을 부르지 않고 관리자 안내", async () => {
-    vi.stubEnv("TISTORY_AUTO_POSTING_URL", "https://posting.example.test/dashboard");
     m.viewer = { kind: "member", approval: "pending", roles: [], userId: ACTOR };
     const h = await page();
     expect(h).toContain("승인된 관리자만 이용할 수 있습니다");
-    expect(h).not.toContain("https://posting.example.test/dashboard");
+    expect(h).not.toContain("티스토리 크롬 확장 받기");
+    expect(m.readTistoryConnection).not.toHaveBeenCalled();
     expect(m.listTistoryQueue).not.toHaveBeenCalled();
   });
 
-  it("확장 키트 주소를 연결하면 자동포스팅과 수동 발행 목록을 함께 표시한다", async () => {
-    vi.stubEnv("TISTORY_AUTO_POSTING_URL", "https://posting.example.test/dashboard");
+  it("티스토리 블로그 등록, 확장 설치, 수동 발행 목록이 같은 VIBE 화면에 있다", async () => {
+    m.readTistoryConnection.mockResolvedValueOnce({ ok: true, blogName: "owner-blog", expired: true, jobs: [] });
     m.listTistoryQueue.mockResolvedValueOnce({ ok: true, data: { rows: ROWS, total: 2, nextCursor: null } });
     const h = await page();
-    expect(h).toContain('href="https://posting.example.test/dashboard"');
-    expect(h).toContain("티스토리 자동포스팅 열기");
+    expect(h).toContain('href="/api/admin/automation/tistory/extension-download"');
+    expect(h).toContain("owner-blog.tistory.com");
+    expect(h).toContain("연결 코드 만료");
+    expect(h).toContain("내 티스토리 블로그 주소");
     expect(h).toContain("직접 올릴 글 2건");
   });
 
-  it("운영 주소가 없거나 안전하지 않으면 링크를 표시하지 않고 수동 발행은 제공한다", async () => {
-    for (const address of [undefined, "http://posting.example.test", "javascript:alert(1)", "https://user:secret@posting.example.test", "https://posting.example.test/?token=value"]) {
-      vi.stubEnv("TISTORY_AUTO_POSTING_URL", address);
-      m.listTistoryQueue.mockResolvedValueOnce({ ok: true, data: { rows: ROWS, total: 2, nextCursor: null } });
-      const h = await page();
-      expect(h).toContain("운영 주소가 아직 연결되지 않았습니다");
-      expect(h).not.toContain("티스토리 자동포스팅 열기");
-      expect(h).toContain("직접 올릴 글 2건");
-    }
+  it("연결 조회가 실패해도 수동 발행을 제공한다", async () => {
+    m.readTistoryConnection.mockResolvedValueOnce(null);
+    m.listTistoryQueue.mockResolvedValueOnce({ ok: true, data: { rows: ROWS, total: 2, nextCursor: null } });
+    const h = await page();
+    expect(h).toContain("자동포스팅 연결 상태를 불러오지 못했습니다");
+    expect(h).toContain("직접 올릴 글 2건");
   });
 
   it("화면: 관리자는 50건씩, 주소의 위치로 이어 부르고, 실패 응답과 예외는 오류 안내", async () => {

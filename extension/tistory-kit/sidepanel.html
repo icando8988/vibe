@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>티스토리 포스팅 자동화</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow"><span id="extensionVersion">-</span></span>
+      <h1 style="font-size:clamp(18px, 6vw, 24px);white-space:nowrap">티스토리 포스팅 자동화</h1>
+      <p>웹에서 자동 포스팅을 선택하면 새 글쓰기 탭에서 입력·마지막 발행·실제 URL 기록까지 진행합니다. 입력 준비로 보내기는 발행 직전까지만 준비합니다.</p>
+    </header>
+    <div id="updateBanner" class="card" hidden style="border:1px solid #fca5a5;background:#fef2f2">
+      <strong>새 버전이 나왔습니다</strong>
+      <p class="hint" id="updateBannerText"></p>
+      <a id="updateBannerLink" href="__SITE_URL__/settings" target="_blank" rel="noreferrer">최신 버전 받으러 가기</a>
+    </div>
+
+    <section class="card">
+      <h2>계정 연결</h2>
+      <p class="hint">「자동 연결」을 누르면 티스토리 포스팅 자동화 화면이 열리고(로그인 필요) 연결 코드가 자동으로 만들어져 연결됩니다.</p>
+      <div class="connection-actions">
+        <button id="autoLink" type="button">자동 연결</button>
+        <div id="connectionStatus" class="status">연결되지 않음</div>
+      </div>
+      <details class="manual-token">
+        <summary>연결 코드 직접 입력</summary>
+        <p class="hint"><a href="__SITE_URL__/settings" target="_blank" rel="noreferrer">티스토리 포스팅 자동화 설정</a>에서 발급한 코드를 붙여 넣으세요.</p>
+        <div class="connection-actions">
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="pat_... 코드 붙여넣기" />
+          <button id="link" type="button">연결</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>내 티스토리 블로그</h2>
+      <p id="blogNameStatus" class="status"></p>
+      <label class="checkbox-row"><input id="notifyToggle" type="checkbox" checked /> 입력이 끝나면 크롬 알림 받기</label>
+    </section>
+
+    <section class="card" id="taskCard" hidden>
+      <h2>진행 상태</h2>
+      <strong id="taskTitle" class="task-title"></strong>
+      <div id="taskStage" class="task-stage"></div>
+      <progress id="taskProgress" value="0" max="1" hidden></progress>
+      <div id="taskMessage" class="status"></div>
+      <div id="taskNotes" class="status task-notes"></div>
+      <button id="cancelTask" class="secondary" type="button" hidden>입력 중지</button>
+      <p class="hint">입력 중에는 티스토리 탭을 닫거나 글쓰기 화면을 직접 만지지 마세요. 이 패널을 닫아도 작업은 계속되며, 사람처럼 한 글자씩 입력해 글 길이에 따라 5~10분 정도 걸립니다.</p>
+    </section>
+
+    <section class="card"><h2>자동 발행 결과 확인</h2><p class="hint">최종 발행은 다시 누르지 않고 마지막 실행의 실제 게시 URL/제목과 서버 기록만 확인합니다.</p><button id="reconcilePublication" class="secondary" type="button">마지막 발행 결과만 다시 확인</button><p id="publicationMessage" class="status"></p><a id="publicationLink" hidden target="_blank" rel="noreferrer">실제 발행된 글 열기 ↗</a></section>
+
+    <!-- 관리자 계정으로 연결했을 때만 보인다(개발·오류 진단용). 일반 회원 화면에는 나타나지 않는다. -->
+    <section class="card" id="inspectCard" hidden>
+      <h2>화면 구조 분석 <span class="review-badge">관리자</span></h2>
+      <p class="hint">입력 오류가 나거나 티스토리 편집기가 바뀌었을 때만 실행하세요. 제목·본문의 실제 글자, 로그인 정보, 쿠키는 수집하지 않습니다.</p>
+      <select id="step">
+        <option value="01_기본화면">01 글쓰기 기본 화면</option>
+        <option value="02_제목본문_입력">02 제목·본문을 직접 조금 입력한 화면</option>
+        <option value="03_모드메뉴">03 기본·마크다운·HTML 모드 메뉴를 연 화면</option>
+        <option value="04_HTML모드">04 HTML 모드 화면</option>
+        <option value="05_사진메뉴">05 사진 버튼을 직접 누른 화면</option>
+        <option value="06_이미지업로드후">06 이미지를 직접 올린 뒤 화면</option>
+        <option value="07_카테고리">07 카테고리 목록을 연 화면</option>
+        <option value="08_발행설정">08 완료·발행 설정창을 연 화면</option>
+        <option value="09_태그입력">09 태그를 직접 입력한 화면</option>
+        <option value="10_첨부메뉴">10 첨부 &gt; 사진 메뉴를 연 화면</option>
+        <option value="11_사진선택후">11 사진 선택 직후 편집기에 들어온 화면</option>
+      </select>
+      <input id="memo" placeholder="메모(선택): 새 에디터, 블로그 여러 개 계정 등" />
+      <button id="inspect" class="secondary" type="button">구조 분석</button>
+      <div id="status" class="status">대기 중 · 티스토리 글쓰기 탭을 연 뒤 실행하세요.</div>
+      <div class="analysis-result">
+        <h3>수집 결과</h3>
+        <div id="snapshotList" class="hint">아직 분석한 화면이 없습니다.</div>
+        <div class="draft-actions">
+          <button id="copy" class="secondary" type="button">전체 결과 복사</button>
+          <button id="download" class="secondary" type="button">JSON 파일로 저장</button>
+          <button id="clear" class="secondary" type="button">결과 지우기</button>
+        </div>
+        <textarea id="result" rows="14" readonly placeholder="분석 결과가 여기에 표시됩니다."></textarea>
+        <p class="hint">저장한 JSON 파일을 이 대화에 첨부해 주세요. 이 결과를 근거로 입력 기능을 점검합니다.</p>
+      </div>
+    </section>
+  </main>
+  <script src="tistory-core.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -10,7 +10,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** 확장 폴더 → 내려받기 ZIP 이름. 화면 링크(/downloads/<zip>-latest.zip)와 같아야 한다. */
-export const KIT_EXTENSIONS = Object.freeze([{ dir: "extension/blog-kit", zip: "ai-auto-blog-extension" }]);
+export const KIT_EXTENSIONS = Object.freeze([
+  { dir: "extension/blog-kit", zip: "ai-auto-blog-extension" },
+  { dir: "extension/tistory-kit", zip: "tistory-auto-blog-extension", downloadDir: "extension-downloads" },
+]);
 export const MARKERS = Object.freeze({ site: "__SITE_URL__", supabase: "__SUPABASE_URL__" });
 const TEXT_FILE = /\.(js|json|html|css)$/;
 
@@ -79,7 +82,7 @@ export async function buildKitZips(root, env) {
         if (hasLeftover(text, p.supabaseUrl)) left.push(path.relative(tmp, file));
       }
       if (left.length) throw new Error(`확장 ${p.dir}에 자리 표시나 다른 Supabase 주소가 남았습니다: ${left.join(", ")}`);
-      const downloads = path.join(root, "public", "downloads");
+      const downloads = path.join(root, p.downloadDir ?? "public/downloads");
       fs.mkdirSync(downloads, { recursive: true });
       const out = path.join(downloads, `${p.zip}-latest.zip`);
       await zipDir(tmp, out);

@@ -34,13 +34,16 @@ describe("확장 ZIP 계산", () => {
   });
 
   it("확장 폴더가 없거나 주소가 없으면 건너뛴다(빌드는 막지 않음)", () => {
-    expect(planKitZips(ENV, () => false)).toEqual([expect.objectContaining({ action: "skip", reason: "확장 폴더 없음" })]);
+    expect(planKitZips(ENV, () => false)).toEqual(KIT_EXTENSIONS.map(() => expect.objectContaining({ action: "skip", reason: "확장 폴더 없음" })));
     expect(planKitZips({ NEXT_PUBLIC_SITE_URL: SITE }, () => true)[0]).toMatchObject({ action: "skip" });
     expect(planKitZips(ENV, () => true)[0]).toMatchObject({ action: "build", siteUrl: SITE, supabaseUrl: SUPA, zip: "ai-auto-blog-extension" });
   });
 
   it("ZIP 이름은 블로그 화면의 내려받기 링크와 같다", () => {
-    expect(KIT_EXTENSIONS.map((k) => `/downloads/${k.zip}-latest.zip`)).toEqual(["/downloads/ai-auto-blog-extension-latest.zip"]);
+    expect(KIT_EXTENSIONS).toEqual([
+      { dir: "extension/blog-kit", zip: "ai-auto-blog-extension" },
+      { dir: "extension/tistory-kit", zip: "tistory-auto-blog-extension", downloadDir: "extension-downloads" },
+    ]);
   });
 });
 
@@ -78,7 +81,7 @@ describe("확장 ZIP 만들기(임시 폴더)", () => {
   it("확장 폴더가 없으면 아무것도 만들지 않는다", async () => {
     const root = mkdtempSync(join(tmpdir(), "kitzip-empty-"));
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await buildKitZips(root, ENV)).toEqual([expect.objectContaining({ action: "skip" })]);
+    expect(await buildKitZips(root, ENV)).toEqual(KIT_EXTENSIONS.map(({ zip }) => expect.objectContaining({ action: "skip", zip })));
     log.mockRestore();
     expect(existsSync(join(root, "public"))).toBe(false);
   });

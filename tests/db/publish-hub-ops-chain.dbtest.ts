@@ -20,6 +20,8 @@ const NEW = [
   "20261210160000_publish_hub_common_source.sql",
   "20261210170000_publish_hub_blog_images_handoff.sql",
 ];
+/** 네 묶음 뒤에 오는 후보 migration(운영 main에 아직 없음, 4번 표를 씀). 운영에서는 4 APPLY 다음에 넣는다. */
+const AFTER = ["20261211170000_tistory_extension.sql"];
 const OPS = ["kit-wordpress", "publish-hub-image-cleanup-guards", "publish-hub-common-source", "publish-hub-blog-images-handoff"];
 const rd = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const ops = (dir: string, f: string) => rd(`supabase/operations/${dir}/${f}`);
@@ -35,7 +37,7 @@ async function mainDb(crlf: string[] = []): Promise<Db> {
   await d.exec(STORAGE);
   for (const f of migrationFiles()) {
     const name = basename(f);
-    if (NEW.includes(name)) continue;
+    if (NEW.includes(name) || AFTER.includes(name)) continue;
     const sql = readFileSync(f, "utf8");
     await d.exec(crlf.includes(name) ? sql.replace(/\n/g, "\r\n") : sql);
   }
@@ -132,6 +134,7 @@ describe("운영 순서(main 전부 → 1 → 2 → 3 → 4) = 이름순", () =>
   it("네 APPLY가 차례로 통과하고, 구조(함수·권한·칸·제약·색인·트리거·정책·RLS)가 이름순으로 만든 DB와 같다", async () => {
     const d = await mainDb();
     await upTo(d, 4);
+    for (const f of AFTER) await d.exec(rd(`supabase/migrations/${f}`));
     const ref = await nameOrderDb();
     expect(await snap(d)).toBe(await snap(ref));
     await ref.close();
@@ -388,6 +391,22 @@ describe("1·2 기존 준비물 되돌리기 순서와 운영 storage", () => {
     expect(await fails(d, ops(OPS[0]!, "ROLLBACK.sql"))).toBeNull();
     expect(await snap(d)).toBe(s0);
     expect(await data(d)).toBe(d0);
+    await d.close();
+  });
+
+  it("티스토리 확장(4 다음 migration)이 남아 있으면 4 ROLLBACK 멈춤(아무것도 안 바뀜), 티스토리를 지운 뒤에는 통과", async () => {
+    const d = await mainDb();
+    await upTo(d, 4);
+    for (const f of AFTER) await d.exec(rd(`supabase/migrations/${f}`));
+    const s = await snap(d);
+    expect(await fails(d, ops(OPS[3]!, "ROLLBACK.sql"))).toContain("티스토리 확장");
+    expect(await snap(d)).toBe(s);
+    expect((await d.query("select to_regclass('public.publish_hub_handoffs') is not null kept")).rows[0]).toEqual({ kept: true });
+    await d.exec(`drop function public.tistory_extension_web(uuid, text, jsonb);
+      drop function public.tistory_extension_request(text, text, uuid, jsonb);
+      drop table public.tistory_extension_jobs;
+      drop table public.tistory_extension_connections;`);
+    expect(await fails(d, ops(OPS[3]!, "ROLLBACK.sql"))).toBeNull();
     await d.close();
   });
 });

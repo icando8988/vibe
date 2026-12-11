@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
     "/admin/dev-docs": DEV_DOCS_TRACED_FILES,
     "/admin/dev-docs/**": DEV_DOCS_TRACED_FILES,
     "/api/admin/dev-docs/**": DEV_DOCS_TRACED_FILES,
+    "/api/admin/automation/tistory/extension-download": ["./extension-downloads/tistory-auto-blog-extension-latest.zip"],
   },
   async headers() {
     return [
