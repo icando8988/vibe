@@ -156,6 +156,11 @@ export function LatestContentFeed({ data, channel = null, now }: { data: LatestC
         <StatusNotice title={`${LATEST_CONTENT_LABEL[channel]} 공개 글 연동을 준비 중입니다`}>
           <p><Link className="ds-text-link" href={filterHref(null)}>전체 보기</Link></p>
         </StatusNotice>
+      ) : channel === null ? (
+        // 전체 보기에서 0건(연동된 채널은 비었고 나머지는 준비 중·실패): 위 안내 줄이 채널 상태를 알리므로 자기 자신을 가리키는 '전체 보기' 링크는 두지 않는다(운영 12-12 확인).
+        <StatusNotice title="아직 발행이 확인된 공개 글이 없습니다">
+          <p>발행이 확인된 글이 올라오면 이곳에 최신순으로 모입니다.</p>
+        </StatusNotice>
       ) : selectedFailed ? (
         <StatusNotice title={`${LATEST_CONTENT_LABEL[channel]} 글을 불러오지 못했습니다`} tone="warning">
           <p>글이 없다는 뜻은 아닙니다. 잠시 뒤 다시 불러오거나 전체 보기로 다른 채널 글을 확인해 주세요.</p>

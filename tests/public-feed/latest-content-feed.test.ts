@@ -163,6 +163,30 @@ describe("상태 네 가지와 일부 실패", () => {
     expect(rows(h)).toBe(0);
   });
 
+  it("전체 보기 0건 + 일부 채널 준비 중(운영 12-12 모양) → '선택한 채널' 문구·자기 자신 '전체 보기' 링크 없이 전체 빈 안내", () => {
+    const ch = okAll();
+    for (const c of ["threads", "instagram", "tistory", "wordpress"] as const) ch[c] = { state: "not_configured" };
+    const d = data([], ch);
+    const h = render(d);
+    expect(h).toContain("ds-lc-chip");
+    expect(chip(h, "전체")).toBe("0");
+    expect(chip(h, "네이버 블로그")).toBe("0");
+    expect(h).toContain("일부 채널(쓰레드, 인스타, 티스토리, 워드프레스)은 공개 글 연동을 준비 중입니다.");
+    expect(h).toContain("아직 발행이 확인된 공개 글이 없습니다");
+    expect(h).not.toContain("선택한 채널");
+    expect(h).not.toContain(">전체 보기</a>");
+    expect(rows(h)).toBe(0);
+    const failed = okAll();
+    failed.instagram = { state: "error" };
+    const hf = render(data([], failed));
+    expect(hf).toContain("일부 채널(인스타)을 불러오지 못해 나머지 채널 글만 보여 드립니다.");
+    expect(hf).toContain("아직 발행이 확인된 공개 글이 없습니다");
+    expect(hf).not.toContain(">전체 보기</a>");
+    const sel = render(d, "naver_blog");
+    expect(sel).toContain("선택한 채널에 아직 발행이 확인된 글이 없습니다");
+    expect(sel).toContain('href="/latest-content#channels">전체 보기</a>');
+  });
+
   it("일부 채널 error → 나머지 글은 그대로 + 한 줄 안내, 실패 채널 칩은 개수 없음, 실패 채널 선택 시 '불러오지 못함'", () => {
     const ch = okAll();
     ch.instagram = { state: "error" };
