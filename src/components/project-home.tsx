@@ -9,12 +9,6 @@ import { JOURNEY_PLAN_KM, JOURNEY_PLAN_SCOPE_LABEL, JOURNEY_SEGMENTS, TRAINING_D
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 import { DEPARTURE_DATE_TBD } from '../lib/domain/departure-countdown';
 
-const preparationSteps = [
-  { number: '01', title: '도전을 시작하는 이유', description: '자전거 세계일주를 계획하는 목적과 이야기를 준비합니다. 실제 완료한 여정이나 인증 기록을 뜻하지 않습니다.' },
-  { number: '02', title: '출발 전 준비와 여정 계획', description: '어떤 준비를 하고 무엇을 기록할지 소개할 예정입니다. 확인된 자료와 공개 동의를 갖춘 뒤 안내합니다.' },
-  { number: '03', title: '기록을 책으로 나누는 이유', description: '길 위에서 남길 기록과 출판의 방향을 이야기할 예정입니다. 책 정보와 출간 일정은 아직 준비 중입니다.' },
-];
-
 /**
  * 채널 영역 제목(한 곳에서만 쓴다). 화면 글자와 접근 이름이 모두 이 상수에서 나온다.
  * HOME-CHANNEL-HEADING-ZOOM200: 좁은 폭·확대에서 "Instagram에/서" 끊김을 막으려고 가운뎃점 뒤에 줄바꿈 자리(<wbr>)를 둔다.
@@ -63,7 +57,6 @@ export function HomeTrainingInGroup({ card }: HomeTrainingData) {
  * 마크업은 Design HOME-03 r1·r2와 HOME-WORDBREAK-METRICS-20261129 반영안 그대로다. 숫자는 training-public.ts의 이름 붙은 상수에서 읽는다.
  * 여정 계획 거리는 자전거 구간이다(11/28 결정). 약 400일은 범위(출항~귀환, 휴식 포함 여부)가 확인되지 않아 [추정] 꼬리표로만 보인다.
  */
-const METRICS_APPROVED_AT = { iso: '2026-12-02', text: '2026. 12. 2.' } as const;
 /** 예상 기간(일). 계획서 보고값이며 확인 전이라 추정으로만 쓴다. */
 const JOURNEY_DAYS_ESTIMATE = 400;
 const METRIC_KIND_LABEL = { goal: '목표', plan: '계획', estimate: '추정' } as const;
@@ -106,7 +99,6 @@ export function HomeMetrics({ trainingCard = null, strava = null }: { trainingCa
           </dl>
         </section>
       </div>
-      <p className="ds-metrics-src">자료: 도전자 제공 계획{'\u00a0'}· <time dateTime={METRICS_APPROVED_AT.iso}>{METRICS_APPROVED_AT.text}</time> 공개 승인. 실제 기록이 쌓이면 실적을 따로 보여 드립니다.</p>
       <HomeStrava view={buildHomeStravaView(strava)} />
     </section>
   );
@@ -178,29 +170,6 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
           <span className="ds-photo-band-title">길 위에서 만날 풍경을 상상하며 준비합니다.</span>
         </figcaption>
       </figure>
-
-      <section className="ds-section ds-process-section" aria-labelledby="process-title">
-        <div className="ds-container">
-          <p className="ds-eyebrow">준비 중인 콘텐츠 주제</p>
-          <h2 id="process-title">이런 이야기를 나누려 합니다.</h2>
-          <p className="ds-section-intro">아래는 콘텐츠 기획 주제입니다. 이미 발행된 기사나 실제 준비 실적으로 표시하지 않습니다.</p>
-          <figure className="ds-photo-prep">
-            <picture>
-              <source srcSet="/images/home/home-prep-tent.webp" type="image/webp" />
-              <img src="/images/home/home-prep-tent.jpg" alt="숲속 풀밭에 세운 빨간 1인용 텐트와 그 옆에 세워 둔 자전거" width={1200} height={900} loading="lazy" decoding="async" />
-            </picture>
-          </figure>
-          <ol className="ds-steps">
-            {preparationSteps.map((step) => <li key={step.number}><span className="ds-step-number" aria-hidden="true">{step.number}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}
-          </ol>
-          <Link className="ds-text-link" href="/about">현재 도전 소개 보기 <span aria-hidden="true">→</span></Link>
-        </div>
-      </section>
-
-      <section className="ds-section ds-container ds-closing" aria-labelledby="home-books-title">
-        <div><p className="ds-eyebrow">이야기에서 책으로</p><h2 id="home-books-title">책으로 만나는 여정도 준비합니다.</h2><p>책의 내용과 출간 조건은 확정 후 안내합니다. 현재 판매와 참여 신청은 받지 않습니다.</p></div>
-        <div className="ds-actions"><Link className="ds-text-link" href="/books">책 준비 상태 보기 <span aria-hidden="true">→</span></Link><a className="ds-text-link" href="#contact">문의와 정책 확인 <span aria-hidden="true">↓</span></a></div>
-      </section>
     </main>
   );
 }

@@ -134,9 +134,13 @@ describe("홈 Strava 쇼케이스 값(서버 집계 기준)", () => {
 });
 
 describe("홈 연결", () => {
-  it("HomeMetrics: 값이 있으면 출처 줄 아래에, 없으면 없음", () => {
+  it("HomeMetrics: 값이 있으면 도전 수치 카드 바로 뒤에(출처 안내 줄 없음), 없으면 없음", () => {
     const withS = renderToStaticMarkup(HomeMetrics({ strava: FAKE_STRAVA }));
-    expect(withS.indexOf('class="ds-hs"')).toBeGreaterThan(withS.indexOf("ds-metrics-src"));
+    const cards = withS.indexOf('class="ds-metric-group ds-metric-group--journey"');
+    expect(cards).toBeGreaterThan(0);
+    expect(withS.indexOf('class="ds-hs"')).toBeGreaterThan(cards);
+    expect(withS).toMatch(/<\/section><\/div><section class="ds-hs"/);
+    expect(withS).not.toContain("ds-metrics-src");
     expect(renderToStaticMarkup(createElement(HomeMetrics))).not.toContain("ds-hs");
   });
   it("ProjectHome 기본값(page가 아직 넘기지 않음)은 Strava 구역 없음, 가짜 숫자 0", () => {

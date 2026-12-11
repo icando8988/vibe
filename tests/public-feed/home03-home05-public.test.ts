@@ -2,7 +2,7 @@
  * HOME-03 도전 수치 · HOME-05 도전자 소개 공개(묶음 A, Front task_ff75fdbc2575 → 분리 task_3fe0d30a0811).
  * 근거: 주인님 2026-12-02 "공개해"(Design msg_4adf50ab78ed 전달). 가입 진입점은 개인정보 안내 확정 전까지 묶음 B로 분리했다(Master G1 결정).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,7 +14,7 @@ const { default: AboutPage } = await import("@/app/about/page");
 const T = await import("@/lib/content/training-public");
 
 const home = renderToStaticMarkup(createElement(ProjectHome, {}));
-const metrics = home.match(/<section class="ds-section ds-container" aria-labelledby="metrics-title">[\s\S]*?<\/p><\/section>/)?.[0] ?? "";
+const metrics = home.match(/<section class="ds-section ds-container" aria-labelledby="metrics-title">[\s\S]*?<\/dl><\/section><\/div><\/section>/)?.[0] ?? "";
 
 describe("HOME-03 홈 도전 수치", () => {
   it("첫 화면 바로 뒤(훈련 기록 값이 없을 때), 채널 영역보다 앞", () => {
@@ -46,7 +46,9 @@ describe("HOME-03 홈 도전 수치", () => {
     expect(journey).toContain('<dt>나눠 달릴 구간</dt><dd class="ds-metric-dd"><span class="ds-metric-value">13<small aria-hidden="true">개</small><span class="ds-visually-hidden">개</span></span><span class="ds-metric-kind ds-metric-kind--plan">');
     expect(journey).toContain('<dt>예상 기간</dt><dd class="ds-metric-dd"><span class="ds-metric-value"><small class="ds-metric-pre">약</small>400<small aria-hidden="true">일</small><span class="ds-visually-hidden">일</span></span><span class="ds-metric-kind ds-metric-kind--estimate"><span class="ds-visually-hidden">, </span>추정</span>');
     expect(journey).not.toContain("38,500");
-    expect(metrics).toContain('<p class="ds-metrics-src">자료: 도전자 제공 계획\u00a0· <time dateTime="2026-12-02">2026. 12. 2.</time> 공개 승인. 실제 기록이 쌓이면 실적을 따로 보여 드립니다.</p>');
+    // 출처 안내 줄은 주인님 지시로 삭제(2026-12-11, Codex-master msg_231567f178c0)
+    expect(metrics).not.toContain("ds-metrics-src");
+    for (const gone of ["도전자 제공 계획", "공개 승인", "실적을 따로"]) expect(metrics).not.toContain(gone);
     expect(home).not.toContain("40,075");
   });
 
@@ -62,8 +64,37 @@ describe("HOME-03 홈 도전 수치", () => {
 
   it("스타일: 수치 규칙이 있고 꼬리표 클래스 이름이 마크업과 같다", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
-    for (const sel of [".ds-metrics {", ".ds-metric-dd {", ".ds-metric-kind--goal", ".ds-metric-kind--plan", ".ds-metric-kind--estimate", ".ds-metrics-src time"]) expect(css).toContain(sel);
+    for (const sel of [".ds-metrics {", ".ds-metric-dd {", ".ds-metric-kind--goal", ".ds-metric-kind--plan", ".ds-metric-kind--estimate"]) expect(css).toContain(sel);
+    expect(css).not.toContain(".ds-metrics-src");
     expect(css).not.toContain(".ds-metric-kind--est {");
+  });
+});
+
+describe("홈 하단 정리(주인님 지시 2026-12-11, Codex-master msg_23c754ed754b)", () => {
+  it("홈에 도전 소개 구역(텐트 사진·01~03·도전 소개 보기)과 책 준비 구역이 없다", () => {
+    for (const gone of ['aria-labelledby="process-title"', "이런 이야기를 나누려 합니다.", "home-prep-tent", "ds-steps", "도전을 시작하는 이유", "현재 도전 소개 보기",
+      'aria-labelledby="home-books-title"', "책으로 만나는 여정도 준비합니다.", "책 준비 상태 보기", "ds-closing"]) expect(home, gone).not.toContain(gone);
+    // 풍경 사진 띠는 그대로, 그 뒤가 바로 main 끝
+    expect(home).toMatch(/<figure class="ds-photo-band">[\s\S]*?<\/figure><\/main>/);
+  });
+  it("도전 이야기(/about)에는 출발 계획 바로 아래에 그대로 한 번만, 자기 페이지 링크는 없다", () => {
+    const about = renderToStaticMarkup(createElement(AboutPage));
+    const at = about.indexOf('<section class="ds-about-topics" aria-labelledby="process-title">');
+    expect(at).toBeGreaterThan(about.indexOf("계획 수치는 기록 인증의 근거가 아닙니다.</p>"));
+    expect(about.indexOf("<h2>출발 계획</h2>")).toBeLessThan(at);
+    expect(about.slice(at)).toMatch(/^<section class="ds-about-topics"[\s\S]*?<\/ol><\/section><\/div><\/main>$/);
+    expect(about.split('id="process-title"')).toHaveLength(2);
+    expect(about).toContain('<p class="ds-eyebrow">준비 중인 콘텐츠 주제</p><h2 id="process-title">이런 이야기를 나누려 합니다.</h2>');
+    expect(about).toContain('alt="숲속 풀밭에 세운 빨간 1인용 텐트와 그 옆에 세워 둔 자전거"');
+    expect(about.match(/<li><span class="ds-step-number" aria-hidden="true">0[123]<\/span><h3>/g)).toHaveLength(3);
+    for (const t of ["도전을 시작하는 이유", "출발 전 준비와 여정 계획", "기록을 책으로 나누는 이유"]) expect(about).toContain(`<h3>${t}</h3>`);
+    expect(about).not.toContain("현재 도전 소개 보기");
+    expect(about).not.toContain('href="/about"');
+  });
+  it("/about·/books 페이지와 상단 메뉴 링크는 그대로", () => {
+    for (const f of ["src/app/about/page.tsx", "src/app/books/page.tsx"]) expect(existsSync(join(process.cwd(), f)), f).toBe(true);
+    const header = readFileSync(join(process.cwd(), "src/components/site-header.tsx"), "utf8");
+    for (const href of ["href: '/about'", "href: '/books'"]) expect(header).toContain(href);
   });
 });
 

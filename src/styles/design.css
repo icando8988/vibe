@@ -88,13 +88,15 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-notice p:last-child { margin-bottom: 0; }
 .ds-notice--warning { border-left-color: var(--ds-orange-ink); background: var(--ds-orange-soft); }
 .ds-notice--error { border-left-color: var(--ds-error); background: var(--ds-error-soft); }
-.ds-process-section { background: var(--ds-surface); border-block: 1px solid var(--ds-line); }
 .ds-section-intro { color: var(--ds-muted); max-width: 42rem; }
 .ds-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; list-style: none; padding: 0; margin: 2rem 0; }
 .ds-steps li { border-top: 2px solid var(--ds-line); padding-top: 1.1rem; }
 .ds-step-number { color: var(--ds-blue-dark); font-weight: 750; font-size: 1.4rem; }
 .ds-steps p { color: var(--ds-muted); }
-.ds-closing { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem; }
+/* 도전 이야기(/about) 글 상자 안 자리(12-11 홈에서 옮김): .app-prose 목록 들여쓰기·항목 사이 여백을 되돌린다 */
+.ds-about-topics { margin-top: 3rem; }
+.app-prose .ds-about-topics .ds-steps { padding: 0; }
+.app-prose .ds-about-topics .ds-steps li + li { margin-top: 0; }
 /* 꼬리말 한 줄(주인님 12-10 밤, DESIGN-SITE-FOOTER-ONELINE-20261210 R2): 이용약관 | 개인정보 처리방침 두 링크만. 좁거나 글자가 크면 링크 단위로 줄바꿈(링크 안 낱말은 keep-all). */
 .ds-footer { background: var(--ds-surface); border-top: 1px solid var(--ds-line); padding-block: 1rem; }
 .ds-contact { scroll-margin-top: 1.5rem; }
@@ -328,8 +330,6 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-metric-kind--goal { color: var(--ds-orange-ink); }
 .ds-metric-kind--plan { color: var(--ds-blue-dark); }
 .ds-metric-kind--estimate { color: var(--ds-muted); }
-.ds-main .ds-metrics-src { font-size: .82rem; color: var(--ds-muted); }
-.ds-metrics-src time { white-space: nowrap; }
 @media (max-width: 960px) { .ds-metrics { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { /* DESIGN-HOME-TEXT200-FIX: 2칸 고정 대신 칸 최소 폭을 글자 크기(5.5em)로. 보통 크기는 지금처럼 2칸, 글자 200%면 칸이 좁아져 저절로 한 칸씩 쌓인다("약 400일" 카드 밖 넘침 방지) */ .ds-metric-group--journey .ds-metric-list { grid-template-columns: repeat(auto-fit, minmax(max(5.5em, calc(50% - .5rem)), 1fr)); } .ds-metric-group--journey .ds-metric:first-child { grid-column: 1 / -1; } }
 @media (max-width: 300px) { /* HOME-03 수치 200% 확대(180·195px): 카드 안 폭이 82px까지 좁아져 숫자가 카드 밖으로 나가고(가로 넘침 15px) 이름·꼬리표가 낱말 중간에서 끊긴다. 여백을 줄이고 여정 칸을 한 줄에 하나씩, 숫자를 줄인다. */ .ds-metric-group { padding: 1rem .8rem; } .ds-metric-group--journey .ds-metric-list { grid-template-columns: minmax(0, 1fr); } .ds-metric-value { font-size: 1.3rem; } }

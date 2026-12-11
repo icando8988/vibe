@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ChallengerProfile } from "../../components/challenger-profile";
+import { ChallengeTopics } from "../../components/challenge-topics";
 import { StatusNotice } from "../../components/status-notice";
 import { visibleProfile } from "../../lib/content/challenger-profile";
 import { DEPARTURE_DATE_TBD_LABEL } from "../../lib/domain/departure-countdown";
@@ -32,6 +33,7 @@ export default function AboutPage() {
         이동 거리는 자전거·항공·선박을 나누어 관리할 예정입니다. 구간별 경로 자료가 들어오기 전에는 지도나 경로를 만들어 보여주지
         않으며, 계획 수치는 기록 인증의 근거가 아닙니다.
       </p>
+      <ChallengeTopics />
     </PageMain>
   );
 }
