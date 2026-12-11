@@ -76,7 +76,7 @@ describe("administrator entry", () => {
     expect([...mobile.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 12)).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/automation/tistory", "/admin/automation/wp", "/admin/home-content", "/admin/training", "/admin/participation", "/admin/library", "/admin/dev-docs", "/admin/profile"]);
     expect(mobile).toContain('action="/auth/signout"');
     expect((html.match(/aria-current="page"/g) ?? []).length).toBe(2); // 데스크톱·모바일 각 1
-    expect(html).toContain('<a aria-current="page" href="/admin/automation/threads">');
+    expect(html).toContain('<a aria-current="page" class="ds-admin-ch-btn" data-ch="threads" href="/admin/automation/threads">'); // 12-12 다섯 채널은 3D 단추(class·data-ch)
     mocks.usePathname.mockReturnValue("/admin/distribution/jobs/x");
     const sub = renderToStaticMarkup(await AdminLayout({ children: "Body" }));
     expect(sub).toContain('<a aria-current="page" href="/admin/distribution">');
@@ -89,7 +89,7 @@ describe("administrator entry", () => {
     const desktop = html.slice(html.indexOf('aria-label="관리자 메뉴"'), html.indexOf("ds-admin-menu-mobile"));
     const order = [...desktop.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     expect(order).toEqual(["/admin/distribution", "/admin/automation/threads", "/admin/automation/instagram", "/admin/automation/blog", "/admin/automation/tistory", "/admin/automation/wp", "/admin/home-content", "/admin/training", "/admin/participation", "/admin/library", "/admin/dev-docs", "/admin/profile"]);
-    for (const label of ["쓰레드", "인스타", "네이버블로그", "티스토리", "워드프레스", "홈 화면", "훈련 기록", "개발 문서"]) expect(desktop).toContain(`>${label}</a>`);
+    for (const label of ["쓰레드", "인스타", "네이버블로그", "티스토리", "워드프레스", "홈화면관리", "훈련 기록", "개발 문서"]) expect(desktop).toContain(`>${label}</a>`);
     expect(html).not.toContain("자동화</a>"); // 12-10 밤: 자동화 꼬리 뺌
     expect(html).not.toContain(">발행</a>"); // 12-10 밤: 발행 칸 뺌
     expect(html).not.toContain('href="/admin/publish"'); // 허브는 메뉴 칸이 아님(워드프레스는 키트 화면)

@@ -10,7 +10,7 @@ const { AdminMenuLinks } = await import("@/components/admin/admin-menu-links");
 const current = (path: string) => {
   nav.pathname = path;
   const html = renderToStaticMarkup(createElement(AdminMenuLinks));
-  return [...html.matchAll(/<a aria-current="page" href="[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<a aria-current="page"[^>]* href="[^"]+">([^<]+)<\/a>/g)].map((m) => m[1]);
 };
 
 describe("다섯 채널 메뉴 활성 표시", () => {

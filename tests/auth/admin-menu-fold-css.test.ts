@@ -7,13 +7,14 @@ vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 const css = readFileSync("src/styles/design.css", "utf8");
 
 describe("관리자 상단 메뉴 접기 경계", () => {
-  it("관리자 머리줄 폭이 75.06em(보통 글자 18px에서 1351px, 다섯 채널 메뉴 11칸) 이하거나, 메뉴 줄 폭 71em이 1440px 상한을 넘으면 접는다", () => {
+  it("관리자 머리줄 폭이 78.6em 이하이거나 메뉴 줄 폭 75.5em이 1440px 상한을 넘으면 접는다", () => {
     expect(css).toContain(".ds-header--admin { container: admin-header / inline-size; }");
     const block = /@container admin-header \(max-width: ([\d.]+)em\) or \(max-width: calc\(max\(0px, ([\d.]+)em - 1440px\) \* 10000\)\) \{\s*\.ds-header \.ds-nav\[aria-label="관리자 메뉴"\] \{ display: none; \}/.exec(css);
-    expect(block?.[1]).toBe("75.06");
-    expect(block?.[2]).toBe("71");
-    expect(Math.round(Number(block?.[1]) * 18)).toBe(1351);
+    expect(block?.[1]).toBe("78.6");
+    expect(block?.[2]).toBe("75.5");
+    expect(Math.round(Number(block?.[1]) * 18)).toBe(1415);
     expect(Number(block?.[2]) * 18).toBeLessThan(1440);
+    expect(css).toContain(".ds-header--admin .ds-header-inner { width: min(1440px, calc(100% - 3rem)); column-gap: 1.25rem; }");
     expect(css).not.toMatch(/@media \(max-width: 1240px\)/);
     expect(css).toMatch(/\.ds-admin-menu-mobile \{ display: none; \}/);
   });

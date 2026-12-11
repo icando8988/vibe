@@ -158,10 +158,10 @@ describe("화면 글 함수", () => {
 });
 
 describe("관리자 메뉴·화면 틀", () => {
-  it("메뉴 '홈 화면'은 훈련 기록 바로 앞", () => {
+  it("메뉴 '홈화면관리'는 워드프레스 바로 뒤", () => {
     const labels = ADMIN_MENU.map((m) => m.label);
-    expect(labels.indexOf("홈 화면") + 1).toBe(labels.indexOf("훈련 기록"));
-    expect(ADMIN_MENU.find((m) => m.label === "홈 화면")?.href).toBe("/admin/home-content");
+    expect(labels.indexOf("워드프레스") + 1).toBe(labels.indexOf("홈화면관리"));
+    expect(ADMIN_MENU.find((m) => m.label === "홈화면관리")?.href).toBe("/admin/home-content");
   });
   it("화면은 Backend 읽기·서버 동작만 쓰고 adminWords 틀, 새 버전이면 양식을 새로 시작", () => {
     const p = src("src/app/admin/home-content/page.tsx");
@@ -200,12 +200,12 @@ describe("공개 홈 연결", () => {
     expect(html).toContain('<small class="ds-metric-pre">약</small>380<small aria-hidden="true">일</small>');
   });
 
-  it("공개 읽기 실패·모양 오류면 기본값 홈(예전과 같은 글)", async () => {
+  it("공개 읽기 실패·모양 오류면 홈 기본값과 최신콘텐츠 안내를 표시한다", async () => {
     const content = await loadHomeContent(fake({ nope: 1 }));
     const html = renderToStaticMarkup(createElement(ProjectHome, { content }));
     expect(html).toContain('<h1 id="home-title"><span class="ds-hero-photo-line">지구 한 바퀴,</span> <span class="ds-hero-photo-line"><span class="ds-hero-photo-accent">페달</span>로 잇는</span> <span class="ds-hero-photo-line" lang="en">mission</span></h1>');
     expect(html).toContain("38,500<small aria-hidden=\"true\">km</small>");
-    expect(html).toContain("게시가 확인된 글만 아래에 모아 보여드리고");
+    expect(html).toContain("게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다.");
   });
 
   it("강조 글이 없거나 제목에 없으면 강조 없이 그린다", () => {

@@ -400,6 +400,34 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { min-width: 0; max-width: 9.5rem; line-height: 1.35; margin-top: 0; }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption > [aria-hidden="true"] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption > [aria-hidden="true"] wbr { display: none; }
+/* ADMIN-5CH-3D(12-12, 주인님 지시 3D 단추 + AGY 1440 한 줄 결정): 펼친 관리자 메뉴만 글자·간격·메일 폭을 줄인다(접힌 '관리 메뉴'는 그대로) */
+.ds-header .ds-nav[aria-label="관리자 메뉴"] { column-gap: .38rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] > a, .ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-button { font-size: .82rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] > a { padding-inline: .05rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-button { padding-inline: .55rem; }
+.ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { flex: none; width: 5.6rem; max-width: 5.6rem; } /* 메일 칸 약 100px(AGY 96~110px), 줄어들어 사라지지 않게 고정 */
+.ds-admin-ch-group { display: inline-flex; flex: none; align-items: center; gap: .26rem; padding: .2rem .24rem; border: 1px solid rgba(255, 255, 255, .08); border-radius: 11px; background: rgba(255, 255, 255, .04); }
+.ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn { display: inline-flex; align-items: center; min-height: 2.1rem; padding: .3rem .48rem; border: 1px solid rgba(255, 255, 255, .18); border-top: 2px solid var(--ch-accent, #94a3b8); border-radius: 8px; background: linear-gradient(180deg, #253a5c 0%, #16243b 100%); color: #f8fafc; font-size: .82rem; font-weight: 700; line-height: 1.2; white-space: nowrap; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 3px 0 #070d19, 0 5px 10px rgba(0, 0, 0, .4); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+.ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn:hover { filter: brightness(1.12); transform: translateY(-1px); text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 4px 0 #070d19, 0 7px 14px rgba(0, 0, 0, .48); }
+.ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn:active { transform: translateY(2px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .38), 0 1px 0 #070d19, 0 2px 4px rgba(0, 0, 0, .35); }
+.ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn[aria-current="page"] { background: linear-gradient(180deg, #f7e3a3 0%, #d4af37 100%); color: #0b1526; border-color: #f7e3a3; border-top-color: #fff6d6; text-decoration: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 3px 0 #856812, 0 5px 12px rgba(212, 175, 55, .35); }
+.ds-admin-ch-btn[data-ch="threads"] { --ch-accent: #e2e8f0; }
+.ds-admin-ch-btn[data-ch="instagram"] { --ch-accent: #f472b6; }
+.ds-admin-ch-btn[data-ch="naver"] { --ch-accent: #34d399; }
+.ds-admin-ch-btn[data-ch="tistory"] { --ch-accent: #fb923c; }
+.ds-admin-ch-btn[data-ch="wordpress"] { --ch-accent: #60a5fa; }
+/* 접힌 '관리 메뉴' 안: 채널 묶음은 세로로, 단추는 44px */
+.ds-admin-menu-mobile .ds-admin-ch-group { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: .5rem; margin-block: .2rem; }
+.ds-header--admin .ds-admin-menu-mobile nav a.ds-admin-ch-btn { min-height: 44px; white-space: normal; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-header--admin a.ds-admin-ch-btn { transition: none; }
+  .ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn:is(:hover, :active) { transform: none; }
+}
+@media (forced-colors: active) {
+  .ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; box-shadow: none; forced-color-adjust: none; }
+  .ds-header--admin :is(.ds-nav, .ds-admin-menu-mobile nav) a.ds-admin-ch-btn[aria-current="page"] { background: Highlight; color: HighlightText; border: 3px solid ButtonText; }
+  .ds-admin-ch-group { border-color: CanvasText; }
+}
 @media (width > 1240px) {
   .ds-header--admin .ds-header-inner { width: min(1440px, calc(100% - 3rem)); column-gap: 1.25rem; }
 }
@@ -407,9 +435,10 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 /* FRONT-ADMIN-PARTICIPATION(12-09): 관리자 메뉴 9칸(참여·입금 추가). 접기 기준을 화면 폭(1240px) 대신 관리자 머리줄 폭을 글자 단위로 잰다.
    첫째 조건: 머리줄 폭 74.06em 이하(보통 글자 18px에서 1333px). FRONT-PUBLISH-HUB(12-10): 10칸(발행 추가)이라 Design 시안 3절 실측대로 71.11→74.06em, 67.06→70em(여유 4.05em 그대로).
    둘째 조건: 메뉴 줄에 필요한 폭(70em, 18px에서 1260px)이 안쪽 폭 상한 1440px보다 커지면(글자 약 119% 이상) 화면 폭과 관계없이 접는다.
+   ADMIN-5CH-3D(12-12): 5채널 3D 단추가 있는 메뉴는 1440px 화면 한 줄을 유지한다. 접기 경계 78.6em(기본 글자 18px에서 1415px)과 메뉴 폭 75.5em은 최신콘텐츠 관리 링크까지 포함해 실측한 값이다.
    둘째 조건을 못 읽는 브라우저도 or라서 첫째 조건은 그대로 작동한다. 컨테이너는 블록 폭인 머리줄 자체라 폭 0 함정 없음(Design 참여 시안 관찰: 글자 200%·1300 이상 넘침). */
 .ds-header--admin { container: admin-header / inline-size; }
-@container admin-header (max-width: 75.06em) or (max-width: calc(max(0px, 71em - 1440px) * 10000)) {
+@container admin-header (max-width: 78.6em) or (max-width: calc(max(0px, 75.5em - 1440px) * 10000)) {
   .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }
   .ds-header-inner:has(.ds-admin-menu-mobile) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .ds-admin-menu-mobile { display: block; }
