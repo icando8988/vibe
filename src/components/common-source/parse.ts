@@ -32,16 +32,20 @@ export function parseSourceList(raw: unknown): Parsed<{ sources: SourceSummary[]
     const id = str(s.id), version = int(s.version), updatedAt = str(s.updated_at);
     if (!id || version === null || !updatedAt) continue;
     const drafts: SourceSummary["drafts"] = {};
+    const hubDraftChannels: DraftChannel[] = [];
     for (const k of Array.isArray(s.kit_posts) ? s.kit_posts : []) {
       const c = obj(k).channel;
       if (isDraftChannel(c)) drafts[c] = "draft";
     }
     for (const t of Array.isArray(s.targets) ? s.targets : []) {
       const o = obj(t);
-      if (isDraftChannel(o.platform)) drafts[o.platform] = status(o.status);
+      if (isDraftChannel(o.platform)) {
+        drafts[o.platform] = status(o.status);
+        hubDraftChannels.push(o.platform);
+      }
     }
     const origin = (SOURCE_CHANNELS as readonly unknown[]).includes(s.origin_channel) ? (s.origin_channel as SourceChannel) : "hub";
-    sources.push({ id, title: typeof s.title === "string" ? s.title : "", version, originChannel: origin, imageCount: int(s.image_count) ?? 0, updatedAt, drafts });
+    sources.push({ id, title: typeof s.title === "string" ? s.title : "", version, originChannel: origin, imageCount: int(s.image_count) ?? 0, updatedAt, drafts, hubDraftChannels });
   }
   const c = obj(r.next_cursor);
   const cu = str(c.updated_at), ci = str(c.id);

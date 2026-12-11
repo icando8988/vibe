@@ -1,8 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { load } from "cheerio";
 import { describe, expect, it } from "vitest";
 import { kitEditHref, kitPostsFor, parsePickQuery, pickerHref } from "@/app/admin/publish/_source/form";
 import { PickImagesView, PickSourceView } from "@/app/admin/publish/_source/pick-view";
+import { parseSourceList } from "@/components/common-source/parse";
 
 const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";
@@ -43,6 +45,20 @@ describe("원문 고르기 주소", () => {
 });
 
 describe("원문 고르기 화면", () => {
+  it("남의 키트 초안만 있으면 만들기, 본인 키트 초안이나 허브 초안이 있으면 열기를 제공한다", () => {
+    const raw = { ok: true, sources: [
+      { ...src(), updated_at: "2026-12-10T01:00:00Z", kit_posts: [{ channel: "wordpress", source_version: 2 }] },
+      { ...src(), id: U2, updated_at: "2026-12-10T01:00:00Z", kit_posts: [{ channel: "wordpress", mine: true, kit_post_id: RK }] },
+      { ...src(), id: RK, updated_at: "2026-12-10T01:00:00Z", targets: [{ platform: "wordpress", status: "draft" }] },
+    ] };
+    const parsed = parseSourceList(raw);
+    if (!parsed.ok) throw new Error("원문 목록을 읽지 못했습니다.");
+    const h = renderToStaticMarkup(createElement(PickSourceView, { channel: "wordpress", sources: parsed.value.sources, kitPosts: kitPostsFor(raw, "wordpress"), query: "", nextCursor: null, error: null, action: noop }));
+    const $ = load(h);
+    expect($('button[name="source_id"]').map((_, button) => $(button).attr("value")).get()).toEqual([U1]);
+    expect($('button[name="open_draft"]').map((_, button) => $(button).attr("value")).get()).toEqual([U2, RK]);
+  });
+
   it("채널·키트 글 번호 숨은 칸과 오류 안내", () => {
     const h = renderToStaticMarkup(createElement(PickSourceView, { channel: "threads", sources: [], kitPosts: { [U1]: "abc" }, query: "", nextCursor: null, error: { code: "ARCHIVED" }, action: noop }));
     expect(h).toContain('<input type="hidden" name="channel" value="threads"/>');

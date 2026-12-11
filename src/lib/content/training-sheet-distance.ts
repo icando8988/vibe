@@ -5,6 +5,18 @@
  */
 export type TrainingSheetDistance = { totalMeters: number };
 
+const sheetKmFormat = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
+
+export function sheetKmOf(value: TrainingSheetDistance | null | undefined): number | null {
+  const meters = value?.totalMeters;
+  return typeof meters === "number" && Number.isSafeInteger(meters) && meters >= 0 ? meters / 1000 : null;
+}
+
+export function formatTrainingSheetDistance(value: TrainingSheetDistance | null | undefined): string | null {
+  const km = sheetKmOf(value);
+  return km === null ? null : sheetKmFormat.format(km);
+}
+
 /** 공개 값 모양 확인: 0 이상 안전 정수 미터, 다른 키 없음 */
 export function isTrainingSheetDistance(v: unknown): v is TrainingSheetDistance {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return false;

@@ -605,8 +605,8 @@ function AiFormPageInner() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans ai-form-container">
       {/* 상단 네비게이션 헤더 */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <header className="ai-form-head bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div className="ai-form-topbar max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
               href={basePath ? `${basePath}/dashboard` : '/admin/automation/blog/dashboard'}
@@ -654,8 +654,8 @@ function AiFormPageInner() {
           className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6"
         >
           {/* 타이틀 헤더 */}
-          <div className="space-y-1.5 border-b border-slate-100 pb-5">
-            <div className="flex items-center justify-between">
+          <div className="ai-form-intro space-y-1.5 border-b border-slate-100 pb-5">
+            <div className="ai-form-titlebar flex items-center justify-between">
               <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                 <span>AI 맞춤 자동 블로그 생성</span>
                 <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">
@@ -677,7 +677,7 @@ function AiFormPageInner() {
             {/* ★ 최우선 블로그 지침: 네이버 스마트에디터 포스팅 방식 선택 (회원 직접 선택) */}
             {EXTENSION_ENABLED && (
             <div className="bg-emerald-50/80 p-5 rounded-2xl border border-emerald-200 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="ai-form-modebar flex items-center justify-between">
                 <label className="text-xs font-black text-emerald-950 flex items-center gap-1.5 uppercase">
                   <span>🚀</span>
                   <span>네이버 스마트에디터 자동 포스팅 방식 (회원 필수 선택)</span>

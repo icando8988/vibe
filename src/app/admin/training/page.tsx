@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { AdminBandSpec } from "@/components/admin/admin-photo-band";
 import { StatusNotice } from "@/components/status-notice";
+import { formatTrainingSheetDistance } from "@/lib/content/training-sheet-distance";
+import { getTrainingSheetDistance } from "@/server/public-feed/training-sheet-source";
 import { loadStravaAdminView } from "@/server/strava/service";
 import { getTrainingAdminOverview } from "@/server/training/admin";
 import { PageMain } from "../../_components/page-main";
@@ -61,13 +63,16 @@ export default async function AdminTrainingPage({ searchParams }: { searchParams
   }
 
   // 훈련 화면을 쓸 수 있는 관리자에게만 Strava를 읽는다(읽기 실패는 Strava 구역 안 오류 안내, 직접 입력은 그대로).
-  const strava = await loadStravaAdminView().catch(() => ({ status: "error" }) as const);
+  const [strava, sheetDistance] = await Promise.all([
+    loadStravaAdminView().catch(() => ({ status: "error" }) as const),
+    getTrainingSheetDistance(),
+  ]);
   return (
     <PageMain title="훈련 기록 관리" keepAll band={TRAINING_BAND}>
       {stravaNotice ? (
         <div className="ds-st-msgs"><StatusNotice tone={stravaNotice.tone} title={stravaNotice.text} announce>{null}</StatusNotice></div>
       ) : null}
-      <TrainingAdminView overview={result.data} actions={ACTIONS} notice={notice} strava={<StravaPanel model={stravaPanelModel(strava)} />} />
+      <TrainingAdminView overview={result.data} actions={ACTIONS} notice={notice} sheetKm={formatTrainingSheetDistance(sheetDistance)} strava={<StravaPanel model={stravaPanelModel(strava)} />} />
     </PageMain>
   );
 }

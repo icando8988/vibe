@@ -6,7 +6,7 @@ import { LatestStories } from './latest-stories';
 import { TrainingCard, type TrainingCardView } from './training-card';
 import { HomeStrava, buildHomeStravaView, type HomeStravaData } from './home-strava';
 import { HOME_CONTENT_DEFAULTS, type HomeContent } from '@/lib/content/home-content';
-import type { TrainingSheetDistance } from '@/lib/content/training-sheet-distance';
+import { formatTrainingSheetDistance, type TrainingSheetDistance } from '@/lib/content/training-sheet-distance';
 import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
 
 /**
@@ -83,17 +83,7 @@ export function HomeTrainingInGroup({ card }: HomeTrainingData) {
  */
 const METRIC_KIND_LABEL = { goal: '목표', actual: '실적', plan: '계획', estimate: '추정' } as const;
 const nf = new Intl.NumberFormat('ko-KR');
-/** 구글 시트 누적 거리는 시트 값(km, 소수 둘째 자리)의 정밀도를 살려 소수 둘째 자리까지(Codex-master msg_8d2ff96c122d). 4,942,270m → "4,942.27", 0 → "0". */
-const sheetKmFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
-
-/**
- * 누적 훈련 거리 칸에 쓸 km 값. 계약(BE-TRAINING-SHEET-DISTANCE r1)은 { totalMeters: 정수 미터 } 또는 null이다.
- * 0 이상 안전 정수만 받고, null·모양이 다른 값이면 null(칸을 그리지 않음). 0은 "0km"로 그리고 출처 글도 같다(Codex-master msg_b6e5a351750f, 백엔드 R2가 0 보존).
- */
-export function sheetKmOf(v: TrainingSheetDistance | null | undefined): number | null {
-  const m = v?.totalMeters;
-  return typeof m === 'number' && Number.isSafeInteger(m) && m >= 0 ? m / 1000 : null;
-}
+export { sheetKmOf } from '@/lib/content/training-sheet-distance';
 
 /** HOME-03 수치 한 칸. 단위 글자는 낭독에서 감추고("km"를 "케이엠"으로 읽지 않게) 숨은 글로 읽을 이름을 준다. 꼬리표는 값과 같은 dd 안에 둬 한 값으로 읽힌다. */
 function HomeMetric({ label, value, unit, unitSpoken = unit, pre, kind, note }: { label: string; value: string; unit: string; unitSpoken?: string; pre?: string; kind: keyof typeof METRIC_KIND_LABEL; note?: string }) {
@@ -116,7 +106,7 @@ function HomeMetric({ label, value, unit, unitSpoken = unit, pre, kind, note }: 
  * 훈련 기록 카드와 Strava 계산은 이 값과 잇지 않는다.
  */
 export function HomeMetrics({ trainingCard = null, strava = null, metrics: m = HOME_CONTENT_DEFAULTS.metrics, trainingSheet = null }: { trainingCard?: TrainingCardView | null; strava?: HomeStravaData | null; metrics?: HomeContent['metrics']; trainingSheet?: TrainingSheetDistance | null } = {}) {
-  const sheetKm = sheetKmOf(trainingSheet);
+  const sheetKm = formatTrainingSheetDistance(trainingSheet);
   return (
     <section className="ds-section ds-container" aria-labelledby="metrics-title">
       <p className="ds-eyebrow">{m.eyebrow}</p>
@@ -126,7 +116,7 @@ export function HomeMetrics({ trainingCard = null, strava = null, metrics: m = H
           <h3 id="metrics-training">출항 전{'\u00a0'}· 천 일 훈련</h3>
           <dl className="ds-metric-list">
             <HomeMetric label="훈련 목표 거리" value={nf.format(m.trainingGoalMeters / 1000)} unit="km" unitSpoken="킬로미터" kind="goal" note={`하루 ${nf.format(m.trainingDailyMeters / 1000)}km × ${nf.format(m.trainingDays)}일`} />
-            {sheetKm !== null ? <HomeMetric label="누적 훈련 거리" value={sheetKmFormat.format(sheetKm)} unit="km" unitSpoken="킬로미터" kind="actual" note="구글 시트 누적 기록" /> : null}
+            {sheetKm !== null ? <HomeMetric label="누적 훈련 거리" value={sheetKm} unit="km" unitSpoken="킬로미터" kind="actual" note="구글 시트 누적 기록" /> : null}
           </dl>
           <HomeTrainingInGroup card={trainingCard} />
         </section>

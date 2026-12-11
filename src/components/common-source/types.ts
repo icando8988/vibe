@@ -23,6 +23,7 @@ export interface SourceSummary {
   updatedAt: string;
   /** 채널별 초안 상태 요약(없는 채널은 빠짐) */
   drafts: Partial<Record<DraftChannel, DraftStatus>>;
+  hubDraftChannels: readonly DraftChannel[];
 }
 
 /** 채널 초안이 참조하는 원문 버전(계약 2-3 source_version·latest_version·stale). */

@@ -616,3 +616,39 @@
     padding: 0.75rem;
   }
 }
+
+/*
+ * NAVER-AIFORM-TEXT200(12-11): AI 맞춤 글쓰기 화면의 세 머리 줄(맨 위 머리줄, 제목 줄, 게시 방식 머리 줄)은
+ * 한 줄 flex라 320 폭·글자 200%에서 "API키·플랫폼설정"·제목 꼬리표·"최우선 블로그 지침"이 416px까지 밀려났다.
+ * 넘침은 칸 폭에 글자가 몇 개 들어가느냐로 갈려(머리줄: 넘침 12.19em 이하·정상 15.53em 이상,
+ * 제목 영역: 넘침 4.94em 이하·정상 6.19em 이상) 글자 단위(em) container query로 그때만 고정 높이를 풀고 줄바꿈한다.
+ * 보통 크기는 모든 폭(390에서 21.67em·16.56em)이 경계보다 넓어 배치가 그대로다.
+ */
+.kit-blog .ai-form-head {
+  container: ai-form-head / inline-size;
+}
+.kit-blog .ai-form-intro {
+  container: ai-form-intro / inline-size;
+}
+@container ai-form-head (width < 14em) {
+  .kit-blog .ai-form-topbar {
+    height: auto;
+    min-height: 3.5rem;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+  }
+  .kit-blog .ai-form-topbar > div {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+@container ai-form-intro (width < 5.5em) {
+  .kit-blog :is(.ai-form-titlebar, .ai-form-modebar) {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .kit-blog :is(.ai-form-titlebar h1, .ai-form-modebar label) {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}

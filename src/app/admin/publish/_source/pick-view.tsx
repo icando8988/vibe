@@ -33,7 +33,7 @@ export function PickSourceView({
         <input key={sid} type="hidden" name={kitPostField(sid)} value={kid} />
       ))}
       {error ? <SourceErrorNotice error={error} /> : null}
-      <SourcePicker channel={channel} sources={sources} query={query} nextCursor={nextCursor} idPrefix="cs-new" />
+      <SourcePicker channel={channel} sources={sources} kitPosts={kitPosts} query={query} nextCursor={nextCursor} idPrefix="cs-new" />
     </form>
   );
 }

@@ -17,8 +17,8 @@ describe("Backend R3 응답 → 화면 자료", () => {
     });
     expect(r).toEqual({ ok: true, value: {
       sources: [
-        { id: "a", title: "첫 글", version: 3, originChannel: "threads", imageCount: 2, updatedAt: "2026-12-10T12:30:00Z", drafts: { threads: "published", instagram: "draft", wordpress: "queued" } },
-        { id: "b", title: "모르는 값", version: 1, originChannel: "hub", imageCount: 0, updatedAt: "2026-12-09T00:00:00Z", drafts: { naver_blog: "unknown" } },
+        { id: "a", title: "첫 글", version: 3, originChannel: "threads", imageCount: 2, updatedAt: "2026-12-10T12:30:00Z", drafts: { threads: "published", instagram: "draft", wordpress: "queued" }, hubDraftChannels: ["wordpress", "threads"] },
+        { id: "b", title: "모르는 값", version: 1, originChannel: "hub", imageCount: 0, updatedAt: "2026-12-09T00:00:00Z", drafts: { naver_blog: "unknown" }, hubDraftChannels: ["naver_blog"] },
       ],
       nextCursor: { updatedAt: "2026-12-09T00:00:00Z", id: "b" },
     } });

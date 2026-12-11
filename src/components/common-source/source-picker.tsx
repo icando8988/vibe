@@ -22,12 +22,14 @@ export function decodeCursor(v: string | null | undefined): SourceCursor | null 
 export function SourcePicker({
   channel,
   sources,
+  kitPosts,
   query = "",
   nextCursor = null,
   idPrefix = "cs",
 }: {
   channel: DraftChannel;
   sources: readonly SourceSummary[];
+  kitPosts?: Readonly<Record<string, string>>;
   query?: string;
   nextCursor?: SourceCursor | null;
   idPrefix?: string;
@@ -56,7 +58,7 @@ export function SourcePicker({
         ) : (
           <ul className="ds-cs-list">
             {sources.map((s) => (
-              <SourceRow key={s.id} s={s} channel={channel} idPrefix={idPrefix} />
+              <SourceRow key={s.id} s={s} channel={channel} idPrefix={idPrefix} canOpen={Boolean(kitPosts?.[s.id]) || s.hubDraftChannels.includes(channel)} />
             ))}
           </ul>
         )}
@@ -70,10 +72,9 @@ export function SourcePicker({
   );
 }
 
-function SourceRow({ s, channel, idPrefix }: { s: SourceSummary; channel: DraftChannel; idPrefix: string }) {
+function SourceRow({ s, channel, idPrefix, canOpen }: { s: SourceSummary; channel: DraftChannel; idPrefix: string; canOpen: boolean }) {
   const ch = CHANNEL_LABEL[channel];
   const titleId = `${idPrefix}-src-${s.id}`;
-  const mine = s.drafts[channel];
   const others = DRAFT_CHANNELS.filter((c) => s.drafts[c]);
   const when = formatUpdatedAt(s.updatedAt);
   return (
@@ -92,7 +93,7 @@ function SourceRow({ s, channel, idPrefix }: { s: SourceSummary; channel: DraftC
           ))}
         </ul>
       ) : null}
-      {mine ? (
+      {canOpen ? (
         <div className="ds-cs-row-act">
           <p>{`이 원문으로 만든 ${ch} 초안이 이미 있습니다.`}</p>
           <button className="ds-button ds-button--secondary" type="submit" name="open_draft" value={s.id} aria-describedby={titleId}>{`${ch} 초안 열기`}</button>

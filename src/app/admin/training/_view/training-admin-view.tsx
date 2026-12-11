@@ -87,12 +87,13 @@ function KindAndDistance({ idPrefix, entry }: { idPrefix: string; entry?: Traini
   );
 }
 
-export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
+export function TrainingAdminView({ overview, actions = {}, notice, strava, sheetKm }: {
   overview: TrainingAdminOverview;
   actions?: TrainingAdminActions;
   notice?: string | null;
   /** Strava 구역(서버 화면 조각). 없으면 예전 배치 그대로 */
   strava?: ReactNode;
+  sheetKm?: string | null;
 }) {
   const { today, settings, approved, entries } = overview;
   // 12-11: 저장마다 공개본 교체 사건이 함께 쌓이므로 사람이 한 일(입력·지움·시작일)만 보여 준다
@@ -113,6 +114,12 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
 
       <Pair side={strava}>
       <div className="ds-train-stack">
+      {sheetKm === undefined ? null : (
+        <section aria-labelledby="train-admin-sheet" className="ds-train-card">
+          <h2 id="train-admin-sheet">누적 훈련 거리</h2>
+          {sheetKm === null ? <p>구글 시트의 누적 기록을 불러오지 못했습니다.</p> : <p><strong>{sheetKm} km</strong> · 구글 시트 누적 기록</p>}
+        </section>
+      )}
       <section aria-labelledby="train-admin-new" className="ds-train-card">
         <div className="ds-train-head">
           <h2 id="train-admin-new">날짜별 기록 입력</h2>
@@ -122,7 +129,7 @@ export function TrainingAdminView({ overview, actions = {}, notice, strava }: {
             <span className="ds-pp-badge ds-pp-badge--warn">{`오늘(${dateText(today)}) 미입력`}</span>
           )}
         </div>
-        <p className="ds-muted">{approved ? `저장하면 바로 홈 훈련 카드에 나옵니다. 지금 홈 누적 거리: ${metersToKm(approved.content.totalMeters)}km` : "저장하면 바로 홈 훈련 카드에 나옵니다. 아직 입력한 기록이 없어 홈에 훈련 카드가 없습니다."}</p>
+        <p className="ds-muted">{approved ? `저장하면 바로 홈 훈련 카드에 나옵니다. 직접 입력 누계 ${metersToKm(approved.content.totalMeters)}km` : "저장하면 바로 홈 훈련 카드에 나옵니다. 아직 입력한 기록이 없어 홈에 훈련 카드가 없습니다."}</p>
         {todayEntry ? null : (
           <p className="ds-muted">입력하지 않으면 홈 카드의 오늘 칸은 &lsquo;확인 <span className="ds-nowrap">중&rsquo;으로</span> 보입니다. 쉬는 날로 바뀌지 않습니다.</p>
         )}

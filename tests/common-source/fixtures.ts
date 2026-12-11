@@ -9,6 +9,7 @@ const FIRST: SourceSummary = {
   imageCount: 2,
   updatedAt: "2026-12-10T12:30:00.000Z",
   drafts: { threads: "published", instagram: "draft" },
+  hubDraftChannels: ["threads", "instagram"],
 };
 
 export const FAKE_SOURCES: SourceSummary[] = [
@@ -21,6 +22,7 @@ export const FAKE_SOURCES: SourceSummary[] = [
     imageCount: 0,
     updatedAt: "2026-12-09T23:05:00.000Z",
     drafts: {},
+    hubDraftChannels: [],
   },
   {
     id: "src-c",
@@ -30,6 +32,7 @@ export const FAKE_SOURCES: SourceSummary[] = [
     imageCount: 10,
     updatedAt: "2026-12-08T01:00:00.000Z",
     drafts: { tistory: "needs_human", naver_blog: "failed", wordpress: "queued" },
+    hubDraftChannels: ["tistory", "naver_blog", "wordpress"],
   },
 ];
 

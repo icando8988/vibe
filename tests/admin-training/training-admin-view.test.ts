@@ -9,6 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TrainingAdminView } from "@/app/admin/training/_view/training-admin-view";
+import { formatTrainingSheetDistance } from "@/lib/content/training-sheet-distance";
 import {
   kstDateText, metersToKm, metersToKmInput, type TrainingAdminActions, type TrainingAdminContent, type TrainingAdminOverview, type TrainingFormState,
 } from "@/app/admin/training/_view/labels";
@@ -58,14 +59,22 @@ describe("값 표시", () => {
 });
 
 describe("저장 즉시 홈 공개(12-11 주인님 결정, 승인 칸 없음)", () => {
-  it("승인·반려·공개 중단·다시 만들기 양식이 없고, 저장하면 바로 홈에 나온다는 안내와 지금 홈 누적 거리", () => {
+  it("승인 양식 없이 저장 안내와 직접 입력 누계를 보여 준다", () => {
     const h = render();
     for (const gone of ["승인하고 홈에 반영", ">반려</button>", "공개 중단</button>", "승인 대기 값 만들기", 'id="train-admin-status"', "snapshotId", "confirmApprove", "confirmWithdraw", "digest"]) {
       expect(h, gone).not.toContain(gone);
     }
-    expect(text(h)).toContain("저장하면 바로 홈 훈련 카드에 나옵니다. 지금 홈 누적 거리: 12,441km");
+    expect(text(h)).toContain("저장하면 바로 홈 훈련 카드에 나옵니다. 직접 입력 누계 12,441km");
     expect(text(render({ approved: null, pending: null }))).toContain("아직 입력한 기록이 없어 홈에 훈련 카드가 없습니다");
     expect(text(h)).not.toContain("승인 전까지 홈은 그대로");
+  });
+  it("홈과 같은 구글 시트 값과 직접 입력 누계를 표시한다", () => {
+    const sheetKm = formatTrainingSheetDistance({ totalMeters: 4_942_270 });
+    const h = renderToStaticMarkup(createElement(TrainingAdminView, { overview: base, actions: ALL, sheetKm }));
+    expect(text(h)).toContain("누적 훈련 거리 4,942.27 km · 구글 시트 누적 기록");
+    expect(text(h)).toContain("직접 입력 누계 12,441km");
+    const unavailable = renderToStaticMarkup(createElement(TrainingAdminView, { overview: base, actions: ALL, sheetKm: null }));
+    expect(text(unavailable)).toContain("구글 시트의 누적 기록을 불러오지 못했습니다.");
   });
 });
 
