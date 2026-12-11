@@ -149,7 +149,7 @@ describe("HOME-08 홈 훈련 기록 카드(출항 전 묶음 안, 12-11)", () =>
     const home = readFileSync(join(process.cwd(), "src/components/project-home.tsx"), "utf8");
     expect(home).not.toContain("<HomeTraining ");
     expect(home.indexOf("<HomeMetrics trainingCard=")).toBeGreaterThan(0);
-    expect(home.indexOf("<HomeMetrics trainingCard=")).toBeLessThan(home.indexOf("<LatestStories "));
+    expect(home).not.toContain("<LatestStories "); // LATEST-CONTENT: 최신 이야기는 /latest-content로 옮김
     expect(home).not.toMatch(/title\s*=\s*['"]/); // 함수 매개변수 기본 문구 없음
     expect(home).toContain("training = null");
     const page = readFileSync(join(process.cwd(), "src/app/page.tsx"), "utf8");

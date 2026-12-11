@@ -648,6 +648,7 @@ describe("index.ts 서버 전용 격리(정적 검사)", () => {
     expect(comp).not.toMatch(/@\/server|server\/public-feed|use client/);
     const page = read("src/app/page.tsx");
     expect(page).not.toMatch(/["']use client["']/);
-    expect(page).toMatch(/from "@\/server\/public-feed"/);
+    // LATEST-CONTENT(12-11): 홈의 채널별 공개 글 구역은 /latest-content(다섯 채널 통합 읽기)로 옮겨 홈은 이 피드를 더 부르지 않는다.
+    expect(page).not.toMatch(/from "@\/server\/public-feed"/);
   });
 });

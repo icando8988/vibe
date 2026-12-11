@@ -1,20 +1,10 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
-import { PublicChannelFeedGrid, type PublicChannelFeed } from './public-channel-feed';
 import { HomeDepartureFact } from './home-departure-fact';
-import { LatestStories } from './latest-stories';
 import { TrainingCard, type TrainingCardView } from './training-card';
 import { HomeStrava, buildHomeStravaView, type HomeStravaData } from './home-strava';
 import { HOME_CONTENT_DEFAULTS, type HomeContent } from '@/lib/content/home-content';
 import { formatTrainingSheetDistance, type TrainingSheetDistance } from '@/lib/content/training-sheet-distance';
-import type { LatestStoriesData } from '@/server/public-feed/latest-stories';
-
-/**
- * 채널 영역 제목(한 곳에서만 쓴다). 화면 글자와 접근 이름이 모두 이 상수에서 나온다.
- * HOME-CHANNEL-HEADING-ZOOM200: 좁은 폭·확대에서 "Instagram에/서" 끊김을 막으려고 가운뎃점 뒤에 줄바꿈 자리(<wbr>)를 둔다.
- * HOME-CHANNEL-HEADING-AX-A1: <wbr>로 글 조각이 나뉘면 Chrome이 이름에 공백을 넣으므로 aria-label로 원래 문장을 그대로 준다.
- */
-const CHANNELS_TITLE = '블로그·Threads·Instagram에서 이야기를 만나세요.';
 
 /** 가운뎃점 뒤마다 <wbr>를 넣는다. 보이는 글자는 입력과 같다. */
 function breakAfterDots(text: string) {
@@ -135,15 +125,15 @@ export function HomeMetrics({ trainingCard = null, strava = null, metrics: m = H
 }
 
 /**
- * DESIGN-CHANNELS-HOME-082: 홈은 공개 채널 콘텐츠 중심으로 구성한다.
- * channelFeeds는 서버가 외부 게시 확인 항목만 담아 넘긴다(계약은 public-channel-feed.tsx).
- * 넘기지 않으면 세 채널 모두 빈 상태로 보인다 — 개발용 fixture를 기본값으로 두지 않는다.
- * HOME-06: latestStories는 page가 getLatestStories() 결과(서버 판정 공개 DTO)를 넘긴다. 넘기지 않으면(null) 최신 이야기 영역을 그리지 않는다.
+ * LATEST-CONTENT(12-11, 주인님 지시): 예전 홈의 '최신 이야기'와 '채널별 공개 글' 두 구역은 /latest-content로 옮겼다. 홈 첫 단추가 그 화면으로 간다.
  * HOME-08: training은 공개된 본인 기록을 화면용으로 바꾼 값이다. 공개본이 없으면 page가 null을 넘기고 출항 전 묶음에 카드가 없다.
  * HOME-CONTENT r1: content는 page가 getHomeContent() 결과(실패하면 기본값)를 넘긴다. 첫 화면 글·출항일과 도전 수치를 이 값으로 그린다.
  */
-export function ProjectHome({ channelFeeds = [], latestStories = null, training = null, strava = null, content = HOME_CONTENT_DEFAULTS, trainingSheet = null }: { channelFeeds?: readonly PublicChannelFeed[]; latestStories?: LatestStoriesData | null; training?: HomeTrainingData | null; strava?: HomeStravaData | null; content?: HomeContent; trainingSheet?: TrainingSheetDistance | null }) {
+export function ProjectHome({ training = null, strava = null, content = HOME_CONTENT_DEFAULTS, trainingSheet = null }: { training?: HomeTrainingData | null; strava?: HomeStravaData | null; content?: HomeContent; trainingSheet?: TrainingSheetDistance | null }) {
   const hero = content.hero;
+  const heroNote = hero.note === HOME_CONTENT_DEFAULTS.hero.note
+    ? '게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다. 구독·신청 기능은 없습니다.'
+    : hero.note;
   return (
     <main id="main-content" tabIndex={-1} className="ds-main ds-main--keep-all">
       {/* FRONT-HOME-HERO-B(12-10, 주인님 B안 확정·큰 문구 변경, Design DESIGN-HOME-HERO-PORTRAIT-PROTO R3): 바탕 사진을 빼고 글 옆 액자 사진 두 장(굽은 산길 크게, 상생의 손 작게).
@@ -158,10 +148,10 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
               <HomeDepartureFact departureDate={hero.departureDate} label={hero.departureLabel} />
             </dl>
             <div className="ds-actions">
-              <a className="ds-button ds-button--primary" href="#channels">채널별 공개 글 보기 <span aria-hidden="true">↓</span></a>
+              <Link className="ds-button ds-button--primary" href="/latest-content">최신콘텐츠 보기 <span aria-hidden="true">→</span></Link>
               <Link className="ds-button ds-button--secondary" href="/about">도전 이야기 읽기 <span aria-hidden="true">→</span></Link>
             </div>
-            {hero.note ? <p className="ds-hero-note">{hero.note}</p> : null}
+            {heroNote ? <p className="ds-hero-note">{heroNote}</p> : null}
           </div>
           <figure className="ds-hero-portrait-figure ds-hero-portrait-figure--wide">
             <picture className="ds-hero-portrait-main">
@@ -176,22 +166,8 @@ export function ProjectHome({ channelFeeds = [], latestStories = null, training 
         </div>
       </section>
 
-      {/* HOME-03: 도전 수치(첫 화면 바로 아래, 최신 이야기 앞). HOME-08 훈련 기록 카드는 이 구역의 출항 전 묶음 안(12-11), 값이 없으면 카드 생략. */}
+      {/* HOME-03: 도전 수치(첫 화면 바로 아래). HOME-08 훈련 기록 카드는 이 구역의 출항 전 묶음 안(12-11), 값이 없으면 카드 생략. */}
       <HomeMetrics trainingCard={training?.card ?? null} strava={strava} metrics={content.metrics} trainingSheet={trainingSheet} />
-
-      {/* HOME-06 D2: 최신 이야기는 기존 채널별 공개 글 그리드 바로 앞에 둔다(그리드·기존 자료 경로 유지). */}
-      {latestStories ? <LatestStories data={latestStories} /> : null}
-
-      <section id="channels" tabIndex={-1} className="ds-section ds-container" aria-labelledby="channels-title">
-        <div className="ds-section-heading">
-          <div>
-            <p className="ds-eyebrow">채널별 공개 글</p>
-            <h2 id="channels-title" aria-label={CHANNELS_TITLE}>{breakAfterDots(CHANNELS_TITLE)}</h2>
-            <p className="ds-section-intro">게시가 확인된 글만 모아 보여드리고, 아직 준비 중인 채널은 그 상태를 칸마다 안내합니다. 게시가 확인되지 않은 글은 표시하지 않습니다.</p>
-          </div>
-        </div>
-        <PublicChannelFeedGrid feeds={channelFeeds} />
-      </section>
 
       <figure className="ds-photo-band">
         <picture>

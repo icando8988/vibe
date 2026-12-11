@@ -17,11 +17,11 @@ const home = renderToStaticMarkup(createElement(ProjectHome, {}));
 const metrics = home.match(/<section class="ds-section ds-container" aria-labelledby="metrics-title">[\s\S]*?<\/dl><\/section><\/div><\/section>/)?.[0] ?? "";
 
 describe("HOME-03 홈 도전 수치", () => {
-  it("첫 화면 바로 뒤(훈련 기록 값이 없을 때), 채널 영역보다 앞", () => {
+  it("첫 화면 바로 뒤(훈련 기록 값이 없을 때), 채널 영역은 홈에 없음(/latest-content로 옮김)", () => {
     expect(metrics).not.toBe("");
     const heroEnd = home.indexOf("</section>", home.indexOf('class="ds-hero ds-hero--photo"'));
     expect(home.slice(heroEnd, home.indexOf('aria-labelledby="metrics-title"'))).toBe('</section><section class="ds-section ds-container" ');
-    expect(home.indexOf('aria-labelledby="metrics-title"')).toBeLessThan(home.indexOf('id="channels"'));
+    expect(home).not.toContain('id="channels"');
   });
 
   it("훈련 기록 값이 있어도 도전 수치가 첫 화면 바로 아래, 카드는 출항 전 묶음 안(12-11)", () => {

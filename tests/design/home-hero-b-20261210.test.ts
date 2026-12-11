@@ -26,7 +26,8 @@ describe("홈 히어로 B안", () => {
   it("글 칸 내용(소개·출항일·두 단추·안내)은 그대로", () => {
     expect(hero).toContain("원더풀의 자전거 세계일주 도전 계획.");
     expect(hero).toContain('<dl class="ds-hero-photo-facts">');
-    expect(hero).toContain("채널별 공개 글 보기");
+    expect(hero).toContain('<a class="ds-button ds-button--primary" href="/latest-content">최신콘텐츠 보기 <span aria-hidden="true">→</span></a>'); // LATEST-CONTENT: 두 구역을 옮기며 첫 단추를 새 화면으로
+    expect(hero).not.toContain("채널별 공개 글 보기");
     expect(hero).toContain("도전 이야기 읽기");
     expect(hero).toContain("구독·신청 기능은 없습니다.");
   });

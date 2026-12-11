@@ -16,7 +16,7 @@ describe("HOME-01 사이트명 작심천일", () => {
     // SNS 관리 링크는 주인님 결정(12-09 가안)으로 공개 머리줄에서 뺐다. 관리자 화면 메뉴에는 그대로 있다.
     expect(header).not.toContain('SNS 관리');
     expect(header).not.toContain('/admin');
-    expect(header).toContain('<a href="/about">도전 이야기</a><a href="/stories">이야기 목록</a><a href="/how-it-works">참여 안내</a><a href="/books">책 준비 안내</a>');
+    expect(header).toContain('<a href="/about">도전 이야기</a><a href="/latest-content">최신콘텐츠</a><a href="/stories">이야기 목록</a><a href="/how-it-works">참여 안내</a><a href="/books">책 준비 안내</a>');
     const footer = renderToStaticMarkup(createElement(SiteFooter));
     // 12-10 밤 한 줄 꼬리말: 사이트 이름 줄은 뺐다(머리줄과 문서 제목에 그대로 있음)
     expect(footer).not.toContain("ds-footer-title");

@@ -1,6 +1,7 @@
 /**
  * HOME-06 홈 "최신 이야기" 화면 연결 — HOME-06-HOME-WIRE-20261128(계획 7·배정 22).
- * 실제 내보내기(loadLatestStories·getLatestStories·LatestStories·ProjectHome·HomePage)를 고정 fixture로 실행한다.
+ * 실제 내보내기(loadLatestStories·getLatestStories·LatestStories·ProjectHome·LatestContentPage)를 고정 fixture로 실행한다.
+ * LATEST-CONTENT(12-11): 최신 이야기는 홈에서 /latest-content로 옮겼다. 화면 연결 시험은 새 화면을 본다.
  * DB·네트워크·RSS·환경변수 없음. server-only는 빈 모듈, 공개 채널 피드는 not_configured로 바꾼다.
  */
 import { readFileSync } from "node:fs";
@@ -12,6 +13,10 @@ import type { PublicStorySummary } from "@/lib/content/types";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/public-feed", () => ({ getPublicChannelFeeds: async () => ({ status: "not_configured" }) }));
+vi.mock("@/server/public-feed/latest-content", async () => {
+  const m = await import("@/lib/content/latest-content");
+  return { getLatestContent: async () => m.latestContentUnavailable("not_configured") };
+});
 const latest = vi.hoisted(() => ({ fail: false }));
 vi.mock("@/server/public-feed/latest-stories", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/server/public-feed/latest-stories")>();
@@ -21,7 +26,7 @@ vi.mock("@/server/public-feed/latest-stories", async (importOriginal) => {
 import { loadLatestStories, type LatestStoriesData } from "@/server/public-feed/latest-stories-core";
 import { LatestStories } from "@/components/latest-stories";
 import { ProjectHome } from "@/components/project-home";
-import HomePage from "@/app/page";
+import LatestContentPage from "@/app/latest-content/page";
 
 const NOW = new Date("2026-11-28T03:00:00Z"); // KST 12:00
 const story = (slug: string, publishedAt: string): PublicStorySummary =>
@@ -89,41 +94,45 @@ describe("Backend 로더 결과 → LatestStories (fixture)", () => {
   });
 });
 
-describe("홈 연결: 위치·기존 그리드·출항일 유지", () => {
-  it("HomePage: 최신 이야기가 채널 그리드 바로 앞, 그리드는 not_configured 상태로 유지, 출항일 미정 칸 유지", async () => {
-    const h = renderToStaticMarkup(await HomePage());
+describe("최신콘텐츠 화면 연결: 위치·채널 목록 유지, 홈에서는 빠짐", () => {
+  it("LatestContentPage: 머리 구역 다음 최신 이야기, 그 바로 뒤 채널별 공개 글(not_configured 안내)", async () => {
+    const h = renderToStaticMarkup(await LatestContentPage({}));
+    const titleAt = h.indexOf('<h1 id="latest-content-title">최신 이야기와 5채널 공개 글</h1>');
     const latestAt = h.indexOf('<section class="ds-section ds-container ds-latest" aria-labelledby="latest-title">');
     const channelsAt = h.indexOf('<section id="channels"');
-    expect(latestAt).toBeGreaterThan(-1);
+    expect(titleAt).toBeGreaterThan(-1);
+    expect(latestAt).toBeGreaterThan(titleAt);
     expect(channelsAt).toBeGreaterThan(latestAt);
     expect(h.slice(latestAt, channelsAt).match(/<section/g)).toHaveLength(1);
-    expect(h).toContain('<div class="ds-channel-grid">');
-    expect(h.match(/게시물 연결을 준비하고 있습니다/g)).toHaveLength(3); // 기존 자료 경로: not_configured → 세 채널 "연결 준비"
-    expect(h).toContain('<dt>부산항 출항 예정일</dt><dd><span class="ds-date-tbd">202X년 xx월 xx일</span><span class="ds-visually-hidden">(미정)</span></dd>');
+    expect(h).toContain("공개 콘텐츠 연동을 준비 중입니다");
     expect(h).toContain(BLOG_UNAPPROVED);
+    expect(h.match(/<main/g)).toHaveLength(1);
+    expect(h.match(/<h1/g)).toHaveLength(1);
   });
 
-  it("HomePage: 로더가 예외를 던지면 이야기 오류 안내, 그리드·출항일은 그대로", async () => {
+  it("LatestContentPage: 이야기 로더가 예외를 던지면 이야기 오류 안내, 채널 구역은 그대로", async () => {
     latest.fail = true;
-    const h = renderToStaticMarkup(await HomePage());
+    const h = renderToStaticMarkup(await LatestContentPage({}));
     expect(h).toContain(STORIES_ERROR);
-    expect(h).toContain('<div class="ds-channel-grid">');
-    expect(h).toContain("202X년 xx월 xx일");
+    expect(h).toContain('<section id="channels"');
   });
 
-  it("ProjectHome에 latestStories를 넘기지 않으면 최신 이야기 영역 없음(기존 동작)", () => {
+  it("ProjectHome: 최신 이야기·채널 구역 없음, 첫 단추는 /latest-content", () => {
     const h = renderToStaticMarkup(createElement(ProjectHome, {}));
     expect(h).not.toContain("ds-latest");
-    expect(h).toContain('<div class="ds-channel-grid">');
+    expect(h).not.toContain('id="channels"');
+    expect(h).not.toContain("ds-channel-grid");
+    expect(h).toContain('href="/latest-content"');
   });
 
   it("소스 검사: 공개 컴포넌트는 서버 모듈을 형식(import type)으로만 가져오고 'use client'가 아니다", () => {
-    for (const p of ["src/components/latest-stories.tsx", "src/components/project-home.tsx"]) {
+    for (const p of ["src/components/latest-stories.tsx", "src/components/project-home.tsx", "src/components/latest-content-feed.tsx"]) {
       const src = read(p);
       const serverImports = src.split(/\r?\n/).filter((l) => /from ['"]@\/server\//.test(l));
       for (const l of serverImports) expect(l).toMatch(/^import type /);
       expect(src).not.toMatch(/["']use client["']/);
     }
-    expect(read("src/app/page.tsx")).toMatch(/from "@\/server\/public-feed\/latest-stories"/);
+    expect(read("src/app/latest-content/page.tsx")).toMatch(/from "@\/server\/public-feed\/latest-stories"/);
+    expect(read("src/app/page.tsx")).not.toMatch(/latest-stories|getPublicChannelFeeds/);
   });
 });
