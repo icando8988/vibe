@@ -4,7 +4,8 @@
  * - 입력은 Claude-back 공개 계약 r1(BE-STRAVA-PUBLIC-CONTRACT-20261211, strava_public_snapshot) 모양 그대로다. page가 서버 읽기 결과를 넘기고, 없으면 null → 구역 없음.
  * - 7일 합계·막대는 서버 집계(summary·days)로 그린다. activities는 최대 20건에서 잘릴 수 있어 '최근 공개 활동' 목록에만 쓴다.
  * - 연결 끊김·공개 꺼짐은 서버가 null. 갱신 지연(stale)은 마지막 값과 안내 띠, 오늘 기록 없음(today_ridden=false)은 안내 한 줄.
- * - Strava 표기 규칙: 활동마다 'View on Strava' 링크(https://www.strava.com/activities/{id}와 일치할 때만), 아래에 Powered by Strava 로고.
+ * - Strava 표기: 아래에 Powered by Strava 로고. 활동별 'View on Strava' 링크는 주인님 지시로 뺐다(12-11, Codex-master msg_5983dce866b8).
+ *   strava_url이 https://www.strava.com/activities/{id}와 다른 줄은 계약 위반으로 계속 뺀다.
  * - 이 부품은 그리기만 한다: DB·fetch 없음(tests/server/strava-boundary.test.ts).
  */
 
@@ -93,7 +94,7 @@ function syncedText(iso: unknown): string | null {
 }
 
 export type HomeStravaBar = { date: string; label: string; text: string; tone: "goal" | "ride" | "zero"; percent: number };
-export type HomeStravaActivityView = { id: string; sport: string; km: string; time: string; elevation: string; speed: string | null; url: string };
+export type HomeStravaActivityView = { id: string; sport: string; km: string; time: string; elevation: string; speed: string | null };
 export type HomeStravaDayView = { date: string; label: string; km: string; goal: boolean; activities: HomeStravaActivityView[] };
 export type HomeStravaView = {
   status: "ok" | "stale";
@@ -156,7 +157,7 @@ export function buildHomeStravaView(data: HomeStravaData | null | undefined): Ho
       label: `${x.y}.${pad(x.m)}.${pad(x.d)} (${x.w})`,
       km: kmText(total.ride_m),
       goal: total.goal_met,
-      activities: perDay.get(i)!.map((a) => ({ id: a.id, sport: SPORT_LABEL[a.sport_type] ?? "자전거", km: kmText(a.distance_m), time: duration(a.moving_time_s), elevation: `상승 ${int.format(Math.round(a.elevation_gain_m))}m`, speed: speedText(a.avg_speed_kmh), url: a.strava_url })),
+      activities: perDay.get(i)!.map((a) => ({ id: a.id, sport: SPORT_LABEL[a.sport_type] ?? "자전거", km: kmText(a.distance_m), time: duration(a.moving_time_s), elevation: `상승 ${int.format(Math.round(a.elevation_gain_m))}m`, speed: speedText(a.avg_speed_kmh) })),
     };
   });
   const a0 = dateOf(start);
@@ -265,7 +266,6 @@ export function HomeStrava({ view }: { view: HomeStravaView | null }) {
                     <p className="ds-hs-act-title"><span className="ds-hs-type">{a.sport}</span> <span className="ds-hs-act-name">{a.km}</span></p>
                     <p className="ds-hs-act-meta"><span>{a.time}</span> <span>{a.elevation}</span>{a.speed ? <> <span>{a.speed}</span></> : null}</p>
                   </div>
-                  <a className="ds-hs-link" href={a.url} target="_blank" rel="noopener noreferrer"><span lang="en">View on Strava</span><span className="ds-visually-hidden">{` ${d.label} ${a.sport} ${a.km} 활동, 새 창`}</span></a>
                 </li>
               ))}
             </ul>

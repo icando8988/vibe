@@ -1393,18 +1393,12 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-hs-type { display: inline-block; margin-right: .35rem; padding: .1rem .5rem; border-radius: 6px; background: rgba(255, 122, 61, .14); border: 1px solid rgba(255, 122, 61, .28); font-size: .72rem; font-weight: 750; color: #ffb088; }
 .ds-hs-act-meta { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .84rem; font-variant-numeric: tabular-nums; color: var(--hs-muted); }
 .ds-hs-act-meta strong { font-weight: 750; color: var(--hs-ink); }
-.ds-hs a.ds-hs-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 .85rem; border-radius: 10px; border: 1px solid rgba(255, 122, 61, .35); background: rgba(255, 122, 61, .07); font-size: .82rem; font-weight: 750; color: var(--hs-strava); text-decoration: none; }
-.ds-hs-link::after { content: "\2197" / ""; margin-left: .3rem; } /* 화살표는 꾸밈: 접근 이름에서 뺀다 */
-.ds-hs a.ds-hs-link > span[lang] { min-width: auto; } /* 영어 낱말 안에서 끊기지 않게(공통 min-width:0 되돌림) */
-.ds-hs a.ds-hs-link:hover { background: rgba(255, 122, 61, .16); color: #ffa070; }
-.ds-hs-link:focus-visible { outline: 2px solid var(--hs-gold-bright); outline-offset: 2px; }
 .ds-hs-empty-note { padding: .9rem 1.1rem; border-radius: 12px; border: 1px dashed rgba(168, 179, 199, .3); font-size: .88rem; color: var(--hs-muted); }
 .ds-hs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--hs-border-subtle); font-size: .8rem; color: var(--hs-muted); }
 /* 공식 오렌지 로고의 POWERED BY 글자는 어두운 회색이라 어두운 바탕에서 안 보인다: 로고 색은 그대로 두고 흰 칩 위에 올린다 */
 .ds-hs-brand { display: block; box-sizing: content-box; width: auto; max-width: calc(100% - 1.2rem); height: 22px; padding: .4rem .6rem; border-radius: 10px; background: #fff; }
 @container home-strava (max-width: 56rem) { .ds-hs-top { grid-template-columns: minmax(0, 1fr); } }
 @container home-strava (max-width: 36rem) {
-  .ds-hs-link { width: 100%; }
   .ds-hs-act-main { flex-basis: 100%; }
 }
 /* 좁은 구역(34rem 이하, 글자 200% 포함): 일곱 세로 칸에 날짜·숫자가 안 들어가므로 '날짜 | 가로 막대 | km' 줄로 바꾼다. 목표선은 각 줄 막대 길의 같은 비율 자리 점선. */
@@ -1426,7 +1420,6 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
   .ds-hs-kpi { padding: .6rem .65rem; }
   .ds-hs-banner { padding: .6rem .75rem; font-size: .8rem; }
   .ds-hs-day-top, .ds-hs-act { padding-inline: .8rem; }
-  .ds-hs a.ds-hs-link { padding-inline: .6rem; }
   .ds-hs-empty-note { padding: .7rem .75rem; font-size: .82rem; }
 }
 /* 아주 좁으면 날짜·km를 윗줄 양끝에, 막대는 아랫줄 전체 폭으로 */

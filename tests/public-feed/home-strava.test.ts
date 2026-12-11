@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -65,7 +67,7 @@ describe("홈 Strava 쇼케이스 값(서버 집계 기준)", () => {
     const v = buildHomeStravaView(FAKE_STRAVA)!;
     expect(v.days.map((d) => d.label)).toEqual(["2026.12.11 (금)", "2026.12.10 (목)", "2026.12.08 (화)", "2026.12.07 (월)"]);
     expect(v.days[0]!.activities.map((a) => a.km)).toEqual(["12.6km", "30.0km"]);
-    expect(v.days[1]!.activities[0]).toEqual({ id: "1004", sport: "실내 자전거", km: "30.3km", time: "1시간 12분", elevation: "상승 520m", speed: "25.3km/h", url: "https://www.strava.com/activities/1004" });
+    expect(v.days[1]!.activities[0]).toEqual({ id: "1004", sport: "실내 자전거", km: "30.3km", time: "1시간 12분", elevation: "상승 520m", speed: "25.3km/h" });
     const out = html(FAKE_STRAVA);
     expect(out).toContain(">최근 공개 활동</h4>");
     expect(out).not.toContain("자전거 주행");
@@ -115,13 +117,14 @@ describe("홈 Strava 쇼케이스 값(서버 집계 기준)", () => {
     expect(v.days.flatMap((d) => d.activities.map((a) => a.id))).toEqual(["1006", "1005", "1004", "1003", "1002"]);
     expect(html({ ...FAKE_STRAVA, activities: wrong })).not.toContain("evil.example");
   });
-  it("Strava 표기: 활동마다 View on Strava 새 창 링크, Powered by Strava 로고, 막대 그림 설명", () => {
+  it("Strava 표기: 활동별 링크 없음(주인님 지시 12-11), 활동 줄은 그대로, Powered by Strava 로고, 막대 그림 설명", () => {
     const out = html(FAKE_STRAVA);
-    expect(out.match(/<span lang="en">View on Strava<\/span>/g)).toHaveLength(5);
-    // 영어 글자에만 lang=en, 링크와 한국어 설명은 문서 언어(ko) 그대로(Codex-test msg_f28eb82c2a88)
-    expect(out).not.toMatch(/<a [^>]*lang=/);
-    expect(out).toContain('<span lang="en">View on Strava</span><span class="ds-visually-hidden"> 2026.12.10 (목) 실내 자전거 30.3km 활동, 새 창</span></a>');
-    expect(out).toContain('href="https://www.strava.com/activities/1005" target="_blank" rel="noopener noreferrer"');
+    for (const gone of ["View on Strava", "ds-hs-link", "<a ", "strava.com/activities", "새 창"]) expect(out, gone).not.toContain(gone);
+    expect(out.match(/<li class="ds-hs-act">/g)).toHaveLength(5);
+    expect(out).toContain('<li class="ds-hs-act"><div class="ds-hs-act-main"><p class="ds-hs-act-title"><span class="ds-hs-type">실내 자전거</span> <span class="ds-hs-act-name">30.3km</span></p>');
+    expect(out).toMatch(/<\/p><\/div><\/li>/);
+    const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    expect(css).not.toContain("ds-hs-link");
     expect(out).toContain('alt="Powered by Strava"');
     expect(out).toContain('src="/images/strava/api_logo_pwrdBy_strava_horiz_orange.svg"');
     expect(out).toContain('role="img" aria-label="최근 7일 하루 주행 거리. 12.05 41.2km, 12.06 0km,');
