@@ -16,7 +16,7 @@ export default async function StoriesPage() {
   const stories = await getStoryRepository().listPublished(new Date());
 
   return (
-    <PageMain eyebrow="이야기" title="이야기">
+    <PageMain eyebrow="이야기" title="이야기" keepAll>
       {stories.length === 0 ? (
         <section aria-label="공개된 이야기 없음">
           <StatusNotice title="아직 공개된 이야기가 없습니다">

@@ -322,6 +322,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-metric dd { margin: 0; }
 .ds-metric-dd { order: 1; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: .15rem; }
 .ds-metric-value { font-size: clamp(1.7rem, 5.5vw, 2.3rem); font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ds-ink); white-space: nowrap; }
+.ds-metric-value { max-width: 100%; white-space: normal; overflow-wrap: anywhere; } /* HOME-CONTENT r1: 관리자 값이 칸보다 길 때만 줄바꿈, 맞으면 예전 한 줄 그대로 */
 .ds-metric-value small { font-size: .55em; font-weight: 800; margin-left: .1em; }
 .ds-metric-value .ds-metric-pre { margin: 0 .2em 0 0; }
 .ds-metric-note { order: 3; font-size: .82rem; color: var(--ds-muted); }
@@ -1439,3 +1440,59 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
   .ds-hs-bar { background: CanvasText; }
   .ds-hs-goal-line { border-top-color: Highlight; }
 }
+/* HOME-CONTENT r1 홈 화면 문구·수치 관리(AGY-design DESIGN-ADMIN-HOME-EDITOR-20261211): 960px 폭, 768 이하 1열, 640 이하 단추 꽉 차게, 입력 48px, 단위 상자 */
+.ds-he-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; max-width: 960px; margin-bottom: 1.2rem; }
+.ds-main .ds-he-intro > p { margin: 0; }
+.ds-he-home-link { min-height: 44px; }
+.ds-he-msgs, .ds-he-form { max-width: 960px; }
+.ds-he-msgs { margin-bottom: 1rem; }
+.ds-he-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+.ds-he-summary:focus { outline: 2px solid var(--ds-blue); outline-offset: 2px; border-radius: 10px; }
+.ds-he-fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ds-he-card { min-width: 0; padding: clamp(1.1rem, 2.5vw, 1.65rem) min(1.65rem, 5%); border: 1px solid var(--ds-line); border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(23, 43, 77, .04); }
+.ds-he-card--hero { border-top: 4px solid var(--ds-ink); }
+.ds-he-card--metrics { border-top: 4px solid var(--ds-blue); }
+.ds-main .ds-he-card h2 { margin: 0 0 .25rem; font-size: 1.12rem; }
+.ds-main .ds-he-card-desc { margin: 0 0 1.15rem; font-size: .9rem; color: var(--ds-muted); }
+.ds-he-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.ds-he-row2, .ds-he-sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.ds-he-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; min-width: 0; align-content: start; }
+.ds-he-field > label { font-weight: 750; }
+.ds-he-form :is(input[type=text], input[type=date], textarea) { width: 100%; min-width: 0; min-height: 48px; padding: .65rem .8rem; border: 1px solid var(--ds-muted); border-radius: 8px; background: #fff; color: var(--ds-ink); font: inherit; }
+.ds-he-form textarea { resize: vertical; }
+.ds-he-form textarea#he-reason { field-sizing: content; max-height: 12em; }
+.ds-he-form input:disabled { background: #f1f5f9; color: var(--ds-muted); }
+.ds-main .ds-he-hint, .ds-main .ds-he-err { margin: 0; font-size: .85rem; }
+.ds-main .ds-he-hint { color: var(--ds-muted); }
+.ds-main .ds-he-err { font-weight: 700; color: #991b1b; }
+.ds-he-field.is-error :is(input[type=text], input[type=date], textarea), .ds-he-field.is-error .ds-unit-box { border-color: #dc2626; background: #fef2f2; }
+.ds-he-tbd { min-height: 44px; padding-block: .3rem; font-weight: 600; }
+.ds-unit-box { display: flex; align-items: stretch; min-width: 0; min-height: 48px; border: 1px solid var(--ds-muted); border-radius: 8px; background: #fff; overflow: hidden; }
+.ds-unit-box:focus-within { outline: 2px solid var(--ds-blue); outline-offset: 1px; }
+.ds-he-form .ds-unit-box input[type=text] { flex: 1; min-height: 46px; padding-inline: min(.8rem, 4vw); border: 0; border-radius: 0; background: transparent; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ds-he-form .ds-unit-box input[type=text]:focus { outline: none; }
+.ds-unit-prefix, .ds-unit-suffix { display: inline-flex; flex-shrink: 0; align-items: center; padding: 0 .8rem; max-width: 45%; background: #f1f5f9; color: var(--ds-muted); font-size: .88rem; font-weight: 750; line-height: 1.2; text-align: center; word-break: keep-all; }
+.ds-unit-prefix { border-right: 1px solid var(--ds-line); }
+.ds-unit-suffix { border-left: 1px solid var(--ds-line); }
+.ds-he-sub { min-width: 0; padding: 1.1rem min(1.1rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: #fafbfd; }
+.ds-he-sub--train { border-top: 4px solid var(--ds-orange); }
+.ds-he-sub--journey { border-top: 4px solid var(--ds-blue); }
+.ds-main .ds-he-sub h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.ds-main .ds-he-sub > .ds-he-hint { margin-bottom: .9rem; }
+.ds-main .ds-he-preview { margin: .75rem 0 0; padding: .55rem .75rem; border: 1px dashed var(--ds-line); border-radius: 8px; background: #fff; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ds-he-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem min(1.25rem, 5%); border: 1px solid var(--ds-line); border-radius: 14px; background: #fff; }
+.ds-main .ds-he-actions-meta { margin: 0; font-size: .9rem; color: var(--ds-muted); }
+.ds-he-actions-btns { display: flex; flex-wrap: wrap; gap: .6rem; }
+.ds-he-actions-btns .ds-button { min-height: 48px; }
+.ds-he-events { margin: 0; padding: 0; list-style: none; }
+.ds-he-events > li + li { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--ds-line); }
+@media (max-width: 768px) { .ds-he-row2, .ds-he-sub-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .ds-he-actions-btns, .ds-he-actions-btns .ds-button { width: 100%; } }
+@media (forced-colors: active) { .ds-he-card, .ds-he-sub, .ds-unit-box, .ds-he-actions { border: 1px solid CanvasText; } }
+/* HOME-TRAINING-SHEET(12-11, AGY DESIGN-HOME-TRAINING-SHEET-METRIC-20261211, Codex-master msg_aa2e7a9bd490): 출항 전 묶음에 누적 훈련 거리 칸이 있을 때만 목표·실적 두 칸. 칸이 하나면(비었거나 조회 실패) 예전 배치 그대로. */
+.ds-metric-group--training .ds-metric-list:has(> .ds-metric:nth-child(2)) { grid-template-columns: repeat(auto-fit, minmax(max(9.5em, calc((100% - 1.1rem) / 2)), 1fr)); gap: 1rem 1.1rem; }
+@media (min-width: 521px) { .ds-metric-group--training .ds-metric-list:has(> .ds-metric:nth-child(2)) .ds-metric-value { font-size: clamp(1.45rem, 2.2vw, 1.95rem); } } /* 한 칸씩 쌓이는 좁은 폭은 예전 숫자 크기 그대로 */
+@media (max-width: 520px) { .ds-metric-group--training .ds-metric-list:has(> .ds-metric:nth-child(2)) { grid-template-columns: minmax(0, 1fr); } }
+.ds-metric-kind--actual { color: #9a3412; background: #fff3e6; border-color: #c2410c; }
+@media (forced-colors: active) { .ds-metric-kind--actual { background: Canvas; color: CanvasText; border-color: CanvasText; } }
+.ds-metric-value small { white-space: nowrap; } /* 칸보다 긴 값이 줄을 바꿀 때도 단위 글자(km)는 "k|m"으로 쪼개지 않는다(320px·글자 200%, 1만 km 넘는 누적 값) */

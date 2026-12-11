@@ -8,6 +8,10 @@ import type { TrainingCardView } from "../components/training-card";
 import { getStravaPublic } from "@/server/public-feed/strava-public-source";
 import { toHomeStravaData } from "@/lib/content/strava-public";
 import type { HomeStravaData } from "../components/home-strava";
+import { getHomeContent } from "@/server/public-feed/home-content-source";
+import { HOME_CONTENT_DEFAULTS, type HomeContent } from "@/lib/content/home-content";
+import { getTrainingSheetDistance } from "@/server/public-feed/training-sheet-source";
+import type { TrainingSheetDistance } from "@/lib/content/training-sheet-distance";
 
 /**
  * 홈(Server Component) — FE-HOME-PUBLIC-FEED-085.
@@ -73,8 +77,32 @@ async function loadStrava(): Promise<HomeStravaData | null> {
   }
 }
 
+/**
+ * HOME-CONTENT r1 홈 첫 화면 글·도전 수치 — getHomeContent()(server-only, 공개 키·anon)는 실패하지 않고 읽지 못하면 기본값을 준다.
+ * 그래도 예외가 나면 기본값(지금 홈과 같음)으로 그린다.
+ */
+async function loadHomeContentSafe(): Promise<HomeContent> {
+  try {
+    return await getHomeContent();
+  } catch {
+    return HOME_CONTENT_DEFAULTS;
+  }
+}
+
+/**
+ * 홈 훈련 누적 거리(구글 시트, 계약 BE-TRAINING-SHEET-DISTANCE r1) — getTrainingSheetDistance()(server-only)는 { totalMeters } 또는 null을 주고 예외를 던지지 않는다.
+ * 그래도 예외가 나면 null이고, 그러면 '출항 전 · 천 일 훈련' 묶음은 예전처럼 목표 거리 한 칸만 그린다.
+ */
+async function loadTrainingSheetDistance(): Promise<TrainingSheetDistance | null> {
+  try {
+    return await getTrainingSheetDistance();
+  } catch {
+    return null;
+  }
+}
+
 // ProjectHome이 자체 main#main-content와 h1을 포함한다. 추가 main으로 감싸지 않는다.
 export default async function HomePage() {
-  const [channelFeeds, latestStories, trainingCard, strava] = await Promise.all([loadChannelFeeds(), loadLatestStories(), loadTrainingCard(), loadStrava()]);
-  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} training={trainingCard ? { card: trainingCard } : null} strava={strava} />;
+  const [channelFeeds, latestStories, trainingCard, strava, content, trainingSheet] = await Promise.all([loadChannelFeeds(), loadLatestStories(), loadTrainingCard(), loadStrava(), loadHomeContentSafe(), loadTrainingSheetDistance()]);
+  return <ProjectHome channelFeeds={channelFeeds} latestStories={latestStories} training={trainingCard ? { card: trainingCard } : null} strava={strava} content={content} trainingSheet={trainingSheet} />;
 }

@@ -19,8 +19,14 @@ describe("HOME-02 홈 출항일 칸", () => {
     expect(h.indexOf("202X년 xx월 xx일")).toBeLessThan(h.indexOf("(미정)"));
   });
 
-  it("미정이 아닌 값(형식이 맞는 날짜·값 없음·형식 오류·TBD 비슷한 값): 기존 칸 그대로", () => {
-    for (const other of ["2029-03-15", null, undefined, "", "tbd", " TBD", "TBD ", "202X년 xx월 xx일", "2029-02-30", "2029-3-15"]) {
+  it("확정일(HOME-CONTENT r1, 관리자 저장): 칸 제목 + time 날짜, 남은 날·배지 없음, 칸 제목은 넘긴 값", () => {
+    expect(fact("2029-03-15")).toBe('<div><dt>부산항 출항 예정일</dt><dd><time dateTime="2029-03-15">2029년 3월 15일</time></dd></div>');
+    expect(renderToStaticMarkup(createElement(HomeDepartureFact, { departureDate: "2029-09-01", label: "출항일" }))).toBe('<div><dt>출항일</dt><dd><time dateTime="2029-09-01">2029년 9월 1일</time></dd></div>');
+    expect(fact("2029-03-15")).not.toMatch(/D[-+]|D-DAY|출항까지|출항한 지/);
+  });
+
+  it("미정·확정일이 아닌 값(값 없음·형식 오류·없는 날·TBD 비슷한 값): 기존 칸 그대로", () => {
+    for (const other of [null, undefined, "", "tbd", " TBD", "TBD ", "202X년 xx월 xx일", "2029-02-30", "2029-3-15"]) {
       expect(fact(other)).toBe(FALLBACK_FACT);
     }
   });

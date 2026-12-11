@@ -30,6 +30,7 @@ const MENTION_OK = [
   /^src\/app\/api\/admin\/strava\//,
   /^src\/app\/api\/strava\/webhook\//,
   /^src\/app\/admin\/training\//, // 3단계 화면(Front)
+  /^src\/app\/admin\/home-content\/_view\/home-content-form\.tsx$/, // 홈 편집 안내 글 "Strava 기록의 하루 목표는 바뀌지 않습니다"(Master msg_300271cf86cd), Strava 모듈 import 없음
   /^src\/server\/distribution\/api-keys\/core\.ts$/, // 키 저장소 provider 이름(strava_client_id·secret)
   /^src\/app\/admin\/distribution\/connections\/api-key-model\.ts$/, // 관리자 키 화면 묶음
 ];
