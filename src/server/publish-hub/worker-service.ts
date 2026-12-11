@@ -23,6 +23,7 @@ import { INSTAGRAM_CONTAINER_TIMEOUT_MS, INSTAGRAM_FINAL_PUBLISH_TIMEOUT_MS } fr
 import type { InstagramAuthMethod } from "@/server/kit-instagram/types/database.types";
 import { isBlogPublishOpen } from "@/app/admin/automation/blog/_utils/publishSwitch";
 import * as core from "./core";
+import { BLOG_COPY_BUCKET, ensureBlogImageCopy } from "./common-source";
 import { publishHubDeps } from "./service";
 import { kitAdapters, type KitPorts } from "./kit-adapters";
 import { lookupHubPost, publishToWordpress, testConnection, type FetchLike, type WpConfig, type WpConnection, type WpDeps } from "./wordpress";
@@ -106,10 +107,36 @@ async function threadsCredential(actorId: string): Promise<{ accessToken: string
   return { accessToken: cred.credential.token.reveal(), threadsUserId: cred.credential.providerAccountId };
 }
 
-function kitPorts(deadlineAt: number): KitPorts {
+function kitPorts(deadlineAt: number, workerId: string): KitPorts {
   return {
     publicImageUrl: (img) => signedUrl(img.path),
     deadlineAt: () => deadlineAt,
+    copyBlogImage: async (ownerId, image) => {
+      const db = createSupabaseServiceClient();
+      return ensureBlogImageCopy({
+        getClient: publishHubDeps.getClient,
+        storageOrigin: () => {
+          const { publicUrl } = db?.storage.from(BLOG_COPY_BUCKET).getPublicUrl("probe").data ?? {};
+          const endpoint = publicUrl?.split("/storage/v1/object/public/")[0];
+          return endpoint?.startsWith("https://") ? endpoint : null;
+        },
+        read: async (bucket, path) => {
+          const result = await db?.storage.from(bucket).download(path);
+          if (!result || result.error || !result.data || result.data.size === 0 || result.data.size > MAX_IMAGE_BYTES) return null;
+          return { bytes: new Uint8Array(await result.data.arrayBuffer()) };
+        },
+        write: async (bucket, path, bytes, contentType) => {
+          const result = await db?.storage.from(bucket).upload(path, Buffer.from(bytes), { upsert: false, contentType });
+          return !!result && !result.error;
+        },
+      }, { ownerId, hubPath: image.path });
+    },
+    recordTistoryHandoff: async (targetId, title, html, tags) => {
+      const result = await publishHubDeps.getClient()?.rpc("publish_hub_record_handoff", {
+        p_target_id: targetId, p_worker: workerId, p_title: title, p_html: html, p_tags: tags,
+      });
+      return !!result && !result.error && (result.data as { ok?: unknown } | null)?.ok === true;
+    },
     threads: {
       open: threadsPublishEnabled,
       credential: threadsCredential,
@@ -215,11 +242,12 @@ function kitPorts(deadlineAt: number): KitPorts {
 }
 
 function workerDeps(deadlineAt: number): WorkerDeps {
+  const workerId = `publish-hub:${randomUUID()}`;
   return {
     getClient: publishHubDeps.getClient,
-    workerId: `publish-hub:${randomUUID()}`,
+    workerId,
     leaseSeconds: LEASE_SECONDS,
-    adapters: { wordpress: wordpressAdapter(deadlineAt), ...kitAdapters(kitPorts(deadlineAt)) },
+    adapters: { wordpress: wordpressAdapter(deadlineAt), ...kitAdapters(kitPorts(deadlineAt, workerId)) },
   };
 }
 

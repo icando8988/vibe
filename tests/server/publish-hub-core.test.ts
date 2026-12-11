@@ -144,7 +144,7 @@ describe("플랫폼별 미리보기", () => {
   it("막는 조건: 인스타 사진 0장·쓰레드 501자·블로그 빈 본문", () => {
     expect(previewBlocks("instagram", { caption: "글", images: [] }).map((b) => b.code)).toEqual(["IMAGE_REQUIRED"]);
     expect(previewBlocks("threads", { text: "가".repeat(501), image: null }).map((b) => b.code)).toEqual(["TEXT_TOO_LONG"]);
-    expect(previewBlocks("naver_blog", { title: "제목", content_html: "<p> </p>", tags: [] }).map((b) => b.code)).toEqual(["BODY_REQUIRED"]);
+    expect(previewBlocks("naver_blog", { title: "제목", content_html: "<p> </p>", tags: [], images: [] }).map((b) => b.code)).toEqual(["BODY_REQUIRED"]);
     expect(previewBlocks("wordpress", buildPreview("wordpress", base))).toEqual([]);
     const tags31 = Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" ");
     expect(previewBlocks("instagram", { caption: tags31, images: [{ path: "a.jpg" }] }).map((b) => b.code)).toEqual(["TOO_MANY_HASHTAGS"]);
@@ -153,7 +153,7 @@ describe("플랫폼별 미리보기", () => {
     expect(parsePreview("instagram", { caption: "x", images: [{ path: "../etc/passwd" }] })).toBeNull();
     expect(parsePreview("wordpress", { title: "t", content_html: "", excerpt: "", tags: [], images: [], featured_index: 0 })).toBeNull();
     const p = parsePreview("tistory", { title: "t", content_html: "<p>가<script>x</script></p>", tags: ["a"] });
-    expect(p).toEqual({ title: "t", content_html: "<p>가</p>", tags: ["a"] });
+    expect(p).toEqual({ title: "t", content_html: "<p>가</p>", tags: ["a"], images: [] });
     expect(parsePreview("threads", { text: "가", image: null })).toEqual({ text: "가", image: null });
   });
   it("전체 상태 모으기", () => {
@@ -204,6 +204,34 @@ const targetRow = (o: Record<string, unknown> = {}) => ({
   id: TGT, item_id: ITEM, platform: "threads", preview: { text: "글", image: null }, status: "draft", scheduled_at: null, queued_at: null,
   kit_ref: null, external_id: null, external_url: null, error_code: null, error_message: null, final_attempts: 0, resend_approvals: 0,
   final_sent: false, published_at: null, version: 1, updated_at: "2026-12-09T10:00:00Z", ...o,
+});
+
+describe("채널 초안 원문 판 칸", () => {
+  it("DB가 준 원문 판, 지금 판, 낡음, 손 고침을 그대로 읽는다", () => {
+    expect(core.parseTarget(targetRow({ source_version: 2, latest_version: 3, stale: true, edited: true }))).toMatchObject({
+      sourceVersion: 2, latestVersion: 3, stale: true, edited: true,
+    });
+    expect(core.parseTarget(targetRow({ source_version: 3, latest_version: 3, stale: false, edited: false }))).toMatchObject({
+      sourceVersion: 3, latestVersion: 3, stale: false, edited: false,
+    });
+  });
+  it("공통 원문 전 초안(칸 없음)도 실패가 아니라 null과 false", () => {
+    const t = core.parseTarget(targetRow());
+    expect(t).not.toBeNull();
+    expect(t).toMatchObject({ sourceVersion: null, latestVersion: null, stale: false, edited: false });
+  });
+  it("모양이 틀린 값은 null과 false로, 초안 자체는 살린다", () => {
+    for (const bad of [0, -1, 1.5, "2", null, true, Number.NaN]) {
+      const t = core.parseTarget(targetRow({ source_version: bad, latest_version: bad, stale: "true", edited: 1 }));
+      expect(t).toMatchObject({ id: TGT, sourceVersion: null, latestVersion: null, stale: false, edited: false });
+    }
+  });
+  it("상세 조회(getItem) 결과에도 네 칸이 실린다", async () => {
+    const { deps } = mk(() => ({ data: { ok: true, item: itemRow({ version: 4 }), targets: [targetRow({ source_version: 2, latest_version: 4, stale: true, edited: false })] }, error: null }));
+    const out = await core.getItem(deps, { actorId: ADMIN, itemId: ITEM });
+    if (!out.ok) throw new Error("x");
+    expect(out.data.targets[0]).toMatchObject({ sourceVersion: 2, latestVersion: 4, stale: true, edited: false });
+  });
 });
 
 describe("서버 함수", () => {

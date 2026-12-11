@@ -13,7 +13,8 @@ const m = vi.hoisted(() => ({
   viewer: { kind: "member", userId: "11111111-1111-4111-8111-111111111111", approval: "approved", roles: ["admin"] } as Record<string, unknown>,
   listItems: vi.fn(), getItem: vi.fn(), saveItem: vi.fn(), saveTarget: vi.fn(), queuePublish: vi.fn(), cancelTarget: vi.fn(), resolveTarget: vi.fn(),
   getSettings: vi.fn(), saveSettings: vi.fn(), saveWordpressPassword: vi.fn(), deleteWordpressPassword: vi.fn(), getHubSwitches: vi.fn(), setHubSwitch: vi.fn(),
-  prepareHubImageUpload: vi.fn(), signHubImagePreviews: vi.fn(),
+  getTistoryHandoff: vi.fn(), markTistoryHandoffCopied: vi.fn(),
+  prepareHubImageUpload: vi.fn(), signHubImagePreviews: vi.fn(), getHubImageCleanup: vi.fn(), setHubImageCleanupMode: vi.fn(),
   runPublishHubTarget: vi.fn(), testWordpressConnection: vi.fn(), lookupWordpressTarget: vi.fn(),
   readLiveControls: vi.fn(), revalidatePath: vi.fn(),
 }));
@@ -24,10 +25,11 @@ vi.mock("@/server/publish-hub/service", async () => {
     listItems: m.listItems, getItem: m.getItem, saveItem: m.saveItem, saveTarget: m.saveTarget, queuePublish: m.queuePublish, cancelTarget: m.cancelTarget, resolveTarget: m.resolveTarget,
     getSettings: m.getSettings, saveSettings: m.saveSettings, saveWordpressPassword: m.saveWordpressPassword, deleteWordpressPassword: m.deleteWordpressPassword,
     getHubSwitches: m.getHubSwitches, setHubSwitch: m.setHubSwitch,
+    getTistoryHandoff: m.getTistoryHandoff, markTistoryHandoffCopied: m.markTistoryHandoffCopied,
     suggestPreview: tr.buildPreview, overallStatus: tr.overallStatus, HUB_PLATFORMS: tr.HUB_PLATFORMS,
   };
 });
-vi.mock("@/server/publish-hub/images-service", () => ({ prepareHubImageUpload: m.prepareHubImageUpload, signHubImagePreviews: m.signHubImagePreviews }));
+vi.mock("@/server/publish-hub/images-service", () => ({ prepareHubImageUpload: m.prepareHubImageUpload, signHubImagePreviews: m.signHubImagePreviews, getHubImageCleanup: m.getHubImageCleanup, setHubImageCleanupMode: m.setHubImageCleanupMode }));
 vi.mock("@/server/publish-hub/worker-service", () => ({ runPublishHubTarget: m.runPublishHubTarget, testWordpressConnection: m.testWordpressConnection, lookupWordpressTarget: m.lookupWordpressTarget }));
 vi.mock("@/server/distribution/runtime-controls-view", () => ({ readLiveControls: m.readLiveControls }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
@@ -47,7 +49,8 @@ const item = (over: Record<string, unknown> = {}) => ({
 });
 const target = (over: Record<string, unknown>) => ({
   id: tid(), itemId: ITEM, platform: "wordpress", preview: {}, status: "draft", scheduledAt: null, externalUrl: null, externalId: null,
-  errorCode: null, errorMessage: null, finalSent: false, resendApprovals: 0, publishedAt: null, version: 3, ...over,
+  errorCode: null, errorMessage: null, finalSent: false, resendApprovals: 0, publishedAt: null, version: 3,
+  sourceVersion: null, latestVersion: null, stale: false, edited: false, ...over,
 });
 const SETTINGS = { wpSiteUrl: "https://blog.example.com", wpUsername: "journey-admin", wpDefaultCategoryId: null, wpPostStatus: "draft", tistoryBlogUrl: null, wpPasswordSaved: true, version: 2 };
 const SW = (wp: boolean) => ({ ok: true, data: [
@@ -81,6 +84,7 @@ beforeEach(() => {
   m.getHubSwitches.mockResolvedValue(SW(false));
   m.readLiveControls.mockResolvedValue(LIVE);
   m.signHubImagePreviews.mockResolvedValue({ ok: true, data: ["https://storage.example/signed-1"] });
+  m.getHubImageCleanup.mockResolvedValue({ ok: true, data: { mode: "count", version: 1, updatedAt: null, lastRun: null } });
 });
 
 describe("표시 규칙(labels)", async () => {
@@ -113,8 +117,7 @@ describe("표시 규칙(labels)", async () => {
     expect(acts({ status: "unknown", platform: "threads", finalSent: true })).toBe("- - 주소 닫기 승인 - -");
     expect(acts({ status: "cancelled" })).toBe("다시 발행 - - - - - 편집");
     expect(acts({ status: "cancelled", finalSent: true })).toBe("- - - - 승인 - 편집");
-    // 티스토리는 2차: 발행 단추 없음
-    expect(acts({ status: "draft", platform: "tistory" })).toBe("- - - - - - 편집");
+    expect(acts({ status: "draft", platform: "tistory" })).toBe("발행 - - - - - 편집");
     // 올라감 링크는 https만
     expect(L.targetModel(target({ status: "published", externalUrl: "javascript:alert(1)" }) as never, true).actions.openUrl).toBeNull();
   });
@@ -133,13 +136,13 @@ describe("표시 규칙(labels)", async () => {
     expect(old.rowTone).toBe("todo");
   });
 
-  it("스위치 미리 표시: 전체 AND 그곳, 읽지 못하면 null(꺼짐으로 단정 안 함), 티스토리는 고르기 막음", () => {
+  it("스위치를 미리 표시하고 티스토리 수동 인계를 고를 수 있다", () => {
     const open = L.switchOpen(SW(false).data as never, LIVE.data);
     expect(open).toEqual({ wordpress: false, tistory: false, naver_blog: true, instagram: true, threads: false });
     expect(L.switchOpen(null, null).wordpress).toBeNull();
     const rows = L.pickRows([target({ platform: "wordpress", status: "draft" })] as never, open, SETTINGS as never);
     expect(rows.map((r) => [r.platform, r.switchOff, r.ready, r.checked])).toEqual([
-      ["wordpress", true, true, true], ["naver_blog", false, true, false], ["instagram", false, true, false], ["threads", true, true, false], ["tistory", false, false, false],
+      ["wordpress", true, true, true], ["naver_blog", false, true, false], ["instagram", false, true, false], ["threads", true, true, false], ["tistory", true, true, false],
     ]);
     expect(rows[0]?.desc).toContain("blog.example.com에 {}로 올라갑니다.");
     expect(rows[0]?.strong).toBe("임시 글");
@@ -184,14 +187,14 @@ describe("원문 /admin/publish/[id]", () => {
     const { default: Page } = await import("@/app/admin/publish/[id]/page");
     return html(renderToStaticMarkup(await Page({ params: Promise.resolve({ id: ITEM }), searchParams: Promise.resolve(notice ? { notice } : {}) })));
   }
-  it("고르기 줄: 스위치 꺼짐 표시(고르기는 막지 않음)·티스토리 막음, 결과판 단추, 설명용 줄은 옮기지 않음", async () => {
+  it("스위치가 꺼진 플랫폼도 고를 수 있고 결과판은 플랫폼별 처리를 표시한다", async () => {
     const p = await render([
       target({ platform: "wordpress", status: "unknown", finalSent: true }),
       target({ platform: "naver_blog", status: "needs_human", errorCode: "NAVER_OLD_CONTENT", errorMessage: "지금 미리보기대로 고친 뒤 발행해 주세요." }),
       target({ platform: "threads", status: "draft" }),
     ]);
     expect(p).toContain('<input type="checkbox" id="p-threads" name="platforms" checked="" value="threads"/><label for="p-threads">쓰레드<span class="ds-pp-badge ds-pp-badge--off">스위치 꺼짐</span></label>');
-    expect(p).toContain('<input type="checkbox" id="p-tistory" disabled="" name="platforms" value="tistory"/>');
+    expect(p).toContain('<input type="checkbox" id="p-tistory" name="platforms" value="tistory"/>');
     expect(p).toContain("<strong>임시 글</strong>로 올라갑니다.");
     expect(p).toContain('<button class="ds-button ds-button--primary" type="submit">확인</button>');
     expect(p).toContain("<summary>다시 보내기 승인</summary>");
@@ -200,6 +203,19 @@ describe("원문 /admin/publish/[id]", () => {
     expect(p).not.toContain("ds-ph-note");
     expect(p).toContain('src="https://storage.example/signed-1"');
     expect(m.runPublishHubTarget).not.toHaveBeenCalled();
+  });
+  it("티스토리 수동 발행 대기에는 복사할 내용과 글쓰기 링크를 표시한다", async () => {
+    const tistory = target({ platform: "tistory", status: "needs_human" });
+    m.getTistoryHandoff.mockResolvedValue({ ok: true, data: {
+      title: "티스토리 제목", html: "<p>글과 사진</p>", tags: ["여행"], packageHash: "a".repeat(64), copiedAt: null,
+      writeUrl: "https://journey.tistory.com/manage/newpost",
+    } });
+    const markup = await render([tistory]);
+    expect(m.getTistoryHandoff).toHaveBeenCalledWith({ actorId: ACTOR, targetId: tistory.id });
+    expect(markup).toContain("본문 HTML 복사");
+    expect(markup).toContain("&lt;p&gt;글과 사진&lt;/p&gt;");
+    expect(markup).toContain('href="https://journey.tistory.com/manage/newpost"');
+    expect(markup).toContain("<summary>주소 적기</summary>");
   });
   it("미리보기 편집: 보내는 중·사람 발행 대기 줄은 저장 칸 없음, 한 번 보낸 실패 줄은 저장 + 안내(R3)", async () => {
     const p = await render([
@@ -219,7 +235,7 @@ describe("원문 /admin/publish/[id]", () => {
 });
 
 describe("연결 설정 /admin/publish/settings", () => {
-  it("비밀번호는 저장 여부만, 워드프레스 스위치만 바꾸는 양식, 나머지는 게시 스위치 화면 고리", async () => {
+  it("비밀번호는 저장 여부만 표시하고 워드프레스와 티스토리 스위치를 바꿀 수 있다", async () => {
     const { default: Page } = await import("@/app/admin/publish/settings/page");
     const p = html(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ notice: "password_saved" }) })));
     expect(p).toContain("비밀번호를 저장했습니다");
@@ -227,7 +243,8 @@ describe("연결 설정 /admin/publish/settings", () => {
     expect(p).toContain('<input type="password" autoComplete="new-password" required="" name="password"/>');
     expect(p).toContain('<div class="ds-ph-switch-head">워드프레스<span class="ds-pp-badge ds-pp-badge--off">스위치 꺼짐</span></div>');
     expect(p).toContain('<input type="hidden" name="scope" value="wordpress"/>');
-    expect(p).not.toContain('name="scope" value="tistory"');
+    expect(p).toContain('name="scope" value="tistory"');
+    expect(p).toContain('name="tistoryBlogUrl"');
     expect(p).toContain('<div class="ds-ph-switch-head">쓰레드<span class="ds-pp-badge ds-pp-badge--off">스위치 꺼짐</span></div>');
     expect(p).toContain('<div class="ds-ph-switch-head">인스타그램<span class="ds-pp-badge ds-pp-badge--ok">켜짐</span></div>');
     expect(p).toContain('href="/admin/distribution/controls"');
@@ -237,6 +254,42 @@ describe("연결 설정 /admin/publish/settings", () => {
     const { default: Page } = await import("@/app/admin/publish/settings/page");
     const p = html(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })));
     expect(p).toContain('<div class="ds-ph-switch-head">쓰레드<span class="ds-pp-badge ds-pp-badge--off">확인 불가</span></div>');
+  });
+});
+
+describe("사진 정리 칸(연결 설정)", () => {
+  const page = async () => {
+    const { default: Page } = await import("@/app/admin/publish/settings/page");
+    return html(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) })));
+  };
+  it("기본: 세기만, 기록 없음, 지우기는 고를 수 없음, 판 번호 숨은 칸", async () => {
+    const p = await page();
+    expect(p).toContain('<h2 id="ic-title">사진 정리</h2>');
+    expect(p).toContain('<span>지금 방식</span><span class="ds-pp-badge ds-pp-badge--info">세기만</span>');
+    expect(p).toContain("아직 실행 기록이 없습니다.");
+    expect(p).toContain('<input type="radio" required="" name="mode" checked="" value="count"/>');
+    expect(p).toContain('<input type="radio" disabled="" name="mode" value="delete"/>');
+    expect(p).not.toMatch(/name="mode" checked="" value="delete"/);
+    expect(p).toContain('<input type="hidden" name="expectedVersion" value="1"/>');
+    expect(m.getHubImageCleanup).toHaveBeenCalledWith({ actorId: ACTOR });
+  });
+  it("마지막 실행 숫자(한국 시간, 크기 단위), 지우기 방식이면 아무 칸도 미리 고르지 않음", async () => {
+    m.getHubImageCleanup.mockResolvedValue({ ok: true, data: { mode: "delete", version: 5, updatedAt: "2026-12-10T03:00:00Z",
+      lastRun: { at: "2026-12-10T19:00:05Z", mode: "count", candidates: 1234, deleted: 0, failed: 0, bytes: 3_250_000 } } });
+    const p = await page();
+    expect(p).toContain('<span class="ds-pp-badge ds-pp-badge--warn">지우기</span>');
+    expect(p).toContain("12월 10일 오후 12:00 바꿈");
+    expect(p).toContain("<li>12월 11일 오전 4:00, 세기만 방식</li>");
+    expect(p).toContain("<li>찾은 사진 1,234개, 3.1MB</li>");
+    expect(p).toContain("<li>지운 사진 0개, 못 지운 사진 0개</li>");
+    expect(p).not.toMatch(/name="mode" checked="" value="(count|off)"/);
+    expect(p).toContain('name="mode" value="count"/>');
+  });
+  it("설정을 못 읽으면 경고만, 양식은 없음", async () => {
+    m.getHubImageCleanup.mockResolvedValue({ ok: false, code: "NOT_CONFIGURED", message: "서버 설정이 아직 없습니다." });
+    const p = await page();
+    expect(p).toContain("사진 정리 설정을 읽지 못했습니다");
+    expect(p).not.toContain('name="mode"');
   });
 });
 
@@ -254,9 +307,10 @@ describe("서버 동작 배선", async () => {
     m.saveTarget.mockResolvedValue({ ok: true, data: target({ platform: "threads" }) });
     m.queuePublish.mockResolvedValue({ ok: true, data: [] });
     const to = await redirected(A.publishAction(S0, fd({ itemId: ITEM, platforms: ["wordpress", "threads", "tistory"], mode: "schedule", scheduledAt: "2026-12-10T09:00" })));
-    expect(m.saveTarget).toHaveBeenCalledTimes(1);
+    expect(m.saveTarget).toHaveBeenCalledTimes(2);
     expect(m.saveTarget.mock.calls[0]?.[0]).toMatchObject({ actorId: ACTOR, itemId: ITEM, platform: "threads", preview: { text: expect.stringContaining("https://example.com/week-3") } });
-    expect(m.queuePublish).toHaveBeenCalledWith({ actorId: ACTOR, itemId: ITEM, platforms: ["wordpress", "threads"], scheduledAt: "2026-12-10T09:00:00+09:00" });
+    expect(m.saveTarget.mock.calls[1]?.[0]).toMatchObject({ platform: "tistory", preview: { images: [{ path: item().images[0]?.path }] } });
+    expect(m.queuePublish).toHaveBeenCalledWith({ actorId: ACTOR, itemId: ITEM, platforms: ["wordpress", "threads", "tistory"], scheduledAt: "2026-12-10T09:00:00+09:00" });
     expect(m.runPublishHubTarget).not.toHaveBeenCalled();
     expect(to).toBe(`/admin/publish/${ITEM}?notice=scheduled`);
   });
@@ -301,12 +355,43 @@ describe("서버 동작 배선", async () => {
 });
 
 describe("메뉴·CSS", () => {
-  it("'발행'은 콘텐츠 배포 바로 뒤, 시안 설명 칸·중복 select 규칙은 옮기지 않음", async () => {
+  it("상단 메뉴: 발행 칸 대신 다섯 채널, 워드프레스는 복원 키트로(12-10 밤), 시안 설명 칸·중복 select 규칙은 옮기지 않음", async () => {
     const { ADMIN_MENU } = await import("@/components/admin/admin-menu-links");
-    expect(ADMIN_MENU.slice(0, 2).map((x) => x.label)).toEqual(["콘텐츠 배포", "발행"]);
+    expect(ADMIN_MENU.slice(0, 6).map((x) => x.label)).toEqual(["콘텐츠 배포", "쓰레드", "인스타", "네이버블로그", "티스토리", "워드프레스"]);
+    expect(ADMIN_MENU.find((x) => x.label === "워드프레스")?.href).toBe("/admin/automation/wp");
+    expect(ADMIN_MENU.map((x) => x.href as string)).not.toContain("/admin/publish");
+    expect(ADMIN_MENU.map((x) => x.label)).not.toContain("발행");
     const css = readFileSync("src/styles/design.css", "utf8");
     expect(css.match(/\.ds-pp-form select \{/g)?.length).toBe(1);
     expect(css).not.toMatch(/.ds-ph-notes*{/);
     expect(css).toContain(".ds-pp-badge--warn { border-color: #ca8a04; background: #fefce8; color: #854d0e; }");
+  });
+});
+
+describe("사진 정리 방식 바꾸기 배선", async () => {
+  const A = await import("@/app/admin/publish/actions");
+  it("관리자 아니면 안 부름", async () => {
+    m.viewer = { kind: "anonymous", reason: "not_signed_in" };
+    const out = await A.setImageCleanupModeAction(S0, fd({ mode: "off", expectedVersion: "1" }));
+    expect(out).toMatchObject({ tone: "error" });
+    expect(m.setHubImageCleanupMode).not.toHaveBeenCalled();
+  });
+  it("지우기와 모르는 값은 서버를 부르지 않고 막음", async () => {
+    for (const mode of ["delete", "DELETE", "", "x"]) {
+      const out = await A.setImageCleanupModeAction(S0, fd({ mode, expectedVersion: "1" }));
+      expect(out).toMatchObject({ tone: "error", message: "이 화면에서는 끔과 세기만 사이만 바꿀 수 있습니다." });
+    }
+    expect(m.setHubImageCleanupMode).not.toHaveBeenCalled();
+  });
+  it("끔: 세션 관리자와 판 번호로 부르고 설정 화면으로 cleanup 안내", async () => {
+    m.setHubImageCleanupMode.mockResolvedValue({ ok: true, data: { mode: "off", version: 2 } });
+    const to = await redirected(A.setImageCleanupModeAction(S0, fd({ mode: "off", expectedVersion: "1" })));
+    expect(m.setHubImageCleanupMode).toHaveBeenCalledWith({ actorId: ACTOR, mode: "off", expectedVersion: 1 });
+    expect(to).toBe("/admin/publish/settings?notice=cleanup");
+  });
+  it("판 번호 다르면 새로 불러오기 안내", async () => {
+    m.setHubImageCleanupMode.mockResolvedValue({ ok: false, code: "CONFLICT", message: "" });
+    const out = await A.setImageCleanupModeAction(S0, fd({ mode: "count", expectedVersion: "1" }));
+    expect(out).toMatchObject({ tone: "warning", reload: true });
   });
 });

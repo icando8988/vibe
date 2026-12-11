@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { KitStartSlot } from "@/app/admin/publish/_source/kit-start-slot";
 import BlogShell from "@/app/admin/automation/blog/_components/BlogShell";
 import { APP_TITLE, brandTitle } from "@/app/admin/automation/blog/_lib/deployment";
 import { requireProgramAccess } from "@/app/admin/automation/blog/_utils/access";
@@ -20,7 +21,11 @@ export default async function BlogAutomationLayout({ children }: { children: Rea
   await requireProgramAccess();
   return (
     <div className={`${sans.variable} kit-blog`}>
-      <BlogShell>{children}</BlogShell>
+      <BlogShell>
+        {/* 공통 원문에서 시작(사이트 띠, 홈과 글 작성 화면에서만, 관리자만). 키트 화면은 그대로 */}
+        <KitStartSlot channel="naver_blog" />
+        {children}
+      </BlogShell>
     </div>
   );
 }

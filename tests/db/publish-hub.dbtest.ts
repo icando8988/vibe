@@ -203,7 +203,8 @@ describe("발행 누름과 발행기", () => {
       ["update public.publish_hub_targets set platform = 'wordpress' where id = $1", [t.id], /immutable/],
       ["delete from public.publish_hub_targets where id = $1", [t.id], /cannot be deleted/],
       ["insert into public.publish_hub_targets (item_id, platform, created_by, final_attempts, resend_approvals) values ($1, 'wordpress', $2, 1, 1)", [it6.id, U.ADMIN], /must start with/],
-      ["truncate public.publish_hub_targets", [], /cannot be truncated/],
+      // 공통 원문(20261210160000)의 보관 미리보기 표가 이 표를 참조해 그냥 비우기는 외래 키(0A000)가 먼저 막는다. 참조를 넘는 cascade도 보호 트리거가 막는지 따로 본다.
+      ["truncate public.publish_hub_targets cascade", [], /cannot be truncated/],
     ];
     // 표 주인 권한으로 실행하고 오류 코드·문장을 받는다(되돌림)
     const ownerErr = async (sql: string, params: unknown[]) => {
@@ -218,6 +219,9 @@ describe("발행 누름과 발행기", () => {
         await db.exec("rollback");
       }
     };
+    const plain = await ownerErr("truncate public.publish_hub_targets", []);
+    expect(plain.code).toBe("0A000");
+    expect(plain.message).toMatch(/foreign key/);
     for (const [sql, params, msg] of blocked) {
       const r = await ownerErr(sql, params);
       expect(r.code, sql).toBe("23514");

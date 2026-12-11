@@ -71,6 +71,10 @@ const NOTICES: Record<string, { title: string; body: string }> = {
   password_deleted: { title: "비밀번호를 지웠습니다", body: "새 비밀번호를 저장하기 전까지 워드프레스로 보낼 수 없습니다." },
   switch: { title: "스위치를 바꿨습니다", body: "바꾼 사유가 기록에 남았습니다." },
   switch_same: { title: "이미 그 상태입니다", body: "바뀐 것이 없습니다." },
+  "draft-made": { title: "채널 초안을 만들었습니다", body: "아래 채널 초안과 원문에서 참조한 원문 판을 볼 수 있습니다." },
+  "draft-refreshed": { title: "최신 원문으로 갱신했습니다", body: "바꾸기 전 초안은 이전 초안 목록에 남았습니다." },
+  "draft-restored": { title: "이전 초안으로 되돌렸습니다", body: "되돌리기 전 초안도 이전 초안 목록에 남았습니다." },
+  cleanup: { title: "사진 정리 방식을 바꿨습니다", body: "매일 새벽 4시(한국 시간) 정리부터 적용됩니다." },
 };
 
 /** 처리 뒤 안내(?notice=…). 서버가 화면을 다시 그린 뒤 위쪽에 한 번 보인다. 목록 밖 값은 보이지 않는다. */

@@ -1,0 +1,94 @@
+/*
+ * WP·Blogger 자동 게시 키트 화면 전용 CSS(키트 src/app/globals.css 이식).
+ * - Tailwind 지시(@import "tailwindcss"·@theme)는 뺐다: 사이트 공용 kit-tailwind.css가 src/kits를 훑는다(@theme 색 유틸리티는 키트에서 쓰지 않음).
+ * - :root·body 규칙은 .kit-wp 감싸개로, 나머지 전역 클래스는 .kit-wp 아래로 범위를 좁혔다.
+ */
+.kit-wp {
+  --background: #eef6ff;
+  --foreground: #0f2a4a;
+  --muted: #5b7493;
+  --surface: #ffffff;
+  --surface-soft: #f4f8fd;
+  --border: #d6e4f5;
+  --navy: #0f2a4a;
+  --wp: #2271b1;
+  --blogger: #ff8a1f;
+  --launch: #16a34a;
+  --danger: #dc2626;
+}
+
+.kit-wp {
+  background: linear-gradient(180deg, #eef6ff, #f8fbff);
+  color: var(--foreground);
+  font-family: Pretendard, "Noto Sans KR", -apple-system, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+
+/* 카드 */
+.kit-wp .lp-card {
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 8px 26px rgba(15, 42, 74, 0.09);
+}
+
+/* 발사대(플랫폼) 카드 */
+.kit-wp .lp-pad {
+  border-radius: 26px;
+  padding: 22px;
+  color: #fff;
+}
+.kit-wp .lp-pad-wp { background: linear-gradient(135deg, #2271b1, #0f4c81); }
+.kit-wp .lp-pad-blogger { background: linear-gradient(135deg, #ff8a1f, #d9590a); }
+.kit-wp .lp-pad-off { background: linear-gradient(135deg, #94a3b8, #64748b); }
+
+/* 큰 발행 버튼(눌리는 느낌) */
+.kit-wp .lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--launch);
+  color: #fff;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font-weight: 900;
+  box-shadow: 0 6px 0 #0f7a36;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.kit-wp .lp-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f7a36; }
+.kit-wp .lp-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: var(--navy);
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--navy) inset;
+}
+
+/* 상태·플랫폼 알약 */
+.kit-wp .lp-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; color: #fff; }
+.kit-wp .lp-tag-wp { background: var(--wp); }
+.kit-wp .lp-tag-blogger { background: var(--blogger); }
+.kit-wp .lp-tag-ok { background: var(--launch); }
+.kit-wp .lp-tag-warn { background: var(--danger); }
+.kit-wp .lp-tag-idle { background: #64748b; }
+
+/* 카운트다운 숫자 */
+.kit-wp .lp-count { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; font-weight: 900; }
+
+/* 원고 미리보기 본문 */
+.kit-wp .wba-article { line-height: 1.85; font-size: 15px; color: #1e293b; }
+.kit-wp .wba-article h2 { font-size: 21px; font-weight: 900; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+.kit-wp .wba-article h3 { font-size: 17px; font-weight: 800; margin: 20px 0 8px; }
+.kit-wp .wba-article p { margin: 10px 0; }
+.kit-wp .wba-article ul, .kit-wp .wba-article ol { margin: 10px 0 10px 22px; list-style: disc; }
+.kit-wp .wba-article ol { list-style: decimal; }
+.kit-wp .wba-article blockquote { margin: 14px 0; padding: 10px 14px; border-left: 4px solid var(--wp); background: var(--surface-soft); border-radius: 0 12px 12px 0; }
+.kit-wp .wba-article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+.kit-wp .wba-article th, .kit-wp .wba-article td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+.kit-wp .wba-article img { max-width: 100%; border-radius: 14px; }
+.kit-wp .wba-article a { color: var(--wp); text-decoration: underline; }

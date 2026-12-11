@@ -25,7 +25,8 @@ async function put(url: string, file: File): Promise<boolean> {
   }
 }
 
-export function ItemEditor({ value, save, prepareUpload }: { value: EditorValue; save: HubAction; prepareUpload: PrepareUpload }) {
+/** channel: 채널 입구에서 시작한 새 원문(티스토리·워드프레스)만. 저장 서버 동작이 허용 목록으로 다시 확인한다. */
+export function ItemEditor({ value, save, prepareUpload, channel }: { value: EditorValue; save: HubAction; prepareUpload: PrepareUpload; channel?: "tistory" | "wordpress" }) {
   const [images, setImages] = useState<EditorImage[]>(value.images);
   const [cover, setCover] = useState<number | null>(value.coverIndex);
   const [busy, setBusy] = useState(false);
@@ -64,6 +65,7 @@ export function ItemEditor({ value, save, prepareUpload }: { value: EditorValue;
     images: JSON.stringify(images.map((im) => (im.alt ? { path: im.path, alt: im.alt } : { path: im.path }))),
     coverIndex: cover === null ? "" : String(cover),
   };
+  if (!value.itemId && channel) hidden.channel = channel;
   if (value.itemId) {
     hidden.itemId = value.itemId;
     hidden.expectedVersion = String(value.version ?? "");

@@ -138,12 +138,15 @@ describe("정리 후보와 다시 확인", () => {
     expect(await names()).not.toContain(P(201)); // 인스타 미리보기가 아직 씀
   });
 
-  it("지우기 직전 다시 확인: 그 사이 다시 쓰이게 된 경로·hub 모양이 아닌 경로·겹친 경로를 뺌", async () => {
+  it("지우기 직전 다시 확인: 쓰는 경로·hub 모양이 아닌 경로·겹친 경로를 빼고, 고른 경로는 지우는 중 표시라 그 뒤 저장은 거절(안전장치 migration)", async () => {
     await putObj(P(300), 10);
     await putObj(P(301), 10);
-    expect(await svc("publish_hub_image_still_unused", [[P(300), P(301), P(300), "hub/x.jpg", "../etc"]])).toEqual([P(300), P(301)].sort());
-    expect((await saveItem([{ path: P(301) }])).ok).toBe(true);
-    expect(await svc("publish_hub_image_still_unused", [[P(300), P(301)]])).toEqual([P(300)]);
+    await putObj(P(302), 10);
+    expect((await saveItem([{ path: P(302) }])).ok).toBe(true);
+    expect(await svc("publish_hub_image_still_unused", [[P(300), P(301), P(300), P(302), "hub/x.jpg", "../etc"]])).toEqual([P(300), P(301)].sort());
+    const r = await saveItem([{ path: P(301) }]);
+    expect(r).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    expect(String(r.message)).toContain("사진이 정리되어");
     expect(await svc("publish_hub_image_still_unused", [[]])).toEqual([]);
     expect(await svc("publish_hub_image_still_unused", [null])).toEqual([]);
   });

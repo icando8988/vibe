@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StatusNotice } from "@/components/status-notice";
 import { signHubImagePreviews } from "@/server/publish-hub/images-service";
-import { getHubSwitches, getItem, getSettings, overallStatus } from "@/server/publish-hub/service";
+import { parseRevisions } from "@/components/common-source/parse";
+import type { TargetRevision } from "@/components/common-source/types";
+import { getHubSwitches, getItem, getSettings, getTistoryHandoff, listTargetRevisions, overallStatus } from "@/server/publish-hub/service";
 import type { HubTargetStatus } from "@/server/publish-hub/transform";
 import { prepareUploadAction, saveItemAction } from "../actions";
 import { ItemEditor } from "../_view/item-editor";
@@ -10,6 +12,7 @@ import { PickPanel, PreviewPanel } from "../_view/item-panels";
 import { longWhen, overallBadge, pickRows, PLATFORM_ORDER, switchOpen } from "../_view/labels";
 import { DoneNotice, PhBadge, publishGate, readLiveRows, SubMain } from "../_view/shell";
 import { TargetRow } from "../_view/target-row";
+import { DraftSources, draftSourceQuery } from "../_source/draft-sources";
 
 /**
  * 원문 하나(FRONT-PUBLISH-HUB, Design 시안 item.html): 기본 콘텐츠, 올릴 곳 고르기(스위치 미리 표시), 곳마다 미리보기, 결과판.
@@ -46,7 +49,20 @@ export default async function PublishItemPage({ params, searchParams }: { params
   const { item, targets } = cur.data;
   const s = settings.ok ? settings.data : null;
   const open = switchOpen(hubSw.ok ? hubSw.data : null, live);
-  const signed = item.images.length ? await signHubImagePreviews({ actorId, paths: item.images.map((i) => i.path) }) : null;
+  const tistory = targets.find((target) => target.platform === "tistory" && target.status === "needs_human");
+  // 원문과 이어진 초안만 이전 초안 목록을 읽는다(목록을 못 읽으면 되돌리기 칸만 빠지고 화면은 그대로)
+  const linked = targets.filter((t) => t.sourceVersion !== null);
+  const [signed, tistoryHandoff, revLists] = await Promise.all([
+    item.images.length ? signHubImagePreviews({ actorId, paths: item.images.map((i) => i.path) }) : null,
+    tistory ? getTistoryHandoff({ actorId, targetId: tistory.id }) : null,
+    Promise.all(linked.map((t) => listTargetRevisions({ actorId, targetId: t.id }))),
+  ]);
+  const revisions: Record<string, TargetRevision[]> = {};
+  linked.forEach((t, i) => {
+    const r = revLists[i];
+    const p = r && r.ok ? parseRevisions({ ok: true, revisions: r.data.revisions }) : null;
+    if (p && p.ok) revisions[t.id] = p.value;
+  });
   const urls: (string | null)[] = signed && signed.ok ? signed.data : item.images.map(() => null);
   const overall = overallStatus(targets.map((t) => t.status as HubTargetStatus));
   const sorted = PLATFORM_ORDER.flatMap((p) => targets.filter((t) => t.platform === p));
@@ -79,12 +95,13 @@ export default async function PublishItemPage({ params, searchParams }: { params
         </div>
       </div>
       <PreviewPanel item={item} targets={targets} />
+      <DraftSources source={{ id: item.id, title: item.title, archived: item.archivedAt !== null }} targets={targets} revisions={revisions} query={draftSourceQuery(sp)} />
       <section className="ds-ph-section" aria-labelledby="res-title">
         <h2 id="res-title">결과</h2>
         <p>한 곳씩 따로 처리한 결과입니다. 새로 고치면 최신 상태가 나옵니다.</p>
         {sorted.length ? (
           <ul className="ds-ph-targets">
-            {sorted.map((t) => <TargetRow key={t.id} t={t} itemId={item.id} wpDraft={s?.wpPostStatus !== "publish"} />)}
+            {sorted.map((t) => <TargetRow key={t.id} t={t} itemId={item.id} wpDraft={s?.wpPostStatus !== "publish"} handoff={t.id === tistory?.id ? tistoryHandoff : null} />)}
           </ul>
         ) : (
           <p className="ds-muted">아직 발행한 곳이 없습니다.</p>

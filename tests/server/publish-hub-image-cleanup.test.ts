@@ -1,6 +1,6 @@
 /**
  * 허브 사진 정리(순수) + 매일 정리 cron 단계. 가짜 자료만.
- * count면 지우지 않음·100개씩·하루 500 상한·다시 확인에서 빠진 경로는 안 지움·시간 예산·함수 없음은 not_installed·
+ * count면 지우지 않고 전체 수만(상한 없음)·100개씩·하루 500 총량(오늘 지운 수를 뺌)·다시 확인에서 빠진 경로는 안 지움·시간 예산·함수 없음은 not_installed·
  * 관리자 설정 거절·cron은 한 단계가 실패해도 다음 단계를 돈다.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,12 @@ function fake(opts: {
   modeError?: unknown;
   candidates?: { name: string; bytes: number }[];
   candError?: unknown;
+  totals?: unknown;
+  totalsError?: unknown;
+  usedToday?: unknown;
+  todayError?: unknown;
+  /** DB 하루 몫 흉내(still_unused가 남은 몫만 돌려주고 예약, used_today는 예약 수). 여러 가짜가 같은 객체를 쓰면 겹친 실행. */
+  quota?: { reserved: number };
   stillUnused?: (paths: string[]) => string[] | null;
   remove?: (paths: string[]) => Promise<string[] | null>;
   clock?: number[];
@@ -35,10 +41,23 @@ function fake(opts: {
         calls.push({ fn, args });
         if (fn === CLEANUP_RPC.mode) return opts.modeError ? { data: null, error: opts.modeError } : { data: "mode" in opts ? opts.mode : "count", error: null };
         if (fn === CLEANUP_RPC.candidates) return opts.candError ? { data: null, error: opts.candError } : { data: opts.candidates ?? [], error: null };
+        if (fn === CLEANUP_RPC.stillUnused && opts.quota) {
+          const q = opts.quota;
+          const got = (args.p_paths as string[]).slice(0, Math.max(0, HUB_IMAGE_CLEANUP.dailyMax - q.reserved));
+          q.reserved += got.length;
+          return { data: got, error: null };
+        }
+        if (fn === CLEANUP_RPC.usedToday && opts.quota && !opts.todayError) return { data: opts.quota.reserved, error: null };
         if (fn === CLEANUP_RPC.stillUnused) {
           const r = (opts.stillUnused ?? ((p) => p))(args.p_paths as string[]);
           return r === null ? { data: null, error: { code: "57014" } } : { data: r, error: null };
         }
+        if (fn === CLEANUP_RPC.totals) {
+          if (opts.totalsError) return { data: null, error: opts.totalsError };
+          const c = opts.candidates ?? [];
+          return { data: "totals" in opts ? opts.totals : [{ candidates: c.length, bytes: c.reduce((n, x) => n + x.bytes, 0) }], error: null };
+        }
+        if (fn === CLEANUP_RPC.usedToday) return opts.todayError ? { data: null, error: opts.todayError } : { data: "usedToday" in opts ? opts.usedToday : 0, error: null };
         if (fn === CLEANUP_RPC.record) return { data: true, error: null };
         return { data: null, error: { code: "x" } };
       },
@@ -55,14 +74,81 @@ function fake(opts: {
 const many = (n: number, from = 1) => Array.from({ length: n }, (_, i) => ({ name: P(from + i), bytes: 10 }));
 
 describe("runHubImageCleanup", () => {
-  it("count(기본): 지우지 않고 후보 수·크기만 기록, 후보는 7일·500개로 요청", async () => {
-    const f = fake({ mode: "count", candidates: [{ name: P(1), bytes: 100 }, { name: P(2), bytes: 50 }] });
+  it("count(기본): 지우지 않고 전체 수·크기만 기록(500 상한 없음), 후보 목록·오늘 지운 수는 묻지 않음", async () => {
+    const f = fake({ mode: "count", totals: [{ candidates: 1234, bytes: 98765 }] });
     const r = await runHubImageCleanup(f.deps, { deadlineAt: 1 });
-    expect(r).toEqual({ ok: true, mode: "count", candidates: 2, deleted: 0, failed: 0, skipped: 0, bytes: 150, stopped: null, recorded: true });
+    expect(r).toEqual({ ok: true, mode: "count", candidates: 1234, deleted: 0, failed: 0, skipped: 0, bytes: 98765, stopped: null, recorded: true });
     expect(f.removed).toEqual([]);
-    expect(f.calls.some((c) => c.fn === CLEANUP_RPC.stillUnused)).toBe(false);
-    expect(f.calls.find((c) => c.fn === CLEANUP_RPC.candidates)!.args).toEqual({ p_min_age_seconds: 7 * 86400, p_limit: 500 });
-    expect(f.record()).toEqual([{ p_mode: "count", p_candidates: 2, p_deleted: 0, p_failed: 0, p_bytes: 150 }]);
+    expect(f.calls.map((c) => c.fn)).toEqual([CLEANUP_RPC.mode, CLEANUP_RPC.totals, CLEANUP_RPC.record]);
+    expect(f.calls.find((c) => c.fn === CLEANUP_RPC.totals)!.args).toEqual({ p_min_age_seconds: 7 * 86400 });
+    expect(f.record()).toEqual([{ p_mode: "count", p_candidates: 1234, p_deleted: 0, p_failed: 0, p_bytes: 98765 }]);
+  });
+
+  it("count: 전체 수 응답이 이상하면(음수·숫자 아님·빈 응답) failed, 함수 없으면 not_installed", async () => {
+    for (const totals of [[{ candidates: -1, bytes: 0 }], [{ candidates: "x", bytes: 0 }], [], null]) {
+      expect(await runHubImageCleanup(fake({ mode: "count", totals }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "failed" });
+    }
+    expect(await runHubImageCleanup(fake({ mode: "count", totalsError: { code: "PGRST202" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "not_installed" });
+  });
+
+  it("원문 판 정리(공통 원문): delete에서만, 하루 몫 확인 뒤 후보 묻기 전에 한 번(500개)", async () => {
+    const f = fake({ mode: "delete", candidates: many(3), usedToday: 0 });
+    await runHubImageCleanup(f.deps, { deadlineAt: 1 });
+    const fns = f.calls.map((c) => c.fn);
+    expect(fns.filter((x) => x === CLEANUP_RPC.pruneVersions)).toHaveLength(1);
+    expect(fns.indexOf(CLEANUP_RPC.usedToday)).toBeLessThan(fns.indexOf(CLEANUP_RPC.pruneVersions));
+    expect(fns.indexOf(CLEANUP_RPC.pruneVersions)).toBeLessThan(fns.indexOf(CLEANUP_RPC.candidates));
+    expect(f.calls.find((c) => c.fn === CLEANUP_RPC.pruneVersions)!.args).toEqual({ p_limit: 500 });
+    // count·off는 아무것도 지우지 않으므로 원문 판도 정리하지 않는다. 하루 몫이 바닥났거나 못 읽어도 부르지 않는다.
+    for (const o of [{ mode: "count" }, { mode: "off" }, { mode: "delete", usedToday: 500 }, { mode: "delete", todayError: { code: "57014" } }]) {
+      const g = fake({ candidates: many(3), ...o });
+      await runHubImageCleanup(g.deps, { deadlineAt: 1 });
+      expect(g.calls.some((c) => c.fn === CLEANUP_RPC.pruneVersions)).toBe(false);
+    }
+  });
+
+  it("원문 판 정리가 없거나 실패·던져도 사진 정리는 그대로 계속", async () => {
+    for (const bad of [{ data: null, error: { code: "PGRST202" } }, { data: null, error: { code: "57014" } }, "throw"] as const) {
+      const f = fake({ mode: "delete", candidates: many(3), usedToday: 0 });
+      const inner = f.deps.getClient()!;
+      f.deps.getClient = () => ({
+        rpc: async (fn, args) => {
+          if (fn !== CLEANUP_RPC.pruneVersions) return inner.rpc(fn, args);
+          f.calls.push({ fn, args });
+          if (bad === "throw") throw new Error("network");
+          return bad;
+        },
+      });
+      const r = await runHubImageCleanup(f.deps, { deadlineAt: 1 });
+      expect(r).toMatchObject({ ok: true, mode: "delete", candidates: 3, deleted: 3 });
+    }
+  });
+
+  it("delete 하루 총량: 오늘 450개 지웠으면 50개만 요청하고 지움", async () => {
+    const f = fake({ mode: "delete", candidates: many(620), usedToday: 450 });
+    const r = await runHubImageCleanup(f.deps, { deadlineAt: 1 });
+    expect(f.calls.find((c) => c.fn === CLEANUP_RPC.candidates)!.args).toEqual({ p_min_age_seconds: 7 * 86400, p_limit: 50 });
+    expect(f.removed.map((b) => b.length)).toEqual([50]);
+    expect(r).toMatchObject({ candidates: 50, deleted: 50 });
+  });
+
+  it("delete 하루 총량: 오늘 이미 500개(넘음 포함)면 후보도 안 묻고 지우지 않음, 기록은 남김", async () => {
+    for (const usedToday of [500, 731]) {
+      const f = fake({ mode: "delete", candidates: many(10), usedToday });
+      const r = await runHubImageCleanup(f.deps, { deadlineAt: 1 });
+      expect(r).toEqual({ ok: true, mode: "delete", candidates: 0, deleted: 0, failed: 0, skipped: 0, bytes: 0, stopped: "daily_cap", recorded: true });
+      expect(f.calls.some((c) => c.fn === CLEANUP_RPC.candidates)).toBe(false);
+      expect(f.removed).toEqual([]);
+    }
+  });
+
+  it("delete 하루 총량: 오늘 지운 수를 못 읽으면(오류·이상한 값) 지우지 않음", async () => {
+    for (const o of [{ todayError: { code: "57014" } }, { usedToday: null }, { usedToday: -3 }, { usedToday: "9" }]) {
+      const f = fake({ mode: "delete", candidates: many(10), ...o });
+      expect(await runHubImageCleanup(f.deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "failed" });
+      expect(f.removed).toEqual([]);
+    }
+    expect(await runHubImageCleanup(fake({ mode: "delete", todayError: { code: "42883" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "not_installed" });
   });
 
   it("off·모르는 모드: 후보도 안 묻고 기록도 안 함", async () => {
@@ -82,6 +168,66 @@ describe("runHubImageCleanup", () => {
     expect(f.calls.filter((c) => c.fn === CLEANUP_RPC.stillUnused)).toHaveLength(5);
     expect(r).toMatchObject({ ok: true, mode: "delete", candidates: 500, deleted: 500, failed: 0, bytes: 5000 });
     expect(HUB_IMAGE_CLEANUP).toEqual({ minAgeSeconds: 604800, dailyMax: 500, batch: 100 });
+  });
+
+  it("겹친 실행(검수 재현): 오늘 450개 예약된 상태에서 두 실행이 함께 돌아도 합 50개만 지움", async () => {
+    const quota = { reserved: 450 };
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let waiting = 0;
+    // 두 실행이 모두 지우기 단계에 닿을 때까지 지우기 응답을 붙잡는다(검수와 같은 겹침).
+    const slowRemove = async (paths: string[]) => {
+      waiting += 1;
+      if (waiting === 2) release();
+      await Promise.race([gate, new Promise((r) => setTimeout(r, 200))]);
+      return paths;
+    };
+    const a = fake({ mode: "delete", candidates: many(100, 1), quota, remove: slowRemove });
+    const b = fake({ mode: "delete", candidates: many(100, 1001), quota, remove: slowRemove });
+    const [ra, rb] = await Promise.all([runHubImageCleanup(a.deps, { deadlineAt: 1 }), runHubImageCleanup(b.deps, { deadlineAt: 1 })]);
+    const total = a.removed.flat().length + b.removed.flat().length;
+    expect(total).toBe(50);
+    expect(quota.reserved).toBe(500);
+    expect((ra as { deleted: number }).deleted + (rb as { deleted: number }).deleted).toBe(50);
+    // 먼저 예약한 실행은 받은 만큼 다 지우고(멈춤 없음), 늦은 실행은 0개 받고 daily_cap으로 멈춤
+    expect([ra, rb].map((r) => (r as { stopped: unknown }).stopped).sort()).toEqual(["daily_cap", null]);
+  });
+
+  it("지우는 도중 몫이 바닥나면 그 묶음 뒤 멈춤, 지우기가 실패한 묶음이어도 멈춤, 몫을 못 읽으면 멈춤", async () => {
+    const quota = { reserved: 0 };
+    const f = fake({ mode: "delete", candidates: many(300), quota });
+    const base = f.deps.getClient()!;
+    f.deps.getClient = () => ({
+      rpc: async (fn, args) => {
+        const r = await base.rpc(fn, args);
+        if (fn === CLEANUP_RPC.candidates) quota.reserved = 380; // 후보를 고른 뒤 다른 실행이 먼저 예약함
+        return r;
+      },
+    });
+    const r = await runHubImageCleanup(f.deps, { deadlineAt: 1 });
+    expect(f.removed.map((x) => x.length)).toEqual([100, 20]);
+    expect(r).toMatchObject({ deleted: 120, stopped: "daily_cap" });
+    const q2 = { reserved: 0 };
+    const g = fake({ mode: "delete", candidates: many(300), quota: q2, remove: async () => null });
+    const gBase = g.deps.getClient()!;
+    g.deps.getClient = () => ({
+      rpc: async (fn, args) => {
+        const r = await gBase.rpc(fn, args);
+        if (fn === CLEANUP_RPC.candidates) q2.reserved = 450;
+        return r;
+      },
+    });
+    const rg = await runHubImageCleanup(g.deps, { deadlineAt: 1 });
+    expect(g.removed.map((x) => x.length)).toEqual([50]);
+    expect(rg).toMatchObject({ deleted: 0, failed: 50, stopped: "daily_cap" });
+    const h = fake({ mode: "delete", candidates: many(200), usedToday: 0, stillUnused: (p) => p.slice(0, 10) });
+    // used_today 다시 읽기: 처음은 0, 묶음 뒤에는 숫자가 아닌 값 → 멈춤
+    let n = 0;
+    const inner = h.deps.getClient()!;
+    h.deps.getClient = () => ({ rpc: async (fn, args) => (fn === CLEANUP_RPC.usedToday && n++ > 0 ? { data: null, error: null } : inner.rpc(fn, args)) });
+    const rh = await runHubImageCleanup(h.deps, { deadlineAt: 1 });
+    expect(h.removed.map((x) => x.length)).toEqual([10]);
+    expect(rh).toMatchObject({ deleted: 10, stopped: "daily_cap" });
   });
 
   it("다시 확인에서 빠진(그 사이 다시 쓰인) 경로는 안 지움, 다시 확인이 실패하면 그 묶음은 통째로 안 지움", async () => {
@@ -118,16 +264,58 @@ describe("runHubImageCleanup", () => {
   });
 
   it("시간 예산이 지나면 남은 묶음은 다음 날로(기록은 남김)", async () => {
-    const f = fake({ mode: "delete", candidates: many(300), clock: [0, 0, 999] });
+    // 시계: 원문 판 정리 앞, 후보 묻기 앞, 묶음 1, 묶음 2는 마감 전, 묶음 3 앞에서 마감.
+    const f = fake({ mode: "delete", candidates: many(300), clock: [0, 0, 0, 0, 999] });
     const r = await runHubImageCleanup(f.deps, { deadlineAt: 500 });
     expect(f.removed).toHaveLength(2);
     expect(r).toMatchObject({ deleted: 200, stopped: "time", recorded: true });
   });
 
+  it("마감 경계: 원문 판 정리 앞에서 마감과 같거나 지났으면 정리, 후보, 지우기를 시작하지 않고 time으로 기록", async () => {
+    for (const at of [500, 501, 9999]) {
+      const f = fake({ mode: "delete", candidates: many(3), usedToday: 0, clock: [at] });
+      const r = await runHubImageCleanup(f.deps, { deadlineAt: 500 });
+      expect(r).toEqual({ ok: true, mode: "delete", candidates: 0, deleted: 0, failed: 0, skipped: 0, bytes: 0, stopped: "time", recorded: true });
+      expect(f.calls.map((c) => c.fn)).toEqual([CLEANUP_RPC.mode, CLEANUP_RPC.usedToday, CLEANUP_RPC.record]);
+      expect(f.removed).toEqual([]);
+      expect(f.record()).toEqual([{ p_mode: "delete", p_candidates: 0, p_deleted: 0, p_failed: 0, p_bytes: 0 }]);
+    }
+  });
+
+  it("마감 경계: 마감 직전(1 앞)이면 평소대로 정리하고 지움", async () => {
+    const f = fake({ mode: "delete", candidates: many(3), usedToday: 0, clock: [499] });
+    const r = await runHubImageCleanup(f.deps, { deadlineAt: 500 });
+    expect(r).toMatchObject({ ok: true, candidates: 3, deleted: 3, stopped: null });
+    expect(f.calls.map((c) => c.fn)).toEqual([CLEANUP_RPC.mode, CLEANUP_RPC.usedToday, CLEANUP_RPC.pruneVersions, CLEANUP_RPC.candidates, CLEANUP_RPC.stillUnused, CLEANUP_RPC.record]);
+  });
+
+  it("마감 경계: 원문 판 정리를 하는 사이 마감이 되면(성공·실패 모두) 후보를 묻지 않고 time으로 기록", async () => {
+    for (const prune of ["ok", "error"] as const) {
+      const f = fake({ mode: "delete", candidates: many(3), usedToday: 0, clock: [0, 500] });
+      if (prune === "ok") {
+        const inner = f.deps.getClient()!;
+        f.deps.getClient = () => ({ rpc: async (fn, args) => (fn === CLEANUP_RPC.pruneVersions ? (f.calls.push({ fn, args }), { data: 7, error: null }) : inner.rpc(fn, args)) });
+      }
+      const r = await runHubImageCleanup(f.deps, { deadlineAt: 500 });
+      expect(r).toMatchObject({ ok: true, candidates: 0, deleted: 0, stopped: "time", recorded: true });
+      expect(f.calls.map((c) => c.fn)).toEqual([CLEANUP_RPC.mode, CLEANUP_RPC.usedToday, CLEANUP_RPC.pruneVersions, CLEANUP_RPC.record]);
+      expect(f.removed).toEqual([]);
+    }
+  });
+
+  it("마감이 지나도 off, count, 하루 몫 바닥, 몫 못 읽음의 결과는 그대로(시간 판정 전에 끝남)", async () => {
+    const late = { clock: [9999] };
+    expect(await runHubImageCleanup(fake({ mode: "off", ...late }).deps, { deadlineAt: 1 })).toMatchObject({ ok: true, mode: "off", stopped: null });
+    const cnt = fake({ mode: "count", totals: [{ candidates: 4, bytes: 40 }], ...late });
+    expect(await runHubImageCleanup(cnt.deps, { deadlineAt: 1 })).toMatchObject({ ok: true, mode: "count", candidates: 4, bytes: 40, stopped: null });
+    expect(await runHubImageCleanup(fake({ mode: "delete", usedToday: 500, ...late }).deps, { deadlineAt: 1 })).toMatchObject({ ok: true, stopped: "daily_cap" });
+    expect(await runHubImageCleanup(fake({ mode: "delete", todayError: { code: "57014" }, ...late }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "failed" });
+  });
+
   it("함수가 없으면 not_installed(migration 적용 전), 다른 오류는 failed, 클라이언트 없으면 not_configured — 던지지 않음", async () => {
     expect(await runHubImageCleanup(fake({ modeError: { code: "PGRST202" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "not_installed" });
     expect(await runHubImageCleanup(fake({ modeError: { code: "42883" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "not_installed" });
-    expect(await runHubImageCleanup(fake({ candError: { code: "57014" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "failed" });
+    expect(await runHubImageCleanup(fake({ mode: "delete", candError: { code: "57014" } }).deps, { deadlineAt: 1 })).toEqual({ ok: false, code: "failed" });
     const throwing: CleanupDeps = { getClient: () => ({ rpc: () => Promise.reject(new Error("net")) }), remove: async () => [], now: () => 0 };
     await expect(runHubImageCleanup(throwing, { deadlineAt: 1 })).resolves.toEqual({ ok: false, code: "failed" });
     expect(await runHubImageCleanup({ getClient: () => null, remove: async () => [], now: () => 0 }, { deadlineAt: 1 })).toEqual({ ok: false, code: "not_configured" });

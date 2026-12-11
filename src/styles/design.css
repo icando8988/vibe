@@ -408,7 +408,7 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
    둘째 조건: 메뉴 줄에 필요한 폭(70em, 18px에서 1260px)이 안쪽 폭 상한 1440px보다 커지면(글자 약 119% 이상) 화면 폭과 관계없이 접는다.
    둘째 조건을 못 읽는 브라우저도 or라서 첫째 조건은 그대로 작동한다. 컨테이너는 블록 폭인 머리줄 자체라 폭 0 함정 없음(Design 참여 시안 관찰: 글자 200%·1300 이상 넘침). */
 .ds-header--admin { container: admin-header / inline-size; }
-@container admin-header (max-width: 74.06em) or (max-width: calc(max(0px, 70em - 1440px) * 10000)) {
+@container admin-header (max-width: 75.06em) or (max-width: calc(max(0px, 71em - 1440px) * 10000)) {
   .ds-header .ds-nav[aria-label="관리자 메뉴"] { display: none; }
   .ds-header-inner:has(.ds-admin-menu-mobile) { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .ds-admin-menu-mobile { display: block; }
@@ -1496,3 +1496,82 @@ p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-metric-kind--actual { color: #9a3412; background: #fff3e6; border-color: #c2410c; }
 @media (forced-colors: active) { .ds-metric-kind--actual { background: Canvas; color: CanvasText; border-color: CanvasText; } }
 .ds-metric-value small { white-space: nowrap; } /* 칸보다 긴 값이 줄을 바꿀 때도 단위 글자(km)는 "k|m"으로 쪼개지 않는다(320px·글자 200%, 1만 km 넘는 누적 값) */
+
+/* FRONT-COMMON-SOURCE-PARTS(12-10 밤): 다섯 채널 공통 원문 화면 부품(원문 고르기·참조 원문 띠·덮어쓰기 확인·오류 안내). 글은 낱말 단위로 끊고, 긴 제목만 글자 끊김 허용. */
+.ds-cs-pick, .ds-cs-ver, .ds-cs-confirm, .ds-cs-error { word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+.ds-cs-pick { container-type: inline-size; } /* 블록 칸이라 폭 0 함정 없음(flex 내용 폭 자리에 넣지 말 것) */
+.ds-cs-pick > h2 { margin: 0 0 .8rem; }
+.ds-cs-new, .ds-cs-old { min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--ds-line); border-radius: 16px; background: var(--ds-paper); }
+.ds-cs-new { margin-bottom: 1rem; }
+.ds-cs-new h3, .ds-cs-old h3 { margin: 0 0 .3rem; }
+.ds-cs-new p, .ds-cs-old > p { margin: 0 0 .8rem; color: var(--ds-muted); }
+.ds-cs-search { margin: 0 0 .8rem; }
+.ds-cs-search label { display: block; margin-bottom: .3rem; font-weight: 700; }
+.ds-cs-search-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ds-cs-search-row input { flex: 1 1 12rem; min-width: 0; min-height: 50px; padding: .5rem .8rem; border: 1px solid var(--ds-muted); border-radius: 10px; font: inherit; }
+.ds-cs-empty { margin: 0; color: var(--ds-muted); }
+/* 전역 .app-prose ul(왼쪽 1.4em)·li + li(위 .5rem)를 부품 목록에서는 끈다(줄 맞춤은 gap으로) */
+.app-prose :is(.ds-cs-list, .ds-cs-meta, .ds-cs-drafts, .ds-cs-pickimg-list, .ds-cs-rev-list) { padding-left: 0; }
+.app-prose :is(.ds-cs-list, .ds-cs-meta, .ds-cs-drafts, .ds-cs-pickimg-list, .ds-cs-rev-list) > li + li { margin-top: 0; }
+.ds-cs-list { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.ds-cs-item { display: grid; gap: .45rem; min-width: 0; padding: .8rem .9rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); }
+.ds-cs-title { margin: 0; font-size: 1.05rem; line-height: 1.4; }
+.ds-cs-meta, .ds-cs-drafts { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin: 0; padding: 0; list-style: none; color: var(--ds-muted); font-size: .88rem; }
+.ds-cs-drafts li { padding: 0 .5rem; border: 1px solid var(--ds-line); border-radius: 8px; background: var(--ds-paper); color: var(--ds-ink); }
+.ds-cs-row-act p { margin: 0 0 .3rem; font-size: .9rem; }
+.ds-cs-ver { display: grid; gap: .35rem; margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); }
+.ds-cs-ver p { margin: 0; }
+.ds-cs-ver-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.ds-cs-ver-title { min-width: 0; font-weight: 700; }
+.ds-cs-ver-note, .ds-cs-locked { color: var(--ds-muted); font-size: .9rem; }
+.ds-cs-stale { display: grid; gap: .3rem; justify-items: start; margin-top: .3rem; padding: .7rem .8rem; border-left: 4px solid var(--ds-orange-ink); border-radius: 10px; background: var(--ds-orange-soft); }
+.ds-cs-confirm { margin: 0 0 1rem; }
+.ds-cs-confirm-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ds-cs-error, .ds-cs-done { margin: 0 0 1rem; }
+.ds-cs-done { padding: .7rem .9rem; }
+.ds-cs-error-act { margin: .6rem 0 0; }
+.ds-cs-more { margin: .8rem 0 0; }
+.ds-cs-rule { display: flex; flex-wrap: wrap; gap: .1rem .6rem; margin: 0 0 .8rem; padding: .6rem .8rem; border-left: 4px solid var(--ds-blue); border-radius: 10px; background: var(--ds-blue-soft); font-size: .92rem; word-break: keep-all; overflow-wrap: anywhere; }
+.ds-cs-pickimg { min-width: 0; margin: 0 0 1rem; padding: .8rem .9rem; border: 1px solid var(--ds-line); border-radius: 14px; }
+.ds-cs-pickimg legend { padding: 0 .3rem; font-weight: 700; word-break: keep-all; }
+.ds-cs-pickimg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: .6rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.ds-cs-pickimg-list li { position: relative; min-width: 0; }
+.ds-cs-pickimg-list input { position: absolute; top: .5rem; left: .5rem; width: 1.3rem; height: 1.3rem; margin: 0; }
+.ds-cs-pickimg-list label { display: grid; gap: .3rem; min-height: 44px; padding: .3rem; border: 2px solid var(--ds-line); border-radius: 12px; background: var(--ds-paper); cursor: pointer; word-break: keep-all; }
+.ds-cs-pickimg-list img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.ds-cs-pickimg-list input:checked + label { border-color: var(--ds-blue-dark); box-shadow: 0 0 0 2px var(--ds-blue-dark); }
+.ds-cs-pickimg-list input:focus-visible + label { outline: 3px solid var(--ds-blue-dark); outline-offset: 2px; }
+/* 사진 없이 쓰기: 사진 칸과 같은 상자·고름·초점 표시(Codex-master msg_0e840cf50f4a) */
+.ds-cs-pickimg-none { position: relative; margin: .6rem 0 0; }
+.ds-cs-pickimg-none input { position: absolute; top: 50%; left: .75rem; width: 1.3rem; height: 1.3rem; margin: 0; transform: translateY(-50%); }
+.ds-cs-pickimg-none label { display: flex; align-items: center; min-height: 44px; padding: .3rem .6rem .3rem 2.6rem; border: 2px solid var(--ds-line); border-radius: 12px; background: var(--ds-paper); font-weight: 700; cursor: pointer; word-break: keep-all; }
+.ds-cs-pickimg-none input:checked + label { border-color: var(--ds-blue-dark); box-shadow: 0 0 0 2px var(--ds-blue-dark); }
+.ds-cs-pickimg-none input:focus-visible + label { outline: 3px solid var(--ds-blue-dark); outline-offset: 2px; }
+.ds-cs-revs { margin: 0 0 1rem; }
+.ds-cs-revs > p { margin: .6rem 0 .3rem; }
+.ds-cs-rev-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.ds-cs-rev-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .8rem; min-width: 0; padding: .5rem 0; border-bottom: 1px solid var(--ds-line); }
+.ds-cs-rev-when { display: flex; flex-wrap: wrap; gap: .1rem .8rem; min-width: 0; color: var(--ds-muted); font-size: .9rem; }
+@container (max-width: 24em) { .ds-cs-new, .ds-cs-old { padding: .7rem .35rem; } .ds-cs-item { padding: .6rem .35rem; } .ds-cs-drafts li { padding: 0 .25rem; } }
+/* 좁은 화면·글자 200%: 겹친 칸 여백과 단추 좌우 여백이 글자 크기를 따라 커져 낱말이 끊기지 않게 줄인다 */
+@media (max-width: 480px) { :is(.ds-cs-ver, .ds-cs-confirm, .ds-cs-error, .ds-cs-rule, .ds-cs-pickimg) { padding-inline: .45rem; } :is(.ds-cs-pick, .ds-cs-ver, .ds-cs-confirm, .ds-cs-error, .ds-cs-revs) .ds-button { padding-inline: .5rem; } .ds-cs-stale { padding-inline: .45rem; } }
+@media (forced-colors: active) { .ds-cs-stale { border: 1px solid CanvasText; } }
+/* 원문 상세의 채널 초안과 원문 칸(FRONT-COMMON-SOURCE 화면 연결): 초안마다 카드 한 장, 띠·확인·오류·이전 초안을 세로로. */
+.ds-cs-drafts { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.ds-cs-drafts > li { display: grid; gap: .7rem; min-width: 0; margin: 0; padding: 1rem clamp(.8rem, 3%, 1.2rem); border: 1px solid var(--ds-line); border-radius: 12px; background: #fff; }
+.ds-main .ds-cs-drafts h3 { margin: 0; font-size: 1.05rem; }
+.ds-cs-drafts form { min-width: 0; margin: 0; }
+/* 키트 글 편집 화면 위 공통 원문 띠(사이트 쪽 편집 경로 틀에서만, 키트 안쪽 그대로). 어두운 키트 바탕 안이라 글자색을 사이트 색으로 고정한다. */
+.ds-cs-kit-slot { max-inline-size: 56rem; margin: 0 auto 1.5rem; color: var(--ds-ink); font-size: 1rem; line-height: 1.6; }
+.ds-cs-kit-slot .ds-cs-ver { margin: 0; }
+.ds-cs-kit-hint { margin: .5rem 0 0; color: var(--ds-muted); font-size: .9rem; background: var(--ds-surface); border-radius: 10px; padding: .4rem .8rem; }
+/* 키트 화면은 .ds-main 밖이라 사이트 단추·링크 규칙이 안 걸린다(브라우저 기본 25px). 띠 자리 안에서만 같은 모양·44px 이상으로. */
+.ds-cs-kit-slot .ds-button { min-height: 50px; padding: .75rem 1.1rem; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--ds-blue-dark); border-radius: 10px; background: white; color: var(--ds-blue-dark); font: inherit; font-size: 1rem; font-weight: 750; text-align: center; cursor: pointer; }
+.ds-cs-kit-slot .ds-button:hover { background: var(--ds-blue-soft); }
+.ds-cs-kit-slot .ds-text-link { display: inline-flex; align-items: center; min-height: 44px; padding-block: .35rem; color: var(--ds-blue-dark); font-weight: 700; text-decoration: underline; }
+.ds-cs-kit-slot :is(.ds-button, .ds-text-link):focus-visible { outline: 3px solid var(--ds-blue); outline-offset: 2px; }
+/* 티스토리 대기 목록의 다음 목록·처음 목록으로 두 링크 사이 간격(좁은 폭에서는 줄바꿈). */
+.ds-tq-more { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+/* 채널 입구 '공통 원문에서 시작' 띠: 키트 화면은 .ds-main 밖이라 낱말 단위 줄바꿈을 여기서 준다(200% 좁은 폭에서 '워드프레|스' 끊김 방지). */
+.ds-cs-start { word-break: keep-all; overflow-wrap: break-word; }
+@media (max-width: 400px) { .ds-cs-start .ds-cs-ver { padding: .6rem .5rem; } .ds-cs-start .ds-button { padding-inline: .6rem; } } /* 좁은 폭(특히 글자 200%)에서 단추 안 낱말(워드프레스)이 들어가도록 띠와 단추 안쪽 여백만 줄인다 */

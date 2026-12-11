@@ -19,8 +19,7 @@ export const PLATFORM_NAME: Record<HubPlatform, string> = {
   threads: "쓰레드",
   tistory: "티스토리",
 };
-/** 티스토리는 2차(H8): 고르기 막음 */
-export const PLATFORM_READY: Record<HubPlatform, boolean> = { wordpress: true, naver_blog: true, instagram: true, threads: true, tistory: false };
+export const PLATFORM_READY: Record<HubPlatform, boolean> = { wordpress: true, naver_blog: true, instagram: true, threads: true, tistory: true };
 
 export const CONTROLS_HREF = "/admin/distribution/controls";
 export const SETTINGS_HREF = "/admin/publish/settings";
@@ -150,7 +149,7 @@ export function targetModel(t: HubTarget, wpDraft: boolean): TargetModel {
     case "needs_human":
       lead = t.platform === "naver_blog"
         ? "네이버 입력기로 넘겼습니다. 확장 기능이 네이버 편집기에 글을 채우면 발행을 눌러 주세요."
-        : `${name} 입력기로 넘겼습니다. 확장 기능이 글을 채우면 발행을 눌러 주세요.`;
+        : "제목, 본문 HTML, 태그를 준비했습니다. 티스토리에서 직접 발행해 주세요.";
       why = "발행한 뒤 글 주소를 적으면 \"올라감\"으로 바뀝니다.";
       // 실패가 아닌 안내(Design 7절): 이유 코드가 있으면 경고색 안내 상자, 본문은 서버 문장
       if (t.errorCode && t.errorMessage) {
@@ -264,7 +263,7 @@ export function pickRows(targets: readonly HubTarget[], open: Record<HubPlatform
       strong = "주인님이 네이버에서 발행";
     } else if (p === "instagram") desc = "사진이 1장 이상 있어야 합니다. 캡션 2,200자, 해시태그 30개까지.";
     else if (p === "threads") desc = "글 500자까지.";
-    else desc = "확장 기능을 만드는 중이라 아직 고를 수 없습니다(2차).";
+    else desc = "글을 복사해 티스토리에서 직접 발행합니다.";
     const switchOff = PLATFORM_READY[p] && open[p] === false;
     if (switchOff) desc += " 게시 스위치가 꺼져 있어 지금 고르면 보내지 않고 \"실패(스위치 꺼짐)\"로 남습니다.";
     return { platform: p, name: PLATFORM_NAME[p], desc, strong, switchOff, ready: PLATFORM_READY[p], checked: PLATFORM_READY[p] && t?.status === "draft" && !t.finalSent };

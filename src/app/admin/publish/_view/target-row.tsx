@@ -1,26 +1,28 @@
 import Link from "next/link";
-import type { HubTarget } from "@/server/publish-hub/service";
+import type { HubOutcome, HubTarget, TistoryHandoff } from "@/server/publish-hub/service";
 import { cancelAction, republishAction, resolveAction, wpCheckAction } from "../actions";
 import { HubForm } from "./hub-form";
 import { CONTROLS_HREF, targetModel } from "./labels";
 import { PhBadge } from "./shell";
+import { TistoryHandoffPanel } from "./tistory-handoff";
 
 /**
  * 결과판 한 줄(Design 시안 item.html '결과'). 단추는 서버가 허용하는 경우에만(labels.targetModel = 계약 4절·DB 분기).
  * 처리 상자(details)는 닫힌 채 그린다. 사유·주소 칸은 양식 안에서만 쓰고 기록하지 않는다.
  */
-export function TargetRow({ t, itemId, wpDraft }: { t: HubTarget; itemId: string; wpDraft: boolean }) {
+export function TargetRow({ t, itemId, wpDraft, handoff = null }: { t: HubTarget; itemId: string; wpDraft: boolean; handoff?: HubOutcome<TistoryHandoff> | null }) {
   const m = targetModel(t, wpDraft);
   const a = m.actions;
   const base = { itemId, targetId: t.id, expectedVersion: String(t.version) };
   const hasActs = a.publish || a.cancel || a.markUrl || a.dismiss || a.approve || a.wpCheck || a.openUrl || m.notice;
   return (
-    <li className={`ds-ph-target${m.rowTone ? ` ds-ph-target--${m.rowTone}` : ""}`}>
+    <li id={`target-${t.platform}`} className={`ds-ph-target${m.rowTone ? ` ds-ph-target--${m.rowTone}` : ""}`}>
       <div className="ds-ph-target-head">
         <h3>{m.name}</h3>
         {m.badges.map((b) => <PhBadge key={b.text} badge={b} />)}
       </div>
       <p>{m.lead}</p>
+      {handoff?.ok ? <TistoryHandoffPanel key={handoff.data.packageHash} targetId={t.id} handoff={handoff.data} /> : handoff ? <p role="status">{handoff.message}</p> : null}
       {m.why ? (
         <p className="ds-ph-why">{m.why}{m.switchLink ? <> <Link href={CONTROLS_HREF}>게시 스위치 화면</Link></> : null}</p>
       ) : m.switchLink ? (

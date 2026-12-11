@@ -5,6 +5,7 @@
  * - 비밀값(워드프레스 응용 프로그램 비밀번호)은 결과·오류 문장·로그에 싣지 않는다.
  * - 실제 게시(발행기·어댑터)는 H2·H3 모듈. 여기서는 게시 요청을 보내지 않는다.
  */
+import { isDbTimestamptz, isTistoryQueueCursor, type TistoryQueueCursor } from "@/lib/publish-hub/tistory-cursor";
 import type { KeyringResult } from "../distribution/connections/crypto";
 import {
   buildPreview,
@@ -45,6 +46,9 @@ export const HUB_RPC = Object.freeze({
   listItems: "publish_hub_list_items",
   getItem: "publish_hub_get_item",
   getSettings: "publish_hub_get_settings",
+  getHandoff: "publish_hub_get_handoff",
+  markHandoffCopied: "publish_hub_mark_handoff_copied",
+  listTistoryQueue: "publish_hub_list_tistory_queue",
   saveSettings: "publish_hub_save_settings",
   getHubControls: "distribution_get_hub_live_controls",
   setControl: "distribution_set_live_control",
@@ -97,6 +101,68 @@ async function call<T>(deps: HubDeps, fn: string, args: Record<string, unknown>,
 
 // ---------------------------------------------------------------- 모양
 export type HubItem = HubItemInput & { id: string; version: number; createdAt: string; updatedAt: string; archivedAt: string | null };
+export type TistoryHandoff = { title: string; html: string; tags: string[]; packageHash: string; copiedAt: string | null; writeUrl: string | null };
+
+const packageHashPattern = /^[a-f0-9]{64}$/;
+
+export async function getTistoryHandoff(deps: HubDeps, input: { actorId: string; targetId: string }): Promise<HubOutcome<TistoryHandoff>> {
+  if (!isUuid(input.actorId) || !isUuid(input.targetId)) return invalid("발행 줄을 확인하지 못했습니다.");
+  return call(deps, HUB_RPC.getHandoff, { p_actor_id: input.actorId, p_target_id: input.targetId }, (d) => {
+    const handoff = obj(d.package);
+    if (d.platform !== "tistory" || d.status !== "needs_human" || !handoff) return null;
+    const { title, html, tags, package_hash: packageHash } = handoff;
+    if (typeof title !== "string" || typeof html !== "string" || typeof packageHash !== "string" || !packageHashPattern.test(packageHash)) return null;
+    if (!Array.isArray(tags) || !tags.every((tag): tag is string => typeof tag === "string")) return null;
+    const blogUrl = typeof d.blog_url === "string" && /^https:\/\/[a-z0-9-]+\.tistory\.com\/?$/i.test(d.blog_url) ? d.blog_url : null;
+    return {
+      title, html, tags, packageHash,
+      copiedAt: typeof handoff.copied_at === "string" ? handoff.copied_at : null,
+      writeUrl: blogUrl ? new URL("/manage/newpost", blogUrl).href : null,
+    };
+  });
+}
+
+/** 티스토리 수동 발행 대기 목록 한 쪽(읽기만). 다음 위치는 DB가 준 시각 글자 그대로 돌려보낸다(마이크로초까지 유지). */
+export type { TistoryQueueCursor };
+export type TistoryQueueEntry = { targetId: string; itemId: string; title: string; waitingSince: string; preparedAt: string | null; copiedAt: string | null };
+export type TistoryQueuePage = { rows: TistoryQueueEntry[]; total: number; nextCursor: TistoryQueueCursor | null };
+export const TISTORY_QUEUE_MAX = 100;
+/** DB가 내보내는 timestamptz 모양만(화면 주소 검사와 같은 규칙, R3). 글자는 그대로 둔다. */
+const isTime = isDbTimestamptz;
+const timeOrNull = (v: unknown): string | null | undefined => (v === null ? null : isTime(v) ? v : undefined);
+
+export async function listTistoryQueue(deps: HubDeps, input: { actorId: string; limit: number; after?: TistoryQueueCursor | null }): Promise<HubOutcome<TistoryQueuePage>> {
+  const after = input.after ?? null;
+  if (!isUuid(input.actorId) || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > TISTORY_QUEUE_MAX) return invalid("목록을 확인하지 못했습니다.");
+  if (after && !isTistoryQueueCursor(after)) return invalid("다음 목록 위치가 올바르지 않습니다.");
+  return call(deps, HUB_RPC.listTistoryQueue, {
+    p_actor_id: input.actorId, p_limit: input.limit, p_after_at: after?.waitingSince ?? null, p_after_id: after?.targetId ?? null,
+  }, (d) => {
+    if (!Array.isArray(d.rows) || !Number.isInteger(d.total) || (d.total as number) < 0) return null;
+    const rows: TistoryQueueEntry[] = [];
+    for (const raw of d.rows) {
+      const r = obj(raw);
+      if (!r || !isUuid(r.target_id) || !isUuid(r.item_id) || typeof r.title !== "string" || !isTime(r.waiting_since)) return null;
+      const preparedAt = timeOrNull(r.prepared_at), copiedAt = timeOrNull(r.copied_at);
+      if (preparedAt === undefined || copiedAt === undefined) return null;
+      rows.push({ targetId: r.target_id, itemId: r.item_id, title: r.title, waitingSince: r.waiting_since, preparedAt, copiedAt });
+    }
+    let nextCursor: TistoryQueueCursor | null = null;
+    if (d.next_cursor !== null && d.next_cursor !== undefined) {
+      const c = obj(d.next_cursor);
+      if (!c || !isUuid(c.target_id) || !isTime(c.waiting_since)) return null;
+      nextCursor = { waitingSince: c.waiting_since, targetId: c.target_id };
+    }
+    return { rows, total: d.total as number, nextCursor };
+  });
+}
+
+export async function markTistoryHandoffCopied(deps: HubDeps, input: { actorId: string; targetId: string; packageHash: string }): Promise<HubOutcome<{ copiedAt: string }>> {
+  if (!isUuid(input.actorId) || !isUuid(input.targetId) || !packageHashPattern.test(input.packageHash)) return invalid("복사한 내용을 확인하지 못했습니다.");
+  return call(deps, HUB_RPC.markHandoffCopied, {
+    p_actor_id: input.actorId, p_target_id: input.targetId, p_package_hash: input.packageHash,
+  }, (d) => typeof d.copied_at === "string" ? { copiedAt: d.copied_at } : null);
+}
 export type HubTarget = {
   id: string;
   itemId: string;
@@ -112,6 +178,14 @@ export type HubTarget = {
   resendApprovals: number;
   publishedAt: string | null;
   version: number;
+  /** 초안을 만들 때 쓴 원문 판(공통 원문 전 초안·모양이 틀린 값은 null). */
+  sourceVersion: number | null;
+  /** 원문의 지금 판(없거나 틀리면 null). */
+  latestVersion: number | null;
+  /** 원문이 초안을 만든 뒤 바뀌었는지(DB 판정, true일 때만 true). */
+  stale: boolean;
+  /** 원문에서 만든 뒤 손으로 고쳤는지(DB 판정, true일 때만 true). */
+  edited: boolean;
 };
 export type HubListRow = { id: string; title: string; createdAt: string; archivedAt: string | null; version: number; targets: { id: string; platform: HubPlatform; status: string; externalUrl: string | null; scheduledAt: string | null; errorCode: string | null }[] };
 
@@ -158,6 +232,11 @@ export function parseTarget(v: unknown): HubTarget | null {
     resendApprovals: Number.isInteger(o.resend_approvals) ? (o.resend_approvals as number) : 0,
     publishedAt: str(o.published_at),
     version: o.version,
+    // 아래 넷은 공통 원문 이전 초안과 호환: 없거나 모양이 틀려도 실패로 보지 않는다.
+    sourceVersion: isPosInt(o.source_version) ? o.source_version : null,
+    latestVersion: isPosInt(o.latest_version) ? o.latest_version : null,
+    stale: o.stale === true,
+    edited: o.edited === true,
   };
 }
 

@@ -6,7 +6,7 @@ import { HubForm } from "./hub-form";
 import { CONTROLS_HREF, PLATFORM_NAME, PLATFORM_ORDER, PLATFORM_READY, type PickRow } from "./labels";
 import { WithStrong } from "./shell";
 
-/** 올릴 곳 고르기 + 발행·예약(Design 시안 item.html). 꺼진 스위치는 표시만 하고 고르기는 막지 않는다(계약 6절). 티스토리는 2차라 막음. */
+/** 올릴 곳 고르기와 발행·예약. 꺼진 스위치는 표시하고 고르기는 허용한다. */
 export function PickPanel({ itemId, rows }: { itemId: string; rows: PickRow[] }) {
   return (
     <section className="ds-ph-card" aria-labelledby="pick-title">

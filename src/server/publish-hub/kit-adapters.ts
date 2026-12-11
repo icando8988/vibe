@@ -11,7 +11,8 @@
  *       이미 넘긴 글인데 미리보기와 내용이 다르면 사람 발행 대기에 "네이버 입력기의 글은 예전 내용" 안내를 붙인다.
  */
 import type { Adapter, AdapterResult } from "./worker";
-import type { BlogPreview, HubImage, InstagramPreview, ThreadsPreview } from "./transform";
+import { blogHtmlWithImages, type BlogPreview, type HubImage, type InstagramPreview, type ThreadsPreview } from "./transform";
+import type { CommonSourceFail } from "./common-source";
 
 export type ThreadsPort = {
   open: (actorId: string) => Promise<boolean>;
@@ -60,6 +61,8 @@ export type KitPorts = {
   threads: ThreadsPort;
   instagram: InstagramPort;
   naver: NaverPort;
+  copyBlogImage: (ownerId: string, image: HubImage) => Promise<{ ok: true; url: string } | CommonSourceFail>;
+  recordTistoryHandoff: (targetId: string, title: string, html: string, tags: string[]) => Promise<boolean>;
 };
 
 const failed = (errorCode: string, errorMessage: string, kitRef?: string | null): AdapterResult => ({ status: "failed", errorCode, errorMessage, kitRef: kitRef ?? null });
@@ -133,6 +136,8 @@ export function naverAdapter(ports: KitPorts): Adapter {
     if (!actor) return NO_ACTOR;
     const p = ctx.target.preview as BlogPreview;
     if (!(await ports.naver.open(actor))) return failed("SWITCH_OFF", "블로그 게시 스위치가 꺼져 있어 네이버 입력기로 보내지 않았습니다.");
+    const body = await prepareBlogBody(ports, actor, p);
+    if (!body.ok) return failed(body.code, body.message, ctx.target.kitRef);
     // 1. 앞 실행이 적어 둔 키트 글이 있으면 다시 쓴다(사본을 또 만들지 않음)
     let postId: string | null = null;
     let state: "missing" | "ready" | "entered" = "missing";
@@ -148,7 +153,7 @@ export function naverAdapter(ports: KitPorts): Adapter {
     if (postId && state === "ready") {
       let updated = false;
       try {
-        updated = await ports.naver.updateUnhanded({ userId: actor, postId, title: p.title, contentHtml: p.content_html, excerpt: ctx.item.summary });
+        updated = await ports.naver.updateUnhanded({ userId: actor, postId, title: p.title, contentHtml: body.html, excerpt: ctx.item.summary });
       } catch {
         updated = false;
       }
@@ -158,7 +163,7 @@ export function naverAdapter(ports: KitPorts): Adapter {
     if (!postId) {
       let created: string | null;
       try {
-        created = await ports.naver.createPost({ userId: actor, title: p.title, contentHtml: p.content_html, excerpt: ctx.item.summary });
+        created = await ports.naver.createPost({ userId: actor, title: p.title, contentHtml: body.html, excerpt: ctx.item.summary });
       } catch {
         created = null;
       }
@@ -179,7 +184,7 @@ export function naverAdapter(ports: KitPorts): Adapter {
     if (state === "entered") {
       let same = false;
       try {
-        same = await ports.naver.sameContent({ userId: actor, postId, title: p.title, contentHtml: p.content_html });
+        same = await ports.naver.sameContent({ userId: actor, postId, title: p.title, contentHtml: body.html });
       } catch {
         same = false;
       }
@@ -196,6 +201,35 @@ export function naverAdapter(ports: KitPorts): Adapter {
   };
 }
 
+async function prepareBlogBody(ports: KitPorts, actor: string, preview: BlogPreview): Promise<{ ok: true; html: string } | CommonSourceFail> {
+  const images = preview.images ?? [];
+  const urls: string[] = [];
+  for (const image of images) {
+    const copy = await ports.copyBlogImage(actor, image);
+    if (!copy.ok) return copy;
+    urls.push(copy.url);
+  }
+  const html = blogHtmlWithImages(preview.content_html, images, urls);
+  return html === null
+    ? { ok: false, code: "IMAGE_URL", message: "사진 주소를 만들지 못해 인계하지 않았습니다." }
+    : { ok: true, html };
+}
+
+export function tistoryAdapter(ports: KitPorts): Adapter {
+  return async (ctx) => {
+    const actor = ctx.item.createdBy;
+    if (!actor) return NO_ACTOR;
+    const preview = ctx.target.preview as BlogPreview;
+    const body = await prepareBlogBody(ports, actor, preview);
+    if (!body.ok) return failed(body.code, body.message);
+    if (!(await ports.recordTistoryHandoff(ctx.target.id, preview.title, body.html, preview.tags))) {
+      return failed("HANDOFF_FAILED", "티스토리로 복사할 내용을 저장하지 못했습니다.");
+    }
+    if (!(await ctx.markFinal())) return LEASE;
+    return { status: "needs_human" };
+  };
+}
+
 export function kitAdapters(ports: KitPorts) {
-  return { threads: threadsAdapter(ports), instagram: instagramAdapter(ports), naver_blog: naverAdapter(ports) };
+  return { threads: threadsAdapter(ports), instagram: instagramAdapter(ports), naver_blog: naverAdapter(ports), tistory: tistoryAdapter(ports) };
 }

@@ -4,13 +4,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. 12-04: 훈련 기록 관리(/admin/training) 한 칸(Tester 훈련 수정본 5절). 12-06: 자료실(/admin/library)을 개발 문서 앞에(주인님 시안 승인). 12-09: 참여·입금(/admin/participation)을 훈련 기록과 자료실 사이에(Design 참여 시안). 12-10: 발행(/admin/publish)을 콘텐츠 배포 바로 뒤에(Design 발행 허브 시안 3절). 12-11: 홈 화면(/admin/home-content)을 훈련 기록 앞에(HOME-CONTENT r1, Codex-master msg_812569c4584b). */
+/** 관리자 상단 메뉴 항목. 주인님 12-03: 자동화 세 칸 추가, 관리 홈·권한 승인 없앰. 12-04: 훈련 기록 관리(/admin/training) 한 칸(Tester 훈련 수정본 5절). 12-06: 자료실(/admin/library)을 개발 문서 앞에(주인님 시안 승인). 12-09: 참여·입금(/admin/participation)을 훈련 기록과 자료실 사이에(Design 참여 시안). 12-10: 발행(/admin/publish)을 콘텐츠 배포 바로 뒤에(Design 발행 허브 시안 3절).
+ * 12-10 밤(주인님 운영 메뉴 우선, Codex-master msg_3e204548a53b, msg_01b6a841c5de): 발행 칸을 빼고 다섯 채널을 쓰레드, 인스타, 네이버블로그, 티스토리, 워드프레스 이름과 순서로(자동화 꼬리 뺌).
+ *   네 칸은 각 채널 화면(/admin/automation/threads, instagram, blog, wp 복원 키트)으로. 발행 허브(/admin/publish) 화면은 그대로 두되 어느 칸도 활성으로 표시하지 않는다.
+ *   티스토리는 운영에 전용 화면이 없어 채널 입구(/admin/automation/tistory)로. 허브 수동 전달 동선이 들어오면 그 입구에서 이어 준다. */
 export const ADMIN_MENU = [
   { href: "/admin/distribution", label: "콘텐츠 배포" },
-  { href: "/admin/publish", label: "발행" },
-  { href: "/admin/automation/threads", label: "쓰레드 자동화" },
-  { href: "/admin/automation/instagram", label: "인스타 자동화" },
-  { href: "/admin/automation/blog", label: "블로그 자동화" },
+  { href: "/admin/automation/threads", label: "쓰레드" },
+  { href: "/admin/automation/instagram", label: "인스타" },
+  { href: "/admin/automation/blog", label: "네이버블로그" },
+  { href: "/admin/automation/tistory", label: "티스토리" },
+  { href: "/admin/automation/wp", label: "워드프레스" },
   { href: "/admin/home-content", label: "홈 화면" },
   { href: "/admin/training", label: "훈련 기록" },
   { href: "/admin/participation", label: "참여·입금" },

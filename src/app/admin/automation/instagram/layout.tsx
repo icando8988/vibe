@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { KitStartSlot } from "@/app/admin/publish/_source/kit-start-slot";
 import { requireProgramAccess } from "@/server/kit-instagram/lib/access";
 import { Sidebar } from "@/components/kit-instagram/layout/Sidebar";
 import "./kit-instagram.css";
@@ -22,7 +23,11 @@ export default async function InstagramAutomationLayout({ children }: { children
     <div className="kit-instagram">
       <div className="flex min-h-screen flex-col md:flex-row bg-[#0d0f17] text-slate-100">
         <Sidebar userEmail={user.email ?? ""} />
-        <main className="flex-1 p-4 pt-16 md:p-8 md:pt-8 min-w-0">{children}</main>
+        <main className="flex-1 p-4 pt-16 md:p-8 md:pt-8 min-w-0">
+          {/* 공통 원문에서 시작(사이트 띠, 대시보드와 새 글 화면에서만, 관리자만). 키트 화면은 그대로 */}
+          <KitStartSlot channel="instagram" />
+          {children}
+        </main>
       </div>
     </div>
   );

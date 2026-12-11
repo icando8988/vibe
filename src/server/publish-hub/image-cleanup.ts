@@ -1,7 +1,9 @@
 /**
  * 허브 사진 정리(순수, 시험 대상). 배선은 images-service.ts, 매일 정리는 자료실 정리 cron 안의 둘째 단계.
  * - 후보: DB 함수가 계산(어느 원문·미리보기에서도 안 쓰고 올린 지 7일 지난 hub/ 사진). 여기서는 경로 모양만 다시 본다.
- * - 모드 count: 후보 수만 기록하고 지우지 않음(기본). delete: 100개씩 지우기 직전 다시 확인 → Storage API로 지움, 하루 500개.
+ * - 모드 count: 후보 전체 수·크기만 기록하고 지우지 않음(기본, 상한 없음). delete: 하루(UTC) 500 몫은 DB가 다시 확인 때 원자적으로 예약
+ *   (겹친 실행에도 합 500 이하). 여기서는 오늘 예약 수로 후보 수를 줄이고,
+ *   100개씩 지우기 직전 다시 확인(지우는 중 표시, 그 뒤 저장은 거절) → Storage API로 지움.
  * - 시간 예산(deadlineAt)이 지나면 남은 묶음은 다음 날로. 지우기 실패도 다음 날 다시 후보(게시가 아니라 다시 해도 안전).
  * - 기록: 실행마다 감사 기록 한 줄(숫자만). 파일 이름은 기록하지 않는다.
  */
@@ -13,9 +15,13 @@ export const CLEANUP_RPC = Object.freeze({
   mode: "publish_hub_image_cleanup_mode",
   candidates: "publish_hub_image_cleanup_candidates",
   stillUnused: "publish_hub_image_still_unused",
+  usedToday: "publish_hub_image_cleanup_used_today",
+  totals: "publish_hub_image_cleanup_totals",
   record: "publish_hub_record_image_cleanup",
   get: "publish_hub_get_image_cleanup",
   set: "publish_hub_set_image_cleanup_mode",
+  /** 공통 원문(20261210160000): 옛 원문 버전 정리. 사진 후보를 고르기 전에, 같은 배타 잠금(4242,1) 안에서 돈다. 없거나 실패해도 사진 정리는 계속. */
+  pruneVersions: "publish_hub_prune_versions",
 });
 export const CLEANUP_MODES = ["off", "count", "delete"] as const;
 export type CleanupMode = (typeof CLEANUP_MODES)[number];
@@ -27,7 +33,7 @@ export type CleanupDeps = {
   now: () => number;
 };
 export type CleanupRun =
-  | { ok: true; mode: CleanupMode; candidates: number; deleted: number; failed: number; skipped: number; bytes: number; stopped: "time" | null; recorded: boolean }
+  | { ok: true; mode: CleanupMode; candidates: number; deleted: number; failed: number; skipped: number; bytes: number; stopped: "time" | "daily_cap" | null; recorded: boolean }
   | { ok: false; code: "not_configured" | "not_installed" | "failed" };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -53,28 +59,58 @@ export async function runHubImageCleanup(deps: CleanupDeps, opts: { deadlineAt: 
   const empty = { candidates: 0, deleted: 0, failed: 0, skipped: 0, bytes: 0, stopped: null, recorded: false } as const;
   if (mode === "off") return { ok: true, mode, ...empty };
 
-  const c = await rpc(client, CLEANUP_RPC.candidates, { p_min_age_seconds: HUB_IMAGE_CLEANUP.minAgeSeconds, p_limit: HUB_IMAGE_CLEANUP.dailyMax });
-  if (c.error) return { ok: false, code: missingFn(c.error) ? "not_installed" : "failed" };
-  const rows = Array.isArray(c.data) ? c.data : [];
+  // 세기 모드: 상한 없이 후보 전체 수와 크기만 센다(안전장치 3).
+  if (mode === "count") {
+    const t = await rpc(client, CLEANUP_RPC.totals, { p_min_age_seconds: HUB_IMAGE_CLEANUP.minAgeSeconds });
+    if (t.error) return { ok: false, code: missingFn(t.error) ? "not_installed" : "failed" };
+    const row = Array.isArray(t.data) ? t.data[0] : t.data;
+    const total = isObj(row) ? Number(row.candidates) : NaN;
+    const totalBytes = isObj(row) ? Number(row.bytes) : NaN;
+    if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(totalBytes) || totalBytes < 0) return { ok: false, code: "failed" };
+    const rec = await rpc(client, CLEANUP_RPC.record, { p_mode: mode, p_candidates: total, p_deleted: 0, p_failed: 0, p_bytes: totalBytes });
+    return { ok: true, mode, candidates: total, deleted: 0, failed: 0, skipped: 0, bytes: totalBytes, stopped: null, recorded: !rec.error && rec.data === true };
+  }
+
+  // 지우기 모드: 오늘(UTC) 예약 수를 빼고 남은 몫만 후보로(참고값, 실제 상한은 DB 다시 확인이 지킴). 읽지 못하면 지우지 않는다.
+  const today = await rpc(client, CLEANUP_RPC.usedToday, {});
+  if (today.error) return { ok: false, code: missingFn(today.error) ? "not_installed" : "failed" };
+  const done = today.data;
+  if (typeof done !== "number" || !Number.isSafeInteger(done) || done < 0) return { ok: false, code: "failed" };
+  const quota = Math.max(0, HUB_IMAGE_CLEANUP.dailyMax - done);
+  if (quota === 0) {
+    const rec = await rpc(client, CLEANUP_RPC.record, { p_mode: mode, p_candidates: 0, p_deleted: 0, p_failed: 0, p_bytes: 0 });
+    return { ok: true, mode, candidates: 0, deleted: 0, failed: 0, skipped: 0, bytes: 0, stopped: "daily_cap", recorded: !rec.error && rec.data === true };
+  }
+
+  // 시간 예산: 원문 판 정리와 후보 묻기도 마감 전에만 시작한다(묶음 반복과 같은 판정). 마감이면 후보 0으로 아래 기록 경로를 탄다.
+  const timeUp = () => deps.now() >= opts.deadlineAt;
   const size = new Map<string, number>();
-  for (const r of rows) {
-    if (!isObj(r) || !isHubImagePath(r.name)) continue;
-    const b = Number(r.bytes);
-    size.set(r.name, Number.isSafeInteger(b) && b > 0 ? b : 0);
-    if (size.size >= HUB_IMAGE_CLEANUP.dailyMax) break;
+  let stopped: "time" | "daily_cap" | null = null;
+  if (timeUp()) stopped = "time";
+  else {
+    await rpc(client, CLEANUP_RPC.pruneVersions, { p_limit: 500 });
+    if (timeUp()) stopped = "time";
+    else {
+      const c = await rpc(client, CLEANUP_RPC.candidates, { p_min_age_seconds: HUB_IMAGE_CLEANUP.minAgeSeconds, p_limit: quota });
+      if (c.error) return { ok: false, code: missingFn(c.error) ? "not_installed" : "failed" };
+      const rows = Array.isArray(c.data) ? c.data : [];
+      for (const r of rows) {
+        if (!isObj(r) || !isHubImagePath(r.name)) continue;
+        const b = Number(r.bytes);
+        size.set(r.name, Number.isSafeInteger(b) && b > 0 ? b : 0);
+        if (size.size >= quota) break;
+      }
+    }
   }
   const names = [...size.keys()];
   let deleted = 0;
   let failed = 0;
   let skipped = 0;
   let bytes = 0;
-  let stopped: "time" | null = null;
 
-  if (mode === "count") {
-    bytes = names.reduce((n, p) => n + (size.get(p) ?? 0), 0);
-  } else {
+  {
     for (let i = 0; i < names.length; i += HUB_IMAGE_CLEANUP.batch) {
-      if (deps.now() >= opts.deadlineAt) {
+      if (timeUp()) {
         stopped = "time";
         break;
       }
@@ -88,7 +124,19 @@ export async function runHubImageCleanup(deps: CleanupDeps, opts: { deadlineAt: 
       const ok = new Set(s.data.filter((x): x is string => typeof x === "string"));
       const keep = chunk.filter((p) => ok.has(p));
       skipped += chunk.length - keep.length;
-      if (keep.length === 0) continue;
+      // 다시 확인이 덜 돌려주면 하루 몫이 바닥났을 수 있다(다른 실행이 먼저 예약). 바닥났거나 확인 못 하면 이 묶음 뒤 멈춘다.
+      let capped = false;
+      if (keep.length < chunk.length) {
+        const u = await rpc(client, CLEANUP_RPC.usedToday, {});
+        capped = Boolean(u.error) || typeof u.data !== "number" || u.data >= HUB_IMAGE_CLEANUP.dailyMax;
+      }
+      if (keep.length === 0) {
+        if (capped) {
+          stopped = "daily_cap";
+          break;
+        }
+        continue;
+      }
       let removed: string[] | null = null;
       try {
         removed = await deps.remove(keep);
@@ -97,6 +145,10 @@ export async function runHubImageCleanup(deps: CleanupDeps, opts: { deadlineAt: 
       }
       if (!removed) {
         failed += keep.length;
+        if (capped) {
+          stopped = "daily_cap";
+          break;
+        }
         continue;
       }
       // 응답 이름이 전체 경로(hub/…)이거나 버킷 안 이름(…)일 수 있다. 맞춰지지 않으면 실패로 센다(다음 날 다시 후보, 이미 지워졌으면 후보에 안 나옴).
@@ -106,6 +158,10 @@ export async function runHubImageCleanup(deps: CleanupDeps, opts: { deadlineAt: 
           deleted += 1;
           bytes += size.get(p) ?? 0;
         } else failed += 1;
+      }
+      if (capped) {
+        stopped = "daily_cap";
+        break;
       }
     }
   }

@@ -11,11 +11,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/viewer";
 import {
-  cancelTarget, deleteWordpressPassword, getItem, queuePublish, resolveTarget, saveItem, saveSettings, saveTarget, saveWordpressPassword, setHubSwitch, suggestPreview,
+  cancelTarget, deleteWordpressPassword, getItem, markTistoryHandoffCopied, queuePublish, resolveTarget, saveItem, saveSettings, saveTarget, saveWordpressPassword, setHubSwitch, suggestPreview,
   HUB_PLATFORMS, type HubOutcome, type HubPlatform, type HubTarget,
 } from "@/server/publish-hub/service";
-import { prepareHubImageUpload } from "@/server/publish-hub/images-service";
+import { prepareHubImageUpload, setHubImageCleanupMode } from "@/server/publish-hub/images-service";
 import { lookupWordpressTarget, testWordpressConnection } from "@/server/publish-hub/worker-service";
+import { isHubPickChannel, pickerHref } from "./_source/form";
 import type { HubFormState } from "./_view/form-state";
 import { BASE, connectionNotice, kstLocalToIso, PLATFORM_NAME, PLATFORM_READY, SETTINGS_HREF, splitTags } from "./_view/labels";
 
@@ -35,6 +36,13 @@ const itemPath = (id: string) => (UUID.test(id) ? `${BASE}/${id}` : BASE);
 
 const denied = (prev: HubFormState): HubFormState => ({ seq: prev.seq + 1, tone: "error", message: "승인된 관리자만 처리할 수 있습니다." });
 const say = (prev: HubFormState, tone: HubFormState["tone"], message: string, extra: Partial<HubFormState> = {}): HubFormState => ({ seq: prev.seq + 1, tone, message, ...extra });
+
+export async function recordTistoryCopyAction(targetId: string, packageHash: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const actor = await actorId();
+  if (!actor) return { ok: false, message: "승인된 관리자만 처리할 수 있습니다." };
+  const out = await markTistoryHandoffCopied({ actorId: actor, targetId, packageHash });
+  return out.ok ? { ok: true } : { ok: false, message: out.message };
+}
 
 /** 서버 실패 → 화면 상태. BLOCKED는 플랫폼별 목록, CONFLICT는 새로 불러오기. */
 function failState<T>(out: Extract<HubOutcome<T>, { ok: false }>, prev: HubFormState): HubFormState {
@@ -88,6 +96,12 @@ export async function saveItemAction(prev: HubFormState, fd: FormData): Promise<
     linkUrl: text(fd, "linkUrl").trim() || null,
   });
   if (!out.ok) return failState(out, prev);
+  // 채널 입구의 '새 원문'(티스토리·워드프레스): 허용 목록 채널만 이어 받아 그 채널 초안 만들기 확인 화면으로(초안은 그 화면 단추로만, 발행 없음)
+  const channel = text(fd, "channel");
+  if (!itemId && isHubPickChannel(channel) && UUID.test(out.data.id)) {
+    revalidatePath(BASE);
+    redirect(pickerHref(channel, { source: out.data.id }));
+  }
   done(itemPath(out.data.id), itemId ? "saved" : "created");
 }
 
@@ -271,4 +285,23 @@ export async function setSwitchAction(prev: HubFormState, fd: FormData): Promise
   });
   if (!out.ok) return failState(out, prev);
   done(SETTINGS_HREF, out.data.changed ? "switch" : "switch_same");
+}
+
+// ---------------------------------------------------------------- 사진 정리 방식
+/**
+ * 사진 정리 방식 바꾸기: 화면에서는 끔과 세기만 사이만 바꾼다.
+ * 지우기(delete)는 Backend 보완 3건과 주인님 승인 뒤에 따로 연다(설계 결정 3: 2주 지켜본 뒤 여쭘). 양식 값을 바꿔 보내도 여기서 막는다.
+ */
+export async function setImageCleanupModeAction(prev: HubFormState, fd: FormData): Promise<HubFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const mode = text(fd, "mode");
+  if (mode !== "off" && mode !== "count") return say(prev, "error", "이 화면에서는 끔과 세기만 사이만 바꿀 수 있습니다.");
+  const out = await setHubImageCleanupMode({ actorId: actor, mode, expectedVersion: intOf(text(fd, "expectedVersion")) });
+  if (!out.ok) {
+    if (out.code === "CONFLICT") return say(prev, "warning", out.message || "다른 곳에서 먼저 바꿨습니다. 새로 불러온 뒤 다시 해 주세요.", { reload: true });
+    if (out.code === "NOT_CONFIGURED") return say(prev, "warning", "지금은 처리할 수 없습니다. 잠시 뒤 다시 해 주세요.");
+    return say(prev, "error", out.message);
+  }
+  done(SETTINGS_HREF, "cleanup");
 }

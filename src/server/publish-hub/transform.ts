@@ -40,7 +40,8 @@ export type HubItemInput = {
 };
 
 export type WordpressPreview = { title: string; content_html: string; excerpt: string; tags: string[]; images: HubImage[]; featured_index: number | null };
-export type BlogPreview = { title: string; content_html: string; tags: string[] };
+/** 네이버·티스토리. images: 원문 사진(순서 그대로, 발행 때 공개 사본 주소로 바꿔 본문 끝에 붙임). 옛 줄(칸 없음)은 빈 목록으로 읽는다. */
+export type BlogPreview = { title: string; content_html: string; tags: string[]; images: HubImage[] };
 export type InstagramPreview = { caption: string; images: HubImage[] };
 export type ThreadsPreview = { text: string; image: HubImage | null };
 export type HubPreview = WordpressPreview | BlogPreview | InstagramPreview | ThreadsPreview;
@@ -196,7 +197,7 @@ export function buildPreview(platform: HubPlatform, item: HubItemInput): HubPrev
       };
     case "tistory":
     case "naver_blog":
-      return { title: item.title.trim(), content_html: item.bodyHtml, tags };
+      return { title: item.title.trim(), content_html: item.bodyHtml, tags, images: item.images.map((i) => ({ ...i })) };
     case "instagram": {
       const hashtags = tags.map(hashtagOf).filter(Boolean).slice(0, HUB_LIMITS.instagramHashtags).map((t) => `#${t}`);
       const tail = hashtags.length ? `\n\n${hashtags.join(" ")}` : "";
@@ -250,8 +251,10 @@ export function parsePreview(platform: HubPlatform, raw: unknown): HubPreview | 
     case "tistory":
     case "naver_blog": {
       const tags = parseTags(o.tags);
-      if (!isStr(o.title) || !isStr(o.content_html) || !tags) return null;
-      return { title: o.title, content_html: sanitizeHubHtml(o.content_html), tags };
+      // 옛 줄(사진 칸 없음)은 빈 목록. 칸이 있는데 모양이 틀리면 거절.
+      const images = o.images === undefined ? [] : parseImages(o.images);
+      if (!isStr(o.title) || !isStr(o.content_html) || !tags || !images) return null;
+      return { title: o.title, content_html: sanitizeHubHtml(o.content_html), tags, images };
     }
     case "instagram": {
       const images = parseImages(o.images);
@@ -279,6 +282,7 @@ export function previewBlocks(platform: HubPlatform, preview: HubPreview): HubBl
     need(t.length > 0 && charCount(t) <= HUB_LIMITS.title, "TITLE_REQUIRED", "제목을 1~200자로 적어 주세요.");
     need(htmlToText(p.content_html).length > 0 || /<img\s/i.test(p.content_html), "BODY_REQUIRED", "본문이 비어 있습니다.");
     need(charCount(p.content_html) <= HUB_LIMITS.body, "BODY_TOO_LONG", "본문이 너무 깁니다.");
+    need((p.images?.length ?? 0) <= HUB_LIMITS.images, "TOO_MANY_IMAGES", "사진은 10장까지입니다.");
   } else if (platform === "instagram") {
     const p = preview as InstagramPreview;
     need(p.images.length >= 1, "IMAGE_REQUIRED", "인스타그램은 사진이 1장 이상 있어야 합니다.");
@@ -305,4 +309,14 @@ export function overallStatus(statuses: readonly HubTargetStatus[]): HubOverall 
   if (live.some((s) => s === "queued" || s === "publishing")) return "in_progress";
   if (live.every((s) => s === "published")) return "all_published";
   return "draft";
+}
+
+const escAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * 네이버·티스토리 본문 + 원문 사진(순서 그대로 본문 끝). urls는 images와 같은 순서의 공개 사본 주소(https만).
+ * 사진 수와 주소 수가 다르거나 https가 아니면 null(조용히 빼지 않음 → 부르는 쪽이 보내지 않음).
+ */
+export function blogHtmlWithImages(contentHtml: string, images: readonly HubImage[], urls: readonly string[]): string | null {
+  if (images.length !== urls.length || urls.some((u) => typeof u !== "string" || !u.startsWith("https://"))) return null;
+  return contentHtml + images.map((img, i) => `<p><img src="${escAttr(urls[i]!)}" alt="${escAttr(img.alt ?? "")}"></p>`).join("");
 }

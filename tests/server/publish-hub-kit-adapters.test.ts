@@ -2,7 +2,7 @@
  * 발행 허브 H3 기존 세 곳 어댑터(가짜 키트, 바깥 요청 0) + 예약 실행 비밀 확인.
  */
 import { describe, expect, it, vi } from "vitest";
-import { instagramAdapter, naverAdapter, threadsAdapter, type KitPorts } from "@/server/publish-hub/kit-adapters";
+import { instagramAdapter, naverAdapter, threadsAdapter, tistoryAdapter, type KitPorts } from "@/server/publish-hub/kit-adapters";
 import type { AdapterContext } from "@/server/publish-hub/worker";
 import { isCronAuthorized, summarizeRun } from "@/server/publish-hub/cron-auth";
 
@@ -15,6 +15,8 @@ function ports(over: Partial<{ threads: Partial<KitPorts["threads"]>; instagram:
     publicImageUrl: async (img) => (img.path.startsWith("hub/") ? `https://store.example.com/sign/${img.path}?t=1` : null),
     deadlineAt: () => deadline,
     now: () => now,
+    copyBlogImage: vi.fn(async (_owner, image) => ({ ok: true as const, url: `https://store.example.com/copies/${image.path}` })),
+    recordTistoryHandoff: vi.fn(async () => true),
     threads: {
       open: async () => true,
       credential: async () => ({ accessToken: "tok-fake", threadsUserId: "tu-1" }),
@@ -48,7 +50,7 @@ function ports(over: Partial<{ threads: Partial<KitPorts["threads"]>; instagram:
 }
 class SwitchOff extends Error {}
 
-function ctx(platform: "threads" | "instagram" | "naver_blog", preview: unknown, createdBy: string | null = ADMIN, mark = true, kitRef: string | null = null, note = true) {
+function ctx(platform: "threads" | "instagram" | "naver_blog" | "tistory", preview: unknown, createdBy: string | null = ADMIN, mark = true, kitRef: string | null = null, note = true) {
   const markFinal = vi.fn(async () => mark);
   const noteKitRef = vi.fn(async () => note);
   const c: AdapterContext = {
@@ -59,6 +61,35 @@ function ctx(platform: "threads" | "instagram" | "naver_blog", preview: unknown,
   };
   return { c, markFinal, noteKitRef };
 }
+
+describe("블로그 사진과 티스토리 인계", () => {
+  const preview = { title: "제목", content_html: "<p>본문</p>", tags: ["여행"], images: [{ path: "hub/second.jpg" }, { path: "hub/first.jpg", alt: "사진" }] };
+  it("네이버에는 원문 순서로 본문 뒤에 붙인 사진을 넘긴다", async () => {
+    const p = ports();
+    expect(await naverAdapter(p)(ctx("naver_blog", preview).c)).toMatchObject({ status: "needs_human" });
+    const call = vi.mocked(p.naver.createPost).mock.calls[0]?.[0];
+    expect(call?.contentHtml).toMatch(/<p>본문<\/p>[\s\S]*second\.jpg[\s\S]*first\.jpg/);
+  });
+  it("티스토리는 사진을 붙여 묶음을 저장한 뒤 수동 발행을 기다린다", async () => {
+    const p = ports();
+    const { c, markFinal } = ctx("tistory", preview);
+    expect(await tistoryAdapter(p)(c)).toEqual({ status: "needs_human" });
+    expect(p.recordTistoryHandoff).toHaveBeenCalledWith("t-1", "제목", expect.stringMatching(/second\.jpg[\s\S]*first\.jpg/), ["여행"]);
+    expect(p.recordTistoryHandoff).toHaveBeenCalledBefore(markFinal);
+  });
+  it("사진 복사나 인계 저장이 실패하면 최종 표시를 남기지 않는다", async () => {
+    const p = ports();
+    vi.mocked(p.copyBlogImage).mockResolvedValueOnce({ ok: false, code: "COPY_CONFLICT", message: "사진 충돌" });
+    const naver = ctx("naver_blog", preview);
+    expect(await naverAdapter(p)(naver.c)).toMatchObject({ status: "failed", errorCode: "COPY_CONFLICT" });
+    expect(p.naver.createPost).not.toHaveBeenCalled();
+    expect(naver.markFinal).not.toHaveBeenCalled();
+    vi.mocked(p.recordTistoryHandoff).mockResolvedValueOnce(false);
+    const tistory = ctx("tistory", preview);
+    expect(await tistoryAdapter(p)(tistory.c)).toMatchObject({ status: "failed", errorCode: "HANDOFF_FAILED" });
+    expect(tistory.markFinal).not.toHaveBeenCalled();
+  });
+});
 
 describe("쓰레드", () => {
   const P = { text: "글", image: { path: "hub/a.jpg" } };
