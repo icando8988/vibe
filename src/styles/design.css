@@ -199,7 +199,8 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-channel-foot { margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--ds-line); }
 .ds-channel-pending { margin: 0; padding-block: .55rem; font-size: .9rem; }
 @media (max-width: 700px) {
-  .ds-channel { padding: 1.15rem; }
+  .ds-channel { padding: 1.15rem; padding-inline: min(1.15rem, 21px); } /* FRONT-HOME-IG-TEXT200: 가로 여백 상한. 보통 크기(20.7px)는 그대로, 글자 200%(320 폭)에서 36.8px로 커져 빈 상자 글 칸이 108px로 줄던 것을 막는다 */
+  .ds-channel-empty { padding-inline: min(1.1rem, 20px); } /* 같은 이유. 보통 크기 19.8px 그대로 */
 }
 @media (max-width: 300px) { /* DESIGN-CHANNEL-NARROW: 360·390 화면 200% 확대(180·195px) */
   .ds-channel { padding: .8rem .3rem; } /* DESIGN-CHANNEL-NARROW r2: 좌우만 줄여 "보여드리/지" 끊김 제거. HOME-WORDBREAK-REST: .6→.3rem, 빈 상자 안내문 "않았습니/다." 끊김 제거(180px 여유 9px) */
