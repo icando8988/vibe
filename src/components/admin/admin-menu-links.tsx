@@ -9,7 +9,8 @@ import { usePathname } from "next/navigation";
  *   네 칸은 각 채널 화면(/admin/automation/threads, instagram, blog, wp 복원 키트)으로. 발행 허브(/admin/publish) 화면은 그대로 두되 어느 칸도 활성으로 표시하지 않는다.
  *   티스토리는 운영에 전용 화면이 없어 채널 입구(/admin/automation/tistory)로. 허브 수동 전달 동선이 들어오면 그 입구에서 이어 준다.
  * 12-12(주인님 지시, AGY DESIGN-ADMIN-5CH-3D-BUTTONS-20261212, Codex-master msg_e23cfac06d34): 다섯 채널은 '발행 채널' 묶음 안 3D 단추(ch = data-ch 값), '홈 화면' → '홈화면관리'.
- * 12-12(최신콘텐츠 R4 R2 통합, Codex-master msg_71722a3e5b98): 최신콘텐츠 노출 관리(/admin/latest-content)는 워드프레스 옆 홈화면관리 바로 뒤. */
+ * 12-12(최신콘텐츠 R4 R2 통합, Codex-master msg_71722a3e5b98): 최신콘텐츠 노출 관리(/admin/latest-content)는 워드프레스 옆 홈화면관리 바로 뒤.
+ * 12-12(주인님 지시 "필요 없는 메뉴야 삭제해"): 최신콘텐츠 칸을 상단 메뉴에서 뺌. /admin/latest-content 화면·노출 중지 기능은 주소로 그대로 남김. */
 export const ADMIN_MENU = [
   { href: "/admin/distribution", label: "콘텐츠 배포" },
   { href: "/admin/automation/threads", label: "쓰레드", ch: "threads" },
@@ -18,7 +19,6 @@ export const ADMIN_MENU = [
   { href: "/admin/automation/tistory", label: "티스토리", ch: "tistory" },
   { href: "/admin/automation/wp", label: "워드프레스", ch: "wordpress" },
   { href: "/admin/home-content", label: "홈화면관리" },
-  { href: "/admin/latest-content", label: "최신콘텐츠" },
   { href: "/admin/training", label: "훈련 기록" },
   { href: "/admin/participation", label: "참여·입금" },
   { href: "/admin/library", label: "자료실" },

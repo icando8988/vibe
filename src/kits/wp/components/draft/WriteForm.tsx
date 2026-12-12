@@ -8,7 +8,7 @@ import type { BlogViralCandidate } from "@/kits/wp/lib/collector/types";
 import SourceEvidence from "@/kits/wp/components/collector/SourceEvidence";
 import { KEYS_URL, KEYS_LABEL } from "@/kits/wp/lib/deployment";
 
-export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: boolean; connected: boolean; sourceId?: string | null }) {
+export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: boolean; connected: { wordpress: boolean; blogger: boolean }; sourceId?: string | null }) {
   const router = useRouter();
   // 글 수집에서 고른 글감 — 주제·키워드를 채우고, 생성 요청에 source_id를 넣는다(서버가 소유자·만료를 다시 확인)
   const [source, setSource] = useState<BlogViralCandidate | null>(null);
@@ -17,6 +17,7 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
   const [keywords, setKeywords] = useState("");
   const [refUrls, setRefUrls] = useState("");
   const [memo, setMemo] = useState("");
+  const [platform, setPlatform] = useState<"wordpress" | "blogger">(connected.wordpress || !connected.blogger ? "wordpress" : "blogger");
   const [language, setLanguage] = useState<"ko" | "en">("ko");
   const [length, setLength] = useState<keyof typeof LENGTHS>("normal");
   const [model, setModel] = useState<string>(DEFAULT_DRAFT_MODEL);
@@ -48,7 +49,7 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
     const res = await fetch("/api/automation/wp/posts/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic, keywords, refUrls: refUrls.split(/\s+/).filter(Boolean), memo, platform: "wordpress", language, length, model, ...(source ? { source_id: source.id } : {}) }),
+      body: JSON.stringify({ topic, keywords, refUrls: refUrls.split(/\s+/).filter(Boolean), memo, platform, language, length, model, ...(source ? { source_id: source.id } : {}) }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
@@ -93,7 +94,15 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
       </div>
 
       <div className="lp-card space-y-4">
-        {!connected && <p>워드프레스 연결이 필요합니다. <Link href="/admin/publish/settings">발행 허브에서 연결</Link></p>}
+        <div>
+          <p className={label}>어느 블로그용인가요</p>
+          <div className="mt-1 flex gap-2">
+            <button type="button" className={chip(platform === "wordpress")} onClick={() => setPlatform("wordpress")}>🅦 워드프레스{connected.wordpress ? "" : " (연결 전)"}</button>
+            <button type="button" className={chip(platform === "blogger")} onClick={() => setPlatform("blogger")}>🅑 구글 블로그{connected.blogger ? "" : " (연결 전)"}</button>
+          </div>
+          {!connected.wordpress && platform === "wordpress" && <p>워드프레스 연결이 필요합니다. <Link href="/admin/publish/settings">발행 허브에서 연결</Link></p>}
+          {!connected.blogger && platform === "blogger" && <p>구글 블로그 연결이 필요합니다. <Link href="/admin/automation/wp/connect">블로그 연결에서 연결</Link></p>}
+        </div>
         <div>
           <p className={label}>글 언어</p>
           <div className="mt-1 flex gap-2">

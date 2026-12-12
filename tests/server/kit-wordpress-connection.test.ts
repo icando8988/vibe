@@ -31,7 +31,7 @@ describe("워드프레스 키트 연결과 전송 경계", () => {
 
   it("스위치가 꺼져 있으면 글을 잠그거나 외부 요청을 하지 않는다", async () => {
     const query = {
-      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn(async () => ({ data: { platform: "wordpress", status: "draft" } })),
       update: vi.fn(),
     };
@@ -46,7 +46,7 @@ describe("워드프레스 키트 연결과 전송 경계", () => {
 
   it("이미 보낸 초안을 다시 전송하거나, 다른 요청이 점유한 글을 보내지 않는다", async () => {
     const query = {
-      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn(async () => ({ data: { platform: "wordpress", status: "draft", remote_id: "20" } })),
     };

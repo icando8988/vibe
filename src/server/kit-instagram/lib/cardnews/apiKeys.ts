@@ -1,5 +1,6 @@
 import "server-only";
-import { readKitKey, registeredKitKeys } from "@/server/kit-instagram/lib/operatorKeys";
+import { KIT_TO_SITE_KEY, readKitKey, registeredKitKeys } from "@/server/kit-instagram/lib/operatorKeys";
+import { listMemberApiKeys } from "@/server/member-channels/service";
 
 export type ApiKeyProvider = "openai" | "gemini" | "anthropic";
 /** 배경 무료 사진 검색(v1.63) — 공용 user_api_keys 항목, 감성 글귀 등에서 넣은 키 그대로 재사용 */
@@ -25,21 +26,24 @@ export const ALL_PROVIDERS: SettingsKeyProvider[] = [
  * 이식: user_api_keys 대신 사이트 키 저장소(관리자가 연결 관리 화면에 등록한 운영 키). 없으면 null → 호출부가 등록 안내.
  */
 export async function getUserApiKey(
-  _userId: string,
+  userId: string,
   provider: ApiKeyProvider | PhotoKeyProvider
 ): Promise<string | null> {
-  return readKitKey(provider);
+  return readKitKey(provider, userId);
 }
 
 /**
  * 등록 여부만(이식: 키 값·가린 값은 돌려주지 않는다).
  */
 export async function getRegisteredApiKeys(
-  _userId: string
+  userId: string
 ): Promise<Record<string, { registered: boolean; maskedKey?: string }>> {
-  const got = await registeredKitKeys(ALL_PROVIDERS);
+  const [got, member] = await Promise.all([registeredKitKeys(ALL_PROVIDERS, userId), listMemberApiKeys()]);
+  const mine = new Set<string>(member.ok ? member.keys.filter((k) => k.mine).map((k) => k.provider) : []);
   const result: Record<string, { registered: boolean; maskedKey?: string }> = {};
-  for (const p of ALL_PROVIDERS) result[p] = got.has(p) ? { registered: true, maskedKey: "등록됨" } : { registered: false };
+  for (const p of ALL_PROVIDERS) {
+    result[p] = !got.has(p) ? { registered: false } : { registered: true, maskedKey: mine.has(KIT_TO_SITE_KEY[p]) ? "내 키 등록됨" : "공용 키 사용 중" };
+  }
   return result;
 }
 

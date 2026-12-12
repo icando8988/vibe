@@ -399,11 +399,11 @@ describe("설정·스위치·키 provider", () => {
     expect(JSON.stringify(rs)).not.toContain("QUFB");
   });
 
-  it("스위치: 기존 읽기는 원래 네 행 그대로(옛 서버 코드 보호), 허브 읽기는 global·wordpress·tistory, 판정은 전역 AND 플랫폼", async () => {
+  it("스위치: 기존 읽기는 원래 네 행 그대로(옛 서버 코드 보호), 허브 읽기는 global·wordpress·tistory·blogger(12-12 구글 블로그 되살림), 판정은 전역 AND 플랫폼", async () => {
     const base = (await svc("distribution_get_live_controls", [U.ADMIN])) as unknown as Record<string, unknown>[];
     expect(base.map((c) => c.scope)).toEqual(["global", "blog", "threads", "instagram"]);
     const hub = (await svc("distribution_get_hub_live_controls", [U.ADMIN])) as unknown as Record<string, unknown>[];
-    expect(hub.map((c) => c.scope)).toEqual(["global", "wordpress", "tistory"]);
+    expect(hub.map((c) => c.scope)).toEqual(["global", "wordpress", "tistory", "blogger"]);
     expect(hub.every((c) => c.live_enabled === false && c.version === 1)).toBe(true);
     const gate = async (p: string) => (await one(`select public.publish_hub_live_gate($1) g`, [p])).g;
     expect(await gate("wordpress")).toBe(false);
@@ -412,6 +412,11 @@ describe("설정·스위치·키 provider", () => {
     await svc("distribution_set_live_control", [U.ADMIN, "global", true, 1, "시험 켬"]);
     expect(await gate("wordpress")).toBe(true);
     expect(await gate("tistory")).toBe(false);
+    expect(await gate("blogger")).toBe(false); // blogger 스위치는 처음 꺼짐
+    await svc("distribution_set_live_control", [U.ADMIN, "blogger", true, 1, "시험 켬"]);
+    expect(await gate("blogger")).toBe(true);
+    expect(await gate("wordpress")).toBe(true); // 다른 스위치에 영향 없음
+    await svc("distribution_set_live_control", [U.ADMIN, "blogger", false, 2, "시험 끔"]);
     expect(await gate("naver_blog")).toBe(false); // blog 스위치
     expect(await gate("facebook")).toBe(false);
     await expect(svc("distribution_set_live_control", [U.ADMIN, "facebook", true, 1, "x"])).rejects.toThrow(/unknown runtime control scope/);

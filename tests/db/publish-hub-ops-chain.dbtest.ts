@@ -21,7 +21,11 @@ const NEW = [
   "20261210170000_publish_hub_blog_images_handoff.sql",
 ];
 /** 네 묶음 뒤에 오는 후보 migration(운영 main에 아직 없음, 4번 표를 씀). 운영에서는 4 APPLY 다음에 넣는다. */
-const AFTER = ["20261211170000_tistory_extension.sql"];
+const AFTER = [
+  "20261211170000_tistory_extension.sql",
+  // 구글 블로거 되살림(2026-12-12): 1번 묶음의 wba_posts·허브 스위치를 넓히므로 네 묶음 뒤에 넣는다.
+  "20261212130100_kit_blogger.sql",
+];
 const OPS = ["kit-wordpress", "publish-hub-image-cleanup-guards", "publish-hub-common-source", "publish-hub-blog-images-handoff"];
 const rd = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const ops = (dir: string, f: string) => rd(`supabase/operations/${dir}/${f}`);

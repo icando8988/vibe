@@ -1,5 +1,5 @@
 import { requireProgramAccess } from "@/kits/wp/lib/access";
-import { getRegisteredMemberKeys, type MemberKeyProvider } from "@/kits/wp/lib/memberKeys";
+import { getMemberKeyStates, type MemberKeyProvider } from "@/kits/wp/lib/memberKeys";
 import { DRAFT_MODELS } from "@/kits/wp/lib/draft/models";
 import { IMAGE_MODELS } from "@/kits/wp/lib/image/models";
 import Link from "next/link";
@@ -15,11 +15,13 @@ const KEYS = [
   { provider: "gemini", label: "Gemini API 키", use: "본문·대표 이미지 만들기", get: "https://aistudio.google.com/apikey" },
   { provider: "perplexity", label: "Perplexity API 키(선택)", use: "글 수집 · 화제 검색(유료)", get: "https://www.perplexity.ai/settings/api", guide: "/admin/automation/wp/guide#collector-keys" },
   { provider: "youtube_api_key", label: "YouTube Data API v3 키(선택)", use: "글 수집 · 유튜브 쇼츠 검색(무료 할당량)", get: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", guide: "/admin/automation/wp/guide#collector-keys" },
+  { provider: "google_client_id", label: "구글 앱 Client ID(블로거)", use: "구글 블로그 연결 · 내 구글 OAuth 앱", get: "https://console.cloud.google.com/apis/credentials", guide: "/admin/automation/wp/guide#step3" },
+  { provider: "google_client_secret", label: "구글 앱 Client Secret(블로거)", use: "구글 블로그 연결 · 토큰 갱신", get: "https://console.cloud.google.com/apis/credentials", guide: "/admin/automation/wp/guide#step3" },
 ] as { provider: string; label: string; use: string; get: string; guide?: string }[];
 
 export default async function SettingsPage() {
   const user = await requireProgramAccess();
-  const registered = await getRegisteredMemberKeys();
+  const { registered, mine } = await getMemberKeyStates();
 
   return (
     <div className="space-y-6">
@@ -37,16 +39,17 @@ export default async function SettingsPage() {
         <ul className="mt-3 space-y-2">
           {KEYS.map((k) => {
             const isRegistered = registered.has(k.provider as MemberKeyProvider);
+            const isMine = mine.has(k.provider as MemberKeyProvider);
             return (
               <li key={k.provider} className="flex flex-wrap items-center gap-3 rounded-xl bg-[color:var(--surface-soft)] px-3 py-2.5 text-sm">
-                <span className={`lp-tag ${isRegistered ? "lp-tag-ok" : "lp-tag-warn"}`}>{isRegistered ? "등록됨" : "없음"}</span>
+                <span className={`lp-tag ${isRegistered ? "lp-tag-ok" : "lp-tag-warn"}`}>{isMine ? "내 키" : isRegistered ? "공용 키" : "없음"}</span>
                 <b>{k.label}</b>
                 <span className="text-[color:var(--muted)]">{k.use}</span>
                 <span className="ml-auto flex gap-3">
                   {k.guide && <Link href={k.guide} className="text-xs font-bold text-[color:var(--wp)] underline">📖 발급 매뉴얼</Link>}
                   {!isRegistered && <a href={k.get} target="_blank" rel="noreferrer" className="text-xs font-bold text-[color:var(--wp)] underline">발급받는 곳 ↗</a>}
                 </span>
-                {IS_STANDALONE && <KeyInput provider={k.provider} registered={isRegistered} />}
+                {IS_STANDALONE && <KeyInput provider={k.provider} registered={isRegistered} deletable={isMine} />}
                 {k.provider === "perplexity" && <div className="w-full"><PerplexityPreference key={user.id} userId={user.id} /></div>}
               </li>
             );

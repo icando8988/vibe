@@ -34,6 +34,9 @@ export type WorkerDeps = {
   adapters: Partial<Record<HubPlatform, Adapter>>;
 };
 
+export type TistoryHandoffRequest = { actorId: string; itemId: string; targetId: string; expectedVersion: number };
+type RunOptions = { targetId?: string; handoff?: never } | { handoff: TistoryHandoffRequest; targetId?: never };
+
 export type RunOutcome =
   | { kind: "idle" }
   | { kind: "done"; targetId: string; platform: HubPlatform; status: AdapterResult["status"]; errorCode: string | null }
@@ -97,14 +100,22 @@ async function record(client: HubRpc, deps: WorkerDeps, targetId: string, r: Ada
   }
 }
 
-/** 줄 하나 처리. targetId를 주면 그 줄만(바로 발행), 없으면 때가 된 가장 오래된 줄. */
-export async function runOnce(deps: WorkerDeps, opts: { targetId?: string } = {}): Promise<RunOutcome> {
+/** 일반 작업은 기존 임대를 쓰고, 관리자 인계는 지정 줄 전용 임대를 쓴다. */
+export async function runOnce(deps: WorkerDeps, opts: RunOptions = {}): Promise<RunOutcome> {
   const client = deps.getClient();
   if (!client) return { kind: "error", message: "not_configured" };
   let claim;
   try {
-    const res = await client.rpc("publish_hub_claim", { p_worker: deps.workerId, p_lease_seconds: deps.leaseSeconds, p_target_id: opts.targetId ?? null });
+    const lease = { p_worker: deps.workerId, p_lease_seconds: deps.leaseSeconds };
+    const res = opts.handoff
+      ? await client.rpc("publish_hub_claim_tistory_handoff", {
+          ...lease, p_actor_id: opts.handoff.actorId, p_item_id: opts.handoff.itemId,
+          p_target_id: opts.handoff.targetId, p_expected_version: opts.handoff.expectedVersion,
+        })
+      : await client.rpc("publish_hub_claim", { ...lease, p_target_id: opts.targetId ?? null });
     if (res.error) return { kind: "error", message: "claim_failed" };
+    const rejected = opts.handoff ? obj(res.data) : null;
+    if (rejected?.ok === false && typeof rejected.code === "string") return { kind: "error", message: rejected.code };
     claim = parseClaim(res.data);
   } catch {
     return { kind: "error", message: "claim_failed" };

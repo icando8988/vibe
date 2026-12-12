@@ -5,11 +5,13 @@ import { GuideLinkButton } from "@/app/admin/automation/blog/_components/setting
 import { ImageStorageNotice } from "@/app/admin/automation/blog/_components/settings/ImageStorageNotice";
 import { ExtensionSettings } from "@/app/admin/automation/blog/_components/settings/ExtensionSettings";
 import { EXTENSION_ENABLED } from "@/app/admin/automation/blog/_lib/deployment";
+import { MyKeySection } from "@/app/admin/automation/blog/_components/settings/MyKeySection";
 
 export const dynamic = "force-dynamic";
 
 // 원본 v1.07 설정 화면(app/settings/page.tsx)과 같은 제목·칸 순서: 🤖 AI 모델 API 키 → 확장 → 보관 기간 안내 → 📖 연동 매뉴얼.
-// 사이트에서 바꾼 것은 키 칸 하나뿐 — 키는 사이트 공용 암호화 저장소에서 관리하므로 입력 줄 대신 공용 키 화면 링크를 둔다(2026-12-05 원본 되돌리기).
+// 사이트에서 바꾼 것은 키 칸 하나뿐 — 12-12부터 원본처럼 이 화면에서 내 키를 넣는다(내 계정 암호화 저장소, MyKeySection).
+// 내 키가 없으면 공용 키를 쓰고, 공용 키 화면 링크는 그대로 둔다.
 // 매뉴얼 단추 목록은 원본 GUIDE_LINKS 그대로(공개 매뉴얼 게시판 글 번호).
 const GUIDE_LINKS: { guideId: string; label: string }[] = [
   { guideId: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a", label: "OpenAI API 키 발급받기" },
@@ -24,7 +26,7 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="mb-2 text-2xl font-bold text-zinc-900">API 키 설정</h1>
       <p className="mb-6 text-sm text-zinc-600">
-        AI 글·이미지 생성은 사이트 공용 설정에 등록한 API 키로 동작합니다. 이 키는 콘텐츠 배포 등 사이트의 다른 자동화에서도 함께 사용됩니다.
+        AI 글·이미지 생성은 내 계정에 등록한 API 키를 먼저 쓰고, 없으면 사이트 공용 키를 씁니다. 내 키는 내 계정의 다른 자동화(쓰레드·인스타·워드프레스)에서도 함께 쓰입니다.
       </p>
 
       <div className="space-y-6">
@@ -37,9 +39,12 @@ export default function SettingsPage() {
               동작합니다.
             </p>
           </div>
-          <Link className="max-sm:min-h-[44px] max-sm:items-center inline-flex rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white" href="/admin/distribution/connections#cn-keys">
-            공용 AI 키 설정 열기
-          </Link>
+          <MyKeySection />
+          <div className="mt-3">
+            <Link className="max-sm:min-h-[44px] max-sm:items-center inline-flex rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white" href="/admin/distribution/connections#cn-keys">
+              공용 AI 키 설정 열기
+            </Link>
+          </div>
         </section>
 
         {EXTENSION_ENABLED && <ExtensionSettings />}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireProgramAccess } from "@/kits/wp/lib/access";
 import { createClient } from "@/kits/wp/lib/supabase/server";
-import { getWordpressConnectionSummary, type BlogConnection } from "@/kits/wp/lib/connections";
+import { getBloggerConnectionSummary, getWordpressConnectionSummary, type BlogConnection } from "@/kits/wp/lib/connections";
 import { summarize, nextScheduled, countdown, kstLabel, STATUS_LABEL, PLATFORM_LABEL, type PostLite } from "@/kits/wp/lib/dashboard";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ function Pad({ platform, conn, next }: { platform: "wordpress" | "blogger"; conn
       <div className="font-extrabold">{platform === "wordpress" ? "🅦" : "🅑"} {label} · {conn.name || conn.address}</div>
       <div className="lp-count mt-2 text-5xl">{next?.scheduled_at ? countdown(next.scheduled_at) : "대기"}</div>
       <div className="mt-1 text-sm">{next ? `다음: ${next.title} · ${kstLabel(next.scheduled_at!)}` : "예약된 글이 없습니다"}</div>
-      <div className="mt-2 text-xs opacity-90">연결됨</div>
+      <div className="mt-2 text-xs opacity-90">{conn.needsReconnect ? "⚠️ 다시 연결이 필요합니다" : "연결됨"}</div>
     </div>
   );
 }
@@ -40,7 +40,7 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false })
     .limit(200);
   const posts = (data ?? []) as PostLite[];
-  const connection = await getWordpressConnectionSummary(user.id);
+  const [connection, bloggerConnection] = await Promise.all([getWordpressConnectionSummary(user.id), getBloggerConnectionSummary(user.id)]);
   const now = requestTime();
   const s = summarize(posts, now);
   const upcoming = posts
@@ -59,6 +59,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Pad platform="wordpress" conn={connection} next={nextScheduled(posts, "wordpress")} />
+        <Pad platform="blogger" conn={bloggerConnection} next={nextScheduled(posts, "blogger")} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

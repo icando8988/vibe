@@ -142,12 +142,12 @@ describe("화면(page)·메뉴·소스", () => {
     expect(h).toContain('href="/latest-content" target="_blank" rel="noopener noreferrer">최신콘텐츠 보기');
   });
 
-  it("메뉴: '최신콘텐츠'는 워드프레스 옆 홈화면관리 바로 뒤(msg_71722a3e5b98)", () => {
+  it("메뉴: 12-12 주인님 지시로 '최신콘텐츠' 칸 없음(화면은 주소로 남음), 홈화면관리 다음은 훈련 기록", () => {
     const labels = ADMIN_MENU.map((m) => m.label as string);
-    const i = labels.indexOf("최신콘텐츠");
-    expect(ADMIN_MENU[i]?.href).toBe("/admin/latest-content");
-    expect(labels[i - 2]).toBe("워드프레스");
-    expect(labels[i - 1]).toBe("홈화면관리");
+    expect(labels).not.toContain("최신콘텐츠");
+    expect(ADMIN_MENU.some((m) => (m.href as string) === "/admin/latest-content")).toBe(false);
+    const i = labels.indexOf("홈화면관리");
+    expect(labels[i - 1]).toBe("워드프레스");
     expect(labels[i + 1]).toBe("훈련 기록");
   });
 

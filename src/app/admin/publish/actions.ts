@@ -3,7 +3,8 @@
  * 발행 허브 관리자 서버 동작(FRONT-PUBLISH-HUB). Backend 함수(@/server/publish-hub/*)만 부르는 얇은 배선이다(계약 1·7절).
  * - actorId는 양식 값이 아니라 getViewer()로 확인한 승인 관리자(로그인 + approved + admin)의 세션에서 꺼낸다. DB 함수도 다시 확인한다.
  * - 바꾸는 동작은 화면이 본 판 번호(expectedVersion)를 함께 보낸다. 다르면 CONFLICT → 새로 불러오기.
- * - 발행은 줄을 queued로만 바꾼다(발행기가 1분마다 처리). 같은 요청 안에서 바로 보내기(runPublishHubTarget)는 부르지 않는다:
+ * - 발행은 줄을 queued로만 바꾼다. 티스토리 단건 인계 준비는 별도 동작이며 외부 게시를 시작하지 않는다.
+ *   일반 발행은 요청 안에서 바로 보내지 않는다:
  *   요청 시간 초과로 같은 동작이 다시 들어와도 게시가 두 번 나가지 않게(마지막 발행 재시도 0). 다시 보내기는 사유를 적는 승인만.
  * - 실패 안내에는 서버가 돌려준 쉬운 말만 쓰고 입력 원문(비밀번호 포함)은 담지 않는다.
  */
@@ -15,7 +16,7 @@ import {
   HUB_PLATFORMS, type HubOutcome, type HubPlatform, type HubTarget,
 } from "@/server/publish-hub/service";
 import { prepareHubImageUpload, setHubImageCleanupMode } from "@/server/publish-hub/images-service";
-import { lookupWordpressTarget, testWordpressConnection } from "@/server/publish-hub/worker-service";
+import { lookupWordpressTarget, prepareTistoryHandoff, testWordpressConnection } from "@/server/publish-hub/worker-service";
 import { isHubPickChannel, pickerHref } from "./_source/form";
 import type { HubFormState } from "./_view/form-state";
 import { BASE, connectionNotice, kstLocalToIso, PLATFORM_NAME, PLATFORM_READY, SETTINGS_HREF, splitTags } from "./_view/labels";
@@ -198,6 +199,27 @@ export async function cancelAction(prev: HubFormState, fd: FormData): Promise<Hu
   const out = await cancelTarget({ actorId: actor, targetId: text(fd, "targetId"), expectedVersion: intOf(text(fd, "expectedVersion")) });
   if (!out.ok) return failState(out, prev);
   done(itemPath(text(fd, "itemId")), "done");
+}
+
+export async function prepareTistoryHandoffAction(prev: HubFormState, fd: FormData): Promise<HubFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const itemId = text(fd, "itemId");
+  const targetId = text(fd, "targetId");
+  const expectedVersion = intOf(text(fd, "expectedVersion"));
+  if (!UUID.test(itemId) || !UUID.test(targetId) || !Number.isInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2147483647) {
+    return say(prev, "error", "원문 번호나 판 번호가 올바르지 않습니다.");
+  }
+
+  const out = await prepareTistoryHandoff({ actorId: actor, itemId, targetId, expectedVersion });
+  if (out.kind === "done" && out.status === "needs_human") done(itemPath(itemId), "tistory-handoff");
+  if (out.kind === "error") {
+    if (out.message === "CONFLICT") return say(prev, "warning", "다른 곳에서 먼저 바뀌었습니다. 새로 불러온 뒤 다시 확인해 주세요.", { reload: true });
+    if (out.message === "NOT_FOUND") return say(prev, "error", "본인이 만든 원문의 티스토리 줄을 찾을 수 없습니다.");
+    if (out.message === "INVALID_TRANSITION") return say(prev, "warning", "보관하지 않은 원문의 티스토리 글이 예약 없이 대기 중일 때만 인계할 수 있습니다.", { reload: true });
+    if (out.message === "SWITCH_OFF") return say(prev, "warning", "게시 스위치가 꺼져 인계를 준비하지 않았습니다.", { reload: true });
+  }
+  return say(prev, "warning", "인계 준비를 마치지 못했습니다. 새로 불러와 이 글의 결과를 먼저 확인해 주세요.", { reload: true });
 }
 
 /** 주소 적기(mark_published) / 다시 보내기 승인(approve_resend, 사유 필수) / 안 올림으로 닫기(dismiss). */

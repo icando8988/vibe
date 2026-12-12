@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/kits/threads/lib/supabase/admin";
 import { CRONJOB_PROVIDER, ensureMemberSchedulerRunning, memberCronjobKey, memberSchedulerMode, removeMemberScheduler } from "@/kits/threads/lib/posts/memberScheduler";
 import { API_KEY_SPECS, saveApiKey, deleteApiKey } from "@/server/distribution/api-keys/service";
+import { deleteMemberApiKey, isMemberFirstKey, saveMemberApiKey } from "@/server/member-channels/service";
 import { findContentModel } from "@/kits/shared/ai/content-models";
 import { saveAiPreference } from "@/server/ai/preferences";
 
@@ -45,8 +46,14 @@ export async function saveApiKeyAction(
   } catch {
     return { error: "기존 예약 작업을 정리하지 못해 키를 저장하지 않았습니다." };
   }
-  const saved = await saveApiKey(sharedProvider, apiKey);
-  if (saved !== "key_saved") return { error: "공용 API 키 저장을 완료하지 못했습니다." };
+  // 계정별 키 종류는 내 계정에만 저장(12-12), Threads 앱 키·cron-job.org는 공용 저장소 그대로.
+  if (isMemberFirstKey(sharedProvider)) {
+    const mine = await saveMemberApiKey(sharedProvider, apiKey);
+    if (!mine.ok) return { error: "내 계정 API 키 저장을 완료하지 못했습니다." };
+  } else {
+    const saved = await saveApiKey(sharedProvider, apiKey);
+    if (saved !== "key_saved") return { error: "공용 API 키 저장을 완료하지 못했습니다." };
+  }
 
   try {
     if (schedulerClient && await memberSchedulerMode(schedulerClient, user.id) === "cronjob") {
@@ -69,10 +76,16 @@ export async function deleteApiKeyAction(_prevState: SaveApiKeyState, formData: 
   if (!VALID_PROVIDERS.includes(provider) || confirm !== "yes") return { error: "삭제할 API 키와 확인 여부를 확인해주세요." };
   try {
     if (provider === CRONJOB_PROVIDER) await removeMemberScheduler(createAdminClient() as unknown as SupabaseClient, user.id);
-    const deleted = await deleteApiKey(PROVIDER_MAP[provider], confirm);
-    if (deleted !== "key_deleted") return { error: "공용 API 키 삭제를 완료하지 못했습니다." };
+    const sharedProvider = PROVIDER_MAP[provider];
+    if (isMemberFirstKey(sharedProvider)) {
+      const mine = await deleteMemberApiKey(sharedProvider);
+      if (!mine.ok) return { error: "내 계정 API 키 삭제를 완료하지 못했습니다." };
+    } else {
+      const deleted = await deleteApiKey(sharedProvider, confirm);
+      if (deleted !== "key_deleted") return { error: "공용 API 키 삭제를 완료하지 못했습니다." };
+    }
   } catch {
-    return { error: "공용 API 키 삭제를 완료하지 못했습니다." };
+    return { error: "API 키 삭제를 완료하지 못했습니다." };
   }
   revalidatePath(SETTINGS_PATH);
   return { success: true };

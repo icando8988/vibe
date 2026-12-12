@@ -1,5 +1,5 @@
 import "server-only";
-import { readOperatorApiKey } from "@/server/distribution/api-keys/service";
+import { readKeyForOwner } from "@/server/member-channels/service";
 import type { ApiKeyProvider as OperatorProvider } from "@/server/distribution/api-keys/core";
 
 // 키트 원본은 회원별 평문 user_api_keys를 읽었다. 사이트에서는 운영자 암호화 키 저장소
@@ -18,10 +18,10 @@ const OPERATOR_PROVIDER: Record<ApiKeyProvider, OperatorProvider> = {
   apify: "apify_api_key",
 };
 
-/** 키트 호출 모양(supabase, userId, provider)은 그대로 두고 저장소에서만 읽는다. */
-export async function getUserApiKey(_supabase: SupabaseLike, _userId: string, provider: ApiKeyProvider): Promise<string | null> {
+/** 키트 호출 모양(supabase, userId, provider)은 그대로 두고 내 계정 키 → 없으면 운영 키 순서로 읽는다(12-12). */
+export async function getUserApiKey(_supabase: SupabaseLike, userId: string, provider: ApiKeyProvider): Promise<string | null> {
   const key = OPERATOR_PROVIDER[provider];
-  return key ? readOperatorApiKey(key) : null;
+  return key ? readKeyForOwner(userId, key) : null;
 }
 
 export const resolveApiKey = getUserApiKey;

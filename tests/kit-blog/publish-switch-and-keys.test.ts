@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ rpc: vi.fn(), client: true, readKey: vi.fn() }));
 vi.mock("@/server/distribution/blog/service", () => ({
   getServiceRpcClient: () => (m.client ? { rpc: m.rpc } : null),
 }));
-vi.mock("@/server/distribution/api-keys/service", () => ({ readOperatorApiKey: m.readKey }));
+vi.mock("@/server/member-channels/service", () => ({ readKeyForOwner: m.readKey }));
 
 const { isBlogPublishOpen } = await import("@/app/admin/automation/blog/_utils/publishSwitch");
 const { getUserApiKey } = await import("@/app/admin/automation/blog/_utils/apiKeys");
@@ -44,7 +44,7 @@ describe("블로그 키트 게시 스위치(global + blog 둘 다 켜져야 열�
   });
 });
 
-describe("블로그 키트 API 키는 운영자 암호화 저장소에서만 읽는다", () => {
+describe("블로그 키트 API 키는 내 계정 키 → 운영자 키 순서의 암호화 저장소에서만 읽는다(12-12)", () => {
   beforeEach(() => m.readKey.mockReset().mockResolvedValue("k"));
 
   it.each([
@@ -58,7 +58,7 @@ describe("블로그 키트 API 키는 운영자 암호화 저장소에서만 읽
   ] as const)("%s → %s", async (kit, op) => {
     const from = vi.fn();
     await expect(getUserApiKey({ from }, "u", kit)).resolves.toBe("k");
-    expect(m.readKey).toHaveBeenCalledWith(op);
+    expect(m.readKey).toHaveBeenCalledWith("u", op);
     expect(from).not.toHaveBeenCalled();
   });
 });

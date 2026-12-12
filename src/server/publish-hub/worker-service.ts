@@ -25,9 +25,9 @@ import { isBlogPublishOpen } from "@/app/admin/automation/blog/_utils/publishSwi
 import * as core from "./core";
 import { BLOG_COPY_BUCKET, ensureBlogImageCopy } from "./common-source";
 import { publishHubDeps } from "./service";
-import { kitAdapters, type KitPorts } from "./kit-adapters";
+import { kitAdapters, tistoryAdapter, type KitPorts } from "./kit-adapters";
 import { lookupHubPost, publishToWordpress, testConnection, type FetchLike, type WpConfig, type WpConnection, type WpDeps } from "./wordpress";
-import { runBatch, runOnce, type Adapter, type RunOutcome, type WorkerDeps } from "./worker";
+import { runBatch, runOnce, type Adapter, type RunOutcome, type TistoryHandoffRequest, type WorkerDeps } from "./worker";
 import type { WordpressPreview } from "./transform";
 
 /** 허브 사진 보관함(비공개). 만들기는 운영 SQL(화면 배정 때 함께). */
@@ -258,9 +258,14 @@ export function runPublishHubBatch(input: { budgetMs: number; max: number }): Pr
   return runBatch(workerDeps(deadlineAt), { max: input.max, deadlineMs: input.budgetMs, minRemainingMs: 20_000 });
 }
 
-/** 바로 발행(관리자 확인을 마친 서버 경로만): 이미 queued인 그 줄 하나. */
-export function runPublishHubTarget(input: { targetId: string; budgetMs: number }): Promise<RunOutcome> {
-  return runOnce(workerDeps(Date.now() + input.budgetMs), { targetId: input.targetId });
+/** 승인 관리자 한 건 인계. 티스토리 인계 어댑터만 연결한다. */
+export function prepareTistoryHandoff(input: TistoryHandoffRequest): Promise<RunOutcome> {
+  const workerId = `publish-hub:${randomUUID()}`;
+  const deadlineAt = Date.now() + 60_000;
+  return runOnce({
+    getClient: publishHubDeps.getClient, workerId, leaseSeconds: LEASE_SECONDS,
+    adapters: { tistory: tistoryAdapter(kitPorts(deadlineAt, workerId)) },
+  }, { handoff: input });
 }
 
 /** 관리자 연결 시험: 설정 읽기로 관리자 확인(DB가 판단) → 저장된 값으로 워드프레스에 묻기(글은 만들지 않음). */

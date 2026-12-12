@@ -1,6 +1,7 @@
 import { requireUser } from "@/server/kit-instagram/lib/auth";
 import { createClient } from "@/server/kit-instagram/lib/supabase/server";
-import { registeredKitKeys } from "@/server/kit-instagram/lib/operatorKeys";
+import { memberKeyFor, registeredKitKeys } from "@/server/kit-instagram/lib/operatorKeys";
+import { listMemberApiKeys } from "@/server/member-channels/service";
 import { getInstaAccountForUser } from "@/server/kit-instagram/lib/instagram/memberAccount";
 import { PROVIDER_LABELS, maskApiKey } from "@/server/kit-instagram/lib/apiKeys";
 import { ApiKeyRow } from "@/components/kit-instagram/settings/ApiKeyRow";
@@ -107,10 +108,17 @@ export default async function SettingsPage({
   const supabase = await createClient();
   const { connected, error, reason } = await searchParams;
 
-  const [{ data: keys }, { data: account }] = await Promise.all([
-    registeredKitKeys().then((set) => ({ data: [...set].map((provider) => ({ provider, api_key: "등록됨" })) })),
+  const [{ data: keys }, { data: account }, member] = await Promise.all([
+    registeredKitKeys(undefined, user.id).then((set) => ({ data: [...set].map((provider) => ({ provider, api_key: "등록됨" })) })),
     getInstaAccountForUser(supabase, user.id).then((data) => ({ data })),
+    listMemberApiKeys(),
   ]);
+  // 12-12: AI·사진 키는 이 화면에서 내 계정에 저장(내 키 있음 여부만 받음). 내 계정 저장소를 못 읽으면 예전처럼 연결 관리 링크.
+  const mineKeys = new Set<string>(member.ok ? member.keys.filter((k) => k.mine).map((k) => k.provider) : []);
+  const memberKeyOf = (provider: string) => {
+    const site = memberKeyFor(provider);
+    return member.ok && site ? { mine: mineKeys.has(site) } : undefined;
+  };
 
   const keyMap = new Map((keys ?? []).map((k) => [k.provider, k.api_key]));
   // 예약 발행 실행 방식(v1.25): 운영 기본 Vercel, 설치 키트 기본 cron-job.org. 지침: 루트 docs/SCHEDULER_POLICY.md
@@ -236,6 +244,7 @@ export default async function SettingsPage({
                   helpUrl={PHOTO_KEY_HELP[provider]?.url}
                   helpLabel={PHOTO_KEY_HELP[provider]?.label}
                   guideId={guideFor(provider)}
+                  memberKey={memberKeyOf(provider)}
                 />
               ))}
               {section.providers

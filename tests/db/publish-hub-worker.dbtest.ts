@@ -11,6 +11,7 @@ import type { WordpressPreview } from "@/server/publish-hub/transform";
 import { naverAdapter, type KitPorts } from "@/server/publish-hub/kit-adapters";
 
 const ADMIN = "00000000-0000-4000-8000-0000000000a8";
+const OTHER_ADMIN = "00000000-0000-4000-8000-0000000000a9";
 let db: Db;
 
 /** 이름 붙인 인자로 service_role 실행(PostgREST와 같은 모양: 함수 하나 = 트랜잭션 하나). */
@@ -46,16 +47,23 @@ async function newItem(): Promise<string> {
   expect(r.ok, JSON.stringify(r)).toBe(true);
   return (r.item as { id: string }).id;
 }
-async function queued(platform: string, preview: unknown): Promise<string> {
+async function queued(platform: string, preview: unknown, scheduledAt: string | null = null): Promise<string> {
   const itemId = await newItem();
   const t = await call("publish_hub_save_target", { p_actor_id: ADMIN, p_item_id: itemId, p_platform: platform, p_preview: JSON.stringify(preview), p_expected_version: null });
   expect(t.ok, JSON.stringify(t)).toBe(true);
-  const q = await call("publish_hub_queue", { p_actor_id: ADMIN, p_item_id: itemId, p_platforms: [platform], p_scheduled_at: null });
+  const q = await call("publish_hub_queue", { p_actor_id: ADMIN, p_item_id: itemId, p_platforms: [platform], p_scheduled_at: scheduledAt });
   expect(q.ok, JSON.stringify(q)).toBe(true);
   return (t.target as { id: string }).id;
 }
 const WP: WordpressPreview = { title: "원더풀 1일차", content_html: "<p>본문</p>", excerpt: "소개", tags: [], images: [], featured_index: null };
 const TH = { text: "쓰레드 글", image: null };
+const TS = { title: "티스토리 시험", content_html: "<p>본문</p>", tags: [] };
+
+async function tistoryRequest(targetId: string) {
+  const result = await run(db, null, null, "select item_id, version from public.publish_hub_targets where id = $1", [targetId]);
+  const row = result.rows[0]!;
+  return { actorId: ADMIN, itemId: String(row.item_id), targetId, expectedVersion: Number(row.version) };
+}
 
 async function switches(scope: string, on: boolean) {
   const cur = (await run(db, null, null, "select version from public.distribution_runtime_controls where scope = $1", [scope])).rows[0]!.version as number;
@@ -199,6 +207,63 @@ describe("발행기", () => {
     expect(again).toMatchObject({ status: "published" });
     expect(created).toHaveLength(1); // 이미 올라간 글을 슬러그로 찾아 다시 만들지 않음
     expect(await row(id)).toMatchObject({ status: "published", external_id: "70", final_attempts: 2, resend_approvals: 1 });
+  });
+});
+
+describe("티스토리 단건 인계", () => {
+  it("지정 글만 인계하고 다른 채널의 만료 임대와 다른 대기 글을 그대로 둔다", async () => {
+    await drain();
+    await switches("global", true);
+    await switches("threads", true);
+    await switches("tistory", true);
+    const expired = await queued("threads", TH);
+    const other = await queued("tistory", TS);
+    const target = await queued("tistory", TS);
+    const handoff = await tistoryRequest(target);
+    await db.query("update public.publish_hub_targets set status = 'publishing', lease_owner = 'hub-worker:other', lease_until = now() - interval '1 minute' where id = $1", [expired]);
+    const adapter = vi.fn<Adapter>(async (ctx) => {
+      const saved = await call("publish_hub_record_handoff", {
+        p_target_id: ctx.target.id, p_worker: "hub-worker:t1", p_title: TS.title, p_html: TS.content_html, p_tags: TS.tags,
+      });
+      expect(saved.ok).toBe(true);
+      expect(await ctx.markFinal()).toBe(true);
+      return { status: "needs_human" };
+    });
+
+    expect(await runOnce(deps({ tistory: adapter }), { handoff })).toMatchObject({ kind: "done", targetId: target, status: "needs_human" });
+    expect(await row(target)).toMatchObject({ status: "needs_human", external_url: null });
+    const packages = await run(db, null, null, "select target_id, title from public.publish_hub_handoffs where target_id in ($1, $2)", [target, other]);
+    expect(packages.rows).toEqual([{ target_id: target, title: TS.title }]);
+    expect(await row(expired)).toMatchObject({ status: "publishing", lease_owner: "hub-worker:other" });
+    expect(await row(other)).toMatchObject({ status: "queued", lease_owner: null });
+    expect(await runOnce(deps({ tistory: adapter }), { handoff })).toEqual({ kind: "error", message: "CONFLICT" });
+    expect(adapter).toHaveBeenCalledTimes(1);
+
+    // 기존 배치는 정상적으로 전역 정리를 하고 먼저 대기하던 글을 잡는다.
+    const batched = await runBatch(deps({ threads: async () => ({ status: "failed", errorCode: "TEST", errorMessage: "시험" }) }), { max: 1, deadlineMs: 1000 });
+    expect(batched[0]).toMatchObject({ kind: "done", targetId: expired });
+  });
+
+  it("다른 관리자·플랫폼·예약·오래된 판·꺼진 스위치를 선점 전에 거절한다", async () => {
+    await drain();
+    await exec(db, `insert into auth.users (id, email_confirmed_at) values ('${OTHER_ADMIN}', now());
+      update public.profiles set approval_status = 'approved' where id = '${OTHER_ADMIN}';
+      insert into public.role_assignments (user_id, role) values ('${OTHER_ADMIN}', 'admin');`);
+    const adapter = vi.fn<Adapter>();
+    const worker = deps({ tistory: adapter });
+    const unscheduled = await tistoryRequest(await queued("tistory", TS));
+    const scheduled = await tistoryRequest(await queued("tistory", TS, new Date(Date.now() + 3_600_000).toISOString()));
+    const threads = await tistoryRequest(await queued("threads", TH));
+    expect(await runOnce(worker, { handoff: { ...unscheduled, actorId: OTHER_ADMIN } })).toEqual({ kind: "error", message: "NOT_FOUND" });
+    expect(await runOnce(worker, { handoff: threads })).toEqual({ kind: "error", message: "NOT_FOUND" });
+    expect(await runOnce(worker, { handoff: scheduled })).toEqual({ kind: "error", message: "INVALID_TRANSITION" });
+    expect(await runOnce(worker, { handoff: { ...unscheduled, expectedVersion: unscheduled.expectedVersion - 1 } })).toEqual({ kind: "error", message: "CONFLICT" });
+    const denied = await run(db, "authenticated", ADMIN, "select public.publish_hub_claim_tistory_handoff($1,$2,$3,$4,'hub-worker:denied',60)", [ADMIN, unscheduled.itemId, unscheduled.targetId, unscheduled.expectedVersion]);
+    expect(denied).toMatchObject({ ok: false, code: "42501" });
+    await switches("tistory", false);
+    expect(await runOnce(worker, { handoff: unscheduled })).toEqual({ kind: "error", message: "SWITCH_OFF" });
+    expect(await row(unscheduled.targetId)).toMatchObject({ status: "queued", lease_owner: null });
+    expect(adapter).not.toHaveBeenCalled();
   });
 });
 

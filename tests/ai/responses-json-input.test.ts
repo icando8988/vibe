@@ -7,6 +7,7 @@ vi.mock("@/server/ai/preferences", () => ({
   loadAiPreferencesFor: vi.fn(async () => ({ provider: "openai", models: { openai: "gpt-6.2-sol", anthropic: "claude-sonnet-5", gemini: "gemini-4-hydrogen" } })),
 }));
 vi.mock("@/server/distribution/api-keys/service", () => ({ readOperatorApiKey: vi.fn(async () => KEY) }));
+vi.mock("@/server/member-channels/service", () => ({ readKeyForOwner: vi.fn(async () => KEY) }));
 
 import { SecretToken } from "@/server/distribution/connections/crypto";
 import { AI_ENDPOINTS, ensureJsonWord, generateContentJson, RESPONSES_JSON_HINT, type AiHttpDeps } from "@/server/ai/content-json";

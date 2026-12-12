@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { KEY_SETTINGS_HREF } from "@/server/kit-instagram/lib/operatorKeys";
 import type { ApiKeyProvider } from "@/server/kit-instagram/types/database.types";
+import { MemberKeyForm } from "./MemberKeyForm";
 
+// 12-12: AI·사진 키는 memberKey가 오면 입력 칸(MemberKeyForm, 내 계정 저장)을 보인다. 그 밖의 키는 아래 설명 그대로.
 // 인스타 키트 v1.11 이식: 키 입력·수정·삭제 칸을 뺐다. 키는 사이트 연결 관리 화면(키 저장소, 암호화 저장)에서만 등록·삭제한다.
 // 이 줄은 등록 여부와 연결 관리 링크, 키트 원본의 발급·가입 바로가기만 보인다(값·앞뒤 글자는 내려보내지 않음).
 interface ApiKeyRowProps {
@@ -17,6 +19,8 @@ interface ApiKeyRowProps {
   guideId?: string;
   /** 같은 묶음 위 상자에 바로가기 줄이 이미 있을 때 숨김(12-06 주인님 "위에 하나만 남겨") */
   hideLinks?: boolean;
+  /** 12-12: 내 계정에 저장하는 키(AI·사진)면 입력 칸을 보인다. mine = 내 키 있음 */
+  memberKey?: { mine: boolean };
 }
 
 const GUIDE_BASE_URL = "https://www.buylife.xyz/guides/";
@@ -88,6 +92,7 @@ export function ApiKeyRow({
   signupLabel,
   guideId,
   hideLinks = false,
+  memberKey,
 }: ApiKeyRowProps) {
   const platform = PLATFORM_LINKS[provider];
   const finalKeyUrl = helpUrl || platform?.keyUrl;
@@ -144,6 +149,9 @@ export function ApiKeyRow({
         )}
       </div>
 
+      {memberKey ? (
+        <MemberKeyForm provider={provider} label={label} mine={memberKey.mine} shared={!memberKey.mine && !!maskedValue} />
+      ) : (
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {maskedValue ? (
           <p className="font-mono text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg inline-block">
@@ -159,6 +167,7 @@ export function ApiKeyRow({
           {maskedValue ? "연결 관리에서 바꾸기·지우기" : "연결 관리에서 등록하기"}
         </Link>
       </div>
+      )}
     </div>
   );
 }

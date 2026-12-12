@@ -4,7 +4,7 @@
 import { useActionState } from "react";
 import { saveKeyAction, deleteKeyAction, type KeyActionState } from "@/kits/wp/lib/actions/keys";
 
-export function KeyInput({ provider, registered }: { provider: string; registered: boolean }) {
+export function KeyInput({ provider, registered, deletable = registered }: { provider: string; registered: boolean; deletable?: boolean }) {
   const [saved, save, saving] = useActionState<KeyActionState, FormData>(saveKeyAction, {});
   const [removed, remove, removing] = useActionState<KeyActionState, FormData>(deleteKeyAction, {});
   const msg = saved.error ?? removed.error ?? saved.ok ?? removed.ok;
@@ -22,7 +22,7 @@ export function KeyInput({ provider, registered }: { provider: string; registere
         />
         <button type="submit" disabled={saving} className="lp-btn text-xs">{saving ? "저장 중…" : "저장"}</button>
       </form>
-      {registered && (
+      {deletable && (
         <form action={remove}>
           <input type="hidden" name="provider" value={provider} />
           <button type="submit" disabled={removing} className="lp-btn-ghost text-xs">{removing ? "지우는 중…" : "지우기"}</button>

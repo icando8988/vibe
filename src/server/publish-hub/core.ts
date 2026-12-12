@@ -100,7 +100,7 @@ async function call<T>(deps: HubDeps, fn: string, args: Record<string, unknown>,
 }
 
 // ---------------------------------------------------------------- 모양
-export type HubItem = HubItemInput & { id: string; version: number; createdAt: string; updatedAt: string; archivedAt: string | null };
+export type HubItem = HubItemInput & { id: string; version: number; createdAt: string; createdBy: string | null; updatedAt: string; archivedAt: string | null };
 export type TistoryHandoff = { title: string; html: string; tags: string[]; packageHash: string; copiedAt: string | null; writeUrl: string | null };
 
 const packageHashPattern = /^[a-f0-9]{64}$/;
@@ -209,6 +209,7 @@ export function parseItem(v: unknown): HubItem | null {
     linkUrl: str(o.link_url),
     version: o.version,
     createdAt: o.created_at,
+    createdBy: str(o.created_by),
     updatedAt: o.updated_at,
     archivedAt: str(o.archived_at),
   };
@@ -555,7 +556,7 @@ export async function readWordpressPassword(deps: HubDeps): Promise<string | nul
 }
 
 // ---------------------------------------------------------------- 게시 스위치(워드프레스·티스토리)
-export const HUB_SWITCH_SCOPES = ["wordpress", "tistory"] as const;
+export const HUB_SWITCH_SCOPES = ["wordpress", "tistory", "blogger"] as const; // blogger: 워드프레스 키트 구글 블로그(2026-12-12, 처음엔 꺼짐)
 export type HubSwitchScope = (typeof HUB_SWITCH_SCOPES)[number];
 export type HubSwitch = { scope: "global" | HubSwitchScope; liveEnabled: boolean; version: number; reason: string; updatedAt: string };
 
@@ -570,7 +571,7 @@ export async function getHubSwitches(deps: HubDeps, input: { actorId: string }):
     const out: HubSwitch[] = [];
     for (const raw of res.data) {
       const r = obj(raw);
-      if (!r || (r.scope !== "global" && r.scope !== "wordpress" && r.scope !== "tistory")) continue;
+      if (!r || (r.scope !== "global" && r.scope !== "wordpress" && r.scope !== "tistory" && r.scope !== "blogger")) continue;
       if (typeof r.live_enabled !== "boolean" || !isPosInt(r.version) || typeof r.reason !== "string" || typeof r.updated_at !== "string") return fail("FAILED", MSG.failed);
       out.push({ scope: r.scope, liveEnabled: r.live_enabled, version: r.version, reason: r.reason, updatedAt: r.updated_at });
     }
@@ -586,7 +587,7 @@ export async function setHubSwitch(
   input: { actorId: string; scope: unknown; enabled: unknown; expectedVersion: unknown; reason: unknown },
 ): Promise<HubOutcome<{ scope: HubSwitchScope; liveEnabled: boolean; version: number; changed: boolean }>> {
   if (!isUuid(input.actorId)) return fail("DENIED", MSG.denied);
-  if (typeof input.scope !== "string" || !(HUB_SWITCH_SCOPES as readonly string[]).includes(input.scope)) return invalid("워드프레스 또는 티스토리 스위치만 바꿀 수 있습니다.");
+  if (typeof input.scope !== "string" || !(HUB_SWITCH_SCOPES as readonly string[]).includes(input.scope)) return invalid("워드프레스·티스토리·구글 블로그 스위치만 바꿀 수 있습니다.");
   if (typeof input.enabled !== "boolean" || !isPosInt(input.expectedVersion)) return invalid("켜기·끄기 값이나 판 번호가 올바르지 않습니다.");
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason || [...reason].length > 500) return invalid("바꾸는 이유를 500자 안으로 적어 주세요.");

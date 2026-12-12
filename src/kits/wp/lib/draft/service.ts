@@ -27,8 +27,7 @@ export function parseDraftRequest(body: unknown) {
   if (topic.length < 2 || topic.length > 200) throw new InputError("주제를 2~200자로 넣어 주세요.");
   const keywords = String(Array.isArray(b.keywords) ? b.keywords.join(",") : b.keywords ?? "")
     .split(/[,\n]/).map((k) => k.trim()).filter(Boolean).slice(0, 8).map((k) => k.slice(0, 40));
-  if (b.platform !== undefined && b.platform !== "wordpress") throw new InputError("워드프레스 원고만 지원합니다.", 400, "invalid_platform");
-  const platform = "wordpress";
+  const platform = b.platform === "blogger" ? "blogger" : "wordpress"; // 키트 원본 그대로(구글 블로그 되살림 2026-12-12)
   const language = b.language === "en" ? "en" : "ko";
   const memo = String(b.memo ?? "").trim().slice(0, 1000);
   // 글 수집에서 넘어온 글감(선택) — 서버가 다시 읽어 소유자·만료를 확인한다(화면 값은 믿지 않음)
@@ -99,7 +98,7 @@ export function parseDraftEdit(body: unknown) {
     if (h.length > 290_000) throw new InputError("본문이 너무 깁니다.");
     patch.html = h;
   }
-  if (b.platform !== undefined && b.platform !== "wordpress") throw new InputError("워드프레스 원고만 지원합니다.", 400, "invalid_platform");
+  if (b.platform !== undefined) patch.platform = b.platform === "blogger" ? "blogger" : "wordpress";
   if (!Object.keys(patch).length) throw new InputError("바꿀 내용이 없습니다.");
   return patch;
 }

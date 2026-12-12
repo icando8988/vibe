@@ -11,10 +11,10 @@ export { PROVIDER_LABELS } from "./apiKeyLabels";
 
 export async function getUserApiKey(
   _supabase: SupabaseClient<Database>,
-  _userId: string,
+  userId: string,
   provider: ApiKeyProvider,
 ): Promise<string | null> {
-  return readKitKey(provider);
+  return readKitKey(provider, userId);
 }
 
 /** 원본: 본인 키만(폴백 없음). 이식: 관리자가 연결 관리 화면에 등록한 운영 키만. 없으면 null → 호출부가 등록 안내. */
@@ -28,9 +28,9 @@ export async function resolveApiKey(
 
 export async function getRegisteredProviders(
   _supabase: SupabaseClient<Database>,
-  _userId: string,
+  userId: string,
 ): Promise<Set<ApiKeyProvider>> {
-  return registeredKitKeys();
+  return registeredKitKeys(undefined, userId);
 }
 
 /** 이식: 키 값은 화면에 넘기지 않는다(앞뒤 글자도 보이지 않게) — 등록 여부만. */

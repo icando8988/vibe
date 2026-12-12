@@ -5,13 +5,17 @@ import "server-only";
 import { InputError, EDITABLE } from "./draft/service";
 import { loadWordpressConnection, requireOriginalWordpressSite, safeFetchImpl } from "./wordpressConnect";
 import { uploadMedia, resolveTagIds, createPost as wpCreate, cancelSchedule as wpCancel, setPostStatus as wpSetStatus, type WpDeps } from "./publish/wordpress";
-import { PublishError, type PublishMode } from "./publish/types";
+import { createPost as blCreate, revertToDraft as blRevert, publishExisting as blPublishExisting } from "./publish/blogger";
+import { getValidBloggerToken } from "./googleConnect";
+import { figureHtml } from "./image/html";
+import { PublishError, type PublishMode, type PublishResult } from "./publish/types";
 import { BUCKET, type ImageEntry } from "./image/service";
 import { getServiceRpcClient } from "@/server/distribution/blog/service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AdminDb = { from: (table: string) => any; storage: { from: (bucket: string) => any } };
-type Deps = { wp?: WpDeps; now?: () => number; publishOpen?: (platform: Row["platform"]) => Promise<boolean> };
+type BloggerDeps = { fetchImpl?: WpDeps["fetchImpl"]; now?: () => number };
+type Deps = { wp?: WpDeps; blogger?: BloggerDeps; now?: () => number; publishOpen?: (platform: Row["platform"]) => Promise<boolean> };
 
 export type PublishRequest = { mode: PublishMode; scheduledAt?: string; categoryIds?: number[] };
 
@@ -52,7 +56,7 @@ export function parsePublishRequest(body: unknown): PublishRequest {
   return { mode, scheduledAt: typeof b.scheduledAt === "string" ? b.scheduledAt : undefined, categoryIds };
 }
 
-type Row = { id: string; platform: "wordpress"; status: string; title: string; html: string; excerpt: string | null; slug: string | null; tags: string[]; images: ImageEntry[]; remote_id: string | null; blog_ref: string | null; expires_at: string | null };
+type Row = { id: string; platform: "wordpress" | "blogger"; status: string; title: string; html: string; excerpt: string | null; slug: string | null; tags: string[]; images: ImageEntry[]; remote_id: string | null; blog_ref: string | null; expires_at: string | null };
 
 async function publishOpen(platform: Row["platform"]): Promise<boolean> {
   try {
@@ -69,6 +73,15 @@ async function assertPublishOpen(platform: Row["platform"], deps: Deps): Promise
   }
 }
 
+/** 구글 블로그: 지금 연결의 토큰과 고른 블로그. 처음 보낸 블로그(blog_ref)가 있으면 그 블로그일 때만(사이트 워드프레스와 같은 안전장치). */
+async function bloggerTarget(userId: string, blogRef: string | null, deps: Deps): Promise<{ token: string; blogId: string }> {
+  const { token, account } = await getValidBloggerToken(userId, deps.blogger);
+  const blogId = typeof account.settings.blog_id === "string" ? account.settings.blog_id : "";
+  if (!blogId) throw new PublishError("bad_request", "올릴 구글 블로그를 먼저 골라 주세요(「블로그 연결」).");
+  if (blogRef !== null && blogRef !== blogId) throw new PublishError("bad_request", "처음 보낸 구글 블로그에서 이 글을 처리해 주세요. 고른 블로그가 바뀌었습니다.");
+  return { token, blogId };
+}
+
 async function setRow(admin: AdminDb, userId: string, id: string, patch: Record<string, unknown>) {
   const { error } = await admin.from("wba_posts").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", userId);
   if (error) throw new Error("publish_state_write_failed");
@@ -81,7 +94,7 @@ async function imageBytes(admin: AdminDb, path: string): Promise<{ bytes: Uint8A
 }
 
 export async function publishPost(admin: AdminDb, userId: string, postId: string, req: PublishRequest, deps: Deps = {}) {
-  const { data } = await admin.from("wba_posts").select("id, platform, status, title, html, excerpt, slug, tags, images, remote_id, blog_ref, expires_at").eq("id", postId).eq("user_id", userId).eq("platform", "wordpress").maybeSingle();
+  const { data } = await admin.from("wba_posts").select("id, platform, status, title, html, excerpt, slug, tags, images, remote_id, blog_ref, expires_at").eq("id", postId).eq("user_id", userId).in("platform", ["wordpress", "blogger"]).maybeSingle();
   const post = data as Row | null;
   if (!post) throw new InputError("원고를 찾지 못했습니다.", 404, "not_found");
   if (req.mode === "schedule") checkScheduleWithinRetention(req.scheduledAt, post.expires_at);
@@ -101,6 +114,21 @@ export async function publishPost(admin: AdminDb, userId: string, postId: string
   try {
     const images = (post.images ?? []).filter((i) => i.status === "done" && i.path && i.url);
     let html = post.html;
+    if (post.platform === "blogger") {
+      // 키트 원본 그대로: 구글 블로그는 이미지 업로드 API가 없어 저장소 https 주소를 그대로 쓰고, 대표 이미지는 본문 맨 앞에 붙인다.
+      const { token, blogId } = await bloggerTarget(userId, null, deps);
+      const featured = images.find((i) => i.slot === "featured");
+      if (featured) html = figureHtml(featured.url!, featured.alt) + html;
+      await assertPublishOpen(post.platform, deps);
+      sent = true;
+      const result: PublishResult = await blCreate(token, blogId, { title: post.title, html, mode: req.mode, scheduledAt: req.scheduledAt, tags: post.tags }, deps.blogger);
+      const publishedAt = result.status === "published" ? new Date((deps.now ?? Date.now)()).toISOString() : null;
+      await setRow(admin, userId, postId, {
+        status: result.status, remote_id: result.remoteId, remote_url: result.url, scheduled_at: result.scheduledAt,
+        published_at: publishedAt, blog_ref: blogId, ...retentionPatch(post.platform, result.status, images.length, publishedAt),
+      });
+      return { ...result, platform: post.platform };
+    }
     const conn = await loadWordpressConnection(userId);
     if (!conn) throw new PublishError("auth", "워드프레스가 연결돼 있지 않습니다. 「블로그 연결」에서 먼저 연결해 주세요.");
     const wpDeps: WpDeps = deps.wp ?? { fetchImpl: safeFetchImpl };
@@ -130,7 +158,10 @@ export async function publishPost(admin: AdminDb, userId: string, postId: string
     return { ...result, platform: post.platform };
   } catch (e) {
     const pe = e instanceof PublishError ? e : new PublishError(sent ? "uncertain" : "server", "발행 중 알 수 없는 오류가 났습니다.");
-    if (pe.code === "uncertain") {
+    if (pe.partial) {
+      // 구글 블로그: 초안은 저장됐지만 예약을 못 건 경우 — 초안으로 기록(다시 보내면 중복, 키트 원본 그대로)
+      await setRow(admin, userId, postId, { status: "draft", remote_id: pe.partial.remoteId, remote_url: pe.partial.url, keep_images: false, image_expires_at: null, error_code: pe.code, error_detail: pe.message.slice(0, 400) });
+    } else if (pe.code === "uncertain") {
       await setRow(admin, userId, postId, { status: "uncertain", error_code: pe.code, error_detail: pe.message.slice(0, 400), keep_images: false, image_expires_at: null });
     } else {
       // 보내기 전 실패·상대가 명확히 거절 → 원래 상태로(다시 시도 가능)
@@ -148,12 +179,20 @@ async function switchDraft(admin: AdminDb, userId: string, post: Row, req: Publi
   if (!Array.isArray(locked) || locked.length !== 1) throw new InputError("이미 발행을 진행 중입니다.", 409, "busy");
   let sent = false;
   try {
-    const conn = await loadWordpressConnection(userId);
-    if (!conn) throw new PublishError("auth", "발행 허브에서 워드프레스를 연결해 주세요.");
-    requireOriginalWordpressSite(conn, post.blog_ref);
-    await assertPublishOpen(post.platform, deps);
-    sent = true;
-    const result = await wpSetStatus(conn, post.remote_id!, { mode, scheduledAt: req.scheduledAt }, deps.wp ?? { fetchImpl: safeFetchImpl });
+    let result: PublishResult;
+    if (post.platform === "blogger") {
+      const { token, blogId } = await bloggerTarget(userId, post.blog_ref, deps);
+      await assertPublishOpen(post.platform, deps);
+      sent = true;
+      result = await blPublishExisting(token, blogId, post.remote_id!, { mode, scheduledAt: req.scheduledAt }, deps.blogger);
+    } else {
+      const conn = await loadWordpressConnection(userId);
+      if (!conn) throw new PublishError("auth", "발행 허브에서 워드프레스를 연결해 주세요.");
+      requireOriginalWordpressSite(conn, post.blog_ref);
+      await assertPublishOpen(post.platform, deps);
+      sent = true;
+      result = await wpSetStatus(conn, post.remote_id!, { mode, scheduledAt: req.scheduledAt }, deps.wp ?? { fetchImpl: safeFetchImpl });
+    }
     const imageCount = (post.images ?? []).filter((i) => i.status === "done" && i.path).length;
     const publishedAt = result.status === "published" ? new Date((deps.now ?? Date.now)()).toISOString() : null;
     await setRow(admin, userId, post.id, { status: result.status, ...(result.url ? { remote_url: result.url } : {}), scheduled_at: result.scheduledAt, published_at: publishedAt, ...retentionPatch(post.platform, result.status, imageCount, publishedAt) });
@@ -169,13 +208,19 @@ async function switchDraft(admin: AdminDb, userId: string, post: Row, req: Publi
 
 /** 예약 취소 → 블로그에서 초안으로 되돌림 */
 export async function cancelScheduled(admin: AdminDb, userId: string, postId: string, deps: Deps = {}) {
-  const { data } = await admin.from("wba_posts").select("id, platform, status, remote_id, blog_ref").eq("id", postId).eq("user_id", userId).eq("platform", "wordpress").maybeSingle();
+  const { data } = await admin.from("wba_posts").select("id, platform, status, remote_id, blog_ref").eq("id", postId).eq("user_id", userId).in("platform", ["wordpress", "blogger"]).maybeSingle();
   if (!data) throw new InputError("원고를 찾지 못했습니다.", 404, "not_found");
   if (data.status !== "scheduled" || !data.remote_id) throw new InputError("예약된 글만 취소할 수 있습니다.", 409, "not_scheduled");
-  const conn = await loadWordpressConnection(userId);
-  if (!conn) throw new PublishError("auth", "워드프레스 연결이 끊겼습니다. 다시 연결해 주세요.");
-  requireOriginalWordpressSite(conn, data.blog_ref);
-  const r = await wpCancel(conn, data.remote_id, deps.wp ?? { fetchImpl: safeFetchImpl });
+  let r: PublishResult;
+  if (data.platform === "blogger") {
+    const { token, blogId } = await bloggerTarget(userId, data.blog_ref, deps);
+    r = await blRevert(token, blogId, data.remote_id, deps.blogger);
+  } else {
+    const conn = await loadWordpressConnection(userId);
+    if (!conn) throw new PublishError("auth", "워드프레스 연결이 끊겼습니다. 다시 연결해 주세요.");
+    requireOriginalWordpressSite(conn, data.blog_ref);
+    r = await wpCancel(conn, data.remote_id, deps.wp ?? { fetchImpl: safeFetchImpl });
+  }
   await setRow(admin, userId, postId, { status: r.status, scheduled_at: null, remote_url: r.url, keep_images: false, image_expires_at: null });
   return r;
 }

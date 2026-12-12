@@ -100,6 +100,7 @@ export default async function PublishSettingsPage({ searchParams }: { searchPara
   const liveOn = (scope: string) => live?.find((r) => r.scope === scope)?.liveEnabled ?? null;
   const wp = hub.find((x) => x.scope === "wordpress");
   const ts = hub.find((x) => x.scope === "tistory");
+  const bl = hub.find((x) => x.scope === "blogger");
   const global = hub.find((x) => x.scope === "global");
 
   return (
@@ -204,6 +205,19 @@ export default async function PublishSettingsPage({ searchParams }: { searchPara
                       <textarea name="reason" maxLength={500} required />
                     </label>
                     <button className="ds-button ds-button--secondary" type="submit">{ts.liveEnabled ? "끄기" : "켜기"}</button>
+                  </HubForm>
+                </details>
+              ) : null}
+            </SwitchLine>
+            <SwitchLine name="구글 블로그" on={bl ? bl.liveEnabled : null} note={swNote(bl)}>
+              {bl ? (
+                <details className="ds-pp-act ds-pp-act--main">
+                  <summary>{bl.liveEnabled ? "끄기" : "켜기"}</summary>
+                  <HubForm action={setSwitchAction} hidden={{ scope: "blogger", enabled: bl.liveEnabled ? "false" : "true", expectedVersion: String(bl.version) }}>
+                    <label>사유 <span className="ds-pp-hint">(꼭 적기, 500자까지, 기록에 남습니다)</span>
+                      <textarea name="reason" maxLength={500} required />
+                    </label>
+                    <button className="ds-button ds-button--secondary" type="submit">{bl.liveEnabled ? "끄기" : "켜기"}</button>
                   </HubForm>
                 </details>
               ) : null}

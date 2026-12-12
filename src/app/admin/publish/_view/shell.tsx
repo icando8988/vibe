@@ -65,6 +65,7 @@ const NOTICES: Record<string, { title: string; body: string }> = {
   saved: { title: "저장했습니다", body: "바뀐 내용이 아래에 반영되었습니다." },
   preview: { title: "미리보기를 저장했습니다", body: "고친 내용은 그곳에만 적용됩니다." },
   queued: { title: "발행 차례에 넣었습니다", body: "1분 안에 보냅니다. 곳마다 따로 처리하고, 실패한 곳은 자동으로 다시 보내지 않습니다. 잠시 뒤 새로 고쳐 결과를 보세요." },
+  "tistory-handoff": { title: "티스토리 인계 준비 완료", body: "준비된 내용을 아래에서 복사하거나 연결한 확장에 보낼 수 있습니다. 공개 게시 여부는 티스토리에서 확인하세요." },
   scheduled: { title: "예약했습니다", body: "예약한 때가 되면 1분 안에 보냅니다." },
   done: { title: "처리했습니다", body: "바뀐 내용이 아래 결과에 반영되었습니다." },
   password_saved: { title: "비밀번호를 저장했습니다", body: "비밀번호는 다시 보여 주지 않습니다." },

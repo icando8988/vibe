@@ -59,7 +59,7 @@ export default async function SettingsPage({ searchParams }: {
       {params.error && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300">
         {params.error === "meta_app_missing" ? "Threads 앱 ID와 시크릿 코드를 먼저 등록해주세요." : "Threads 계정 연결에 실패했습니다. 다시 시도해주세요."}
       </p>}
-      {!keySettings.writable && <p role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200">지금은 공용 API 키를 변경할 수 없습니다. 저장소 상태를 확인해주세요.</p>}
+      {!keySettings.writable && <p role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200">지금은 API 키를 변경할 수 없습니다. 저장소 상태를 확인해주세요.</p>}
 
       <section aria-labelledby="threads-connection-title" className={`${SECTION} border-l-blue-500`}>
         <ThreadsMetaAddressSummary />
@@ -136,7 +136,7 @@ export default async function SettingsPage({ searchParams }: {
         {PHOTO_PROVIDERS.map(keyRow)}
         {PHOTO_PROVIDERS.filter((provider) => {
           const state = keySettings.keys.get(PROVIDER_MAP[provider])?.state;
-          return state === "registered" || state === "server_env";
+          return state === "registered" || state === "server_env" || state === "mine" || state === "shared";
         }).map((provider) => <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />)}
       </section>
 

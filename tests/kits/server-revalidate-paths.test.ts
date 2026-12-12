@@ -85,6 +85,9 @@ describe("키트 서버 쪽 새로 고침·이동 주소", () => {
       "src/kits/threads/lib/actions/auth.ts",
       "src/server/kit-instagram/lib/actions/accounts.ts",
       "src/server/kit-instagram/lib/cardnews/access.ts", // 설명 주석 안의 redirect( 글자
+      // 구글 블로그 연결(2026-12-12 되살림): 외부 구글 동의 화면 주소와, 상수 CONNECT_PAGE(/admin/automation/wp/connect)로 만든 돌아갈 주소
+      "src/app/api/automation/wp/oauth/google/start/route.ts",
+      "src/app/api/automation/wp/oauth/google/callback/route.ts",
     ];
     expect(unresolved.filter((u) => !allowed.some((a) => u.startsWith(`${a}:`)))).toEqual([]);
   });

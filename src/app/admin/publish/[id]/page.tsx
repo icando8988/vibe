@@ -101,7 +101,7 @@ export default async function PublishItemPage({ params, searchParams }: { params
         <p>한 곳씩 따로 처리한 결과입니다. 새로 고치면 최신 상태가 나옵니다.</p>
         {sorted.length ? (
           <ul className="ds-ph-targets">
-            {sorted.map((t) => <TargetRow key={t.id} t={t} itemId={item.id} wpDraft={s?.wpPostStatus !== "publish"} handoff={t.id === tistory?.id ? tistoryHandoff : null} />)}
+            {sorted.map((t) => <TargetRow key={t.id} t={t} itemId={item.id} wpDraft={s?.wpPostStatus !== "publish"} canPrepareHandoff={item.createdBy === actorId && item.archivedAt === null && open.tistory === true} handoff={t.id === tistory?.id ? tistoryHandoff : null} />)}
           </ul>
         ) : (
           <p className="ds-muted">아직 발행한 곳이 없습니다.</p>
