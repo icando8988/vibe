@@ -19,7 +19,7 @@ vi.mock("@/server/participations/admin-service", () => ({
   listBankAccounts: m.listBankAccounts, saveBankAccount: m.saveBankAccount, setCampaignAccount: m.setCampaignAccount, getRefundAccount: m.getRefundAccount,
   verifyPayment: vi.fn(), cancelOrder: vi.fn(), refundStep: vi.fn(), reopenRefund: vi.fn(), recordLatePayment: vi.fn(), closeShortfall: vi.fn(),
 }));
-vi.mock("@/server/notifications/outbox-service", () => ({ cancelOutboxItem: vi.fn(), retryOutboxItem: vi.fn(), listOutbox: vi.fn() }));
+vi.mock("@/server/notifications/outbox-service", () => ({ cancelOutboxItem: vi.fn(), retryOutboxItem: vi.fn(), listOutbox: vi.fn(), listResendHolds: vi.fn(), resolveResendHold: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw Object.assign(new Error("REDIRECT"), { to }); },

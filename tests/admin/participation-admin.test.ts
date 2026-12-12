@@ -2,6 +2,7 @@
  * 참여·입금·환불 관리자 화면(FRONT-ADMIN-PARTICIPATION R2, 2026-12-09). 세 화면을 실제로 그리고 서버 동작 배선을 확인한다.
  * Backend 함수(admin-service·outbox-service)와 getViewer는 가짜로 바꾼다. 숫자는 서버 값 그대로, 단추 조건은 서버 SQL·can_* 칸 기준.
  */
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,8 @@ const m = vi.hoisted(() => ({
   closeShortfall: vi.fn(),
   cancelOutboxItem: vi.fn(),
   retryOutboxItem: vi.fn(),
+  listResendHolds: vi.fn(),
+  resolveResendHold: vi.fn(),
   revalidatePath: vi.fn(),
   // ADMIN-R3 설정 함수(기본: DB 스위치 꺼짐, 계좌 없음)
   getLiveSwitch: vi.fn(),
@@ -36,7 +39,9 @@ vi.mock("@/server/participations/admin-service", () => ({
   getLiveSwitch: m.getLiveSwitch, listBankAccounts: m.listBankAccounts, getRefundAccount: m.getRefundAccount, setLiveSwitch: m.setLiveSwitch,
   saveBankAccount: m.saveBankAccount, setCampaignAccount: m.setCampaignAccount,
 }));
-vi.mock("@/server/notifications/outbox-service", () => ({ listOutbox: m.listOutbox, cancelOutboxItem: m.cancelOutboxItem, retryOutboxItem: m.retryOutboxItem }));
+vi.mock("@/server/notifications/outbox-service", () => ({
+  listOutbox: m.listOutbox, cancelOutboxItem: m.cancelOutboxItem, retryOutboxItem: m.retryOutboxItem, listResendHolds: m.listResendHolds, resolveResendHold: m.resolveResendHold,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => { throw Object.assign(new Error("REDIRECT"), { to }); },
@@ -105,6 +110,7 @@ beforeEach(() => {
   m.searchOrders.mockResolvedValue(searchOk(NINE()));
   m.getLiveSwitch.mockResolvedValue({ ok: true, replay: false, message: "", order: null, detail: { live_enabled: false, changed_at: null, changed_by_name: null, reason: null } });
   m.listBankAccounts.mockResolvedValue({ ok: true, replay: false, message: "", order: null, detail: { items: [], default_id: null } });
+  m.listResendHolds.mockResolvedValue({ ok: true, replay: false, message: "", order: null, detail: { items: [] } }); // 12-12 보류 없음이 기본
 });
 
 describe("관리자 확인", () => {
@@ -276,8 +282,8 @@ describe("알림 대기열", () => {
   it("목록·상태 칩, 보낼 차례는 취소 상자, 실패는 다시 보내기 상자", async () => {
     m.listOutbox.mockResolvedValue(ok({
       items: [
-        { id: "a1", seq: 1042, kind: "admin.payment_reported", audience: "admins", recipient_name: null, order_id: "o1", campaign_id: CAMP, status: "pending", created_at: "2026-12-09T01:14:00Z", cancel_reason: null },
-        { id: "a2", seq: 1039, kind: "member.payment_mismatch", audience: "member", recipient_name: "박서윤", order_id: "o2", campaign_id: CAMP, status: "failed", created_at: "2026-12-09T00:05:00Z", cancel_reason: null },
+        { id: "a1", seq: 1042, kind: "admin.payment_reported", audience: "admins", recipient_name: null, order_id: "o1", campaign_id: CAMP, status: "pending", created_at: "2026-12-09T01:14:00Z", cancel_reason: null, resend_hold_at: null },
+        { id: "a2", seq: 1039, kind: "member.payment_mismatch", audience: "member", recipient_name: "박서윤", order_id: "o2", campaign_id: CAMP, status: "failed", created_at: "2026-12-09T00:05:00Z", cancel_reason: null, resend_hold_at: null },
       ],
       counts: { pending: 14, sent: 0, failed: 1, cancelled: 2 },
     }));
@@ -299,6 +305,132 @@ describe("알림 대기열", () => {
     expect(page).not.toContain("<small>");
     expect(page).toContain("보낼 차례 알림이 없습니다.");
   });
+
+  // 12-12 전송 확인 대기(Resend R3 보류, Codex-master msg_e1a6e4cfac27)
+  const HOLD_ID = "44444444-4444-4444-8444-444444444444";
+  const holdRow = (over: Record<string, unknown> = {}) => ({
+    id: HOLD_ID, kind: "member.payment_mismatch", audience: "member", order_id: "o9", campaign_id: CAMP, status: "failed", attempts: 2,
+    last_error: "IDEMPOTENCY_EXPIRED", first_sent_at: "2026-12-10T01:00:00Z", hold_at: "2026-12-11T02:30:00Z", created_at: "2026-12-10T00:58:00Z", ...over,
+  });
+  const listWith = (items: unknown[]) => ok({ items, counts: { pending: 3, sent: 5, failed: 1, cancelled: 0 } });
+
+  it("보류 없음: '전송 확인 필요' 칩·안내 없음(기존 칩 그대로)", async () => {
+    m.listOutbox.mockResolvedValue(listWith([]));
+    const page = await outbox();
+    expect(m.listResendHolds).toHaveBeenCalledWith({ actorId: ACTOR });
+    expect(page).not.toContain("전송 확인 필요");
+    expect(chipsOf(page)).toEqual(["*보낼 차례3", "실패1", "보냄5", "취소함0", "전체9"]);
+  });
+
+  it("보류 있음 + 실패 보기: 위 안내·칩 숫자, 보류 행은 일반 다시 보내기·취소 대신 확인 목록 링크(보류 아닌 실패는 그대로)", async () => {
+    m.listResendHolds.mockResolvedValue(ok({ items: [holdRow()] }));
+    m.listOutbox.mockResolvedValue(listWith([
+      { id: HOLD_ID, seq: 2001, kind: "member.payment_mismatch", audience: "member", recipient_name: "박서윤", order_id: "o9", campaign_id: CAMP, status: "failed", created_at: "2026-12-10T00:58:00Z", cancel_reason: null, resend_hold_at: "2026-12-11T02:30:00Z" },
+      { id: "a7", seq: 2002, kind: "admin.payment_reported", audience: "admins", recipient_name: null, order_id: "o8", campaign_id: CAMP, status: "failed", created_at: "2026-12-10T01:58:00Z", cancel_reason: null, resend_hold_at: null },
+    ]));
+    const page = await outbox("failed");
+    expect(m.listOutbox).toHaveBeenCalledWith({ actorId: ACTOR, status: "failed", limit: 200 });
+    expect(page).toContain("전송 확인이 필요한 알림 1건");
+    expect(page).toContain('href="/admin/participation/outbox?status=hold">전송 확인 필요 알림 보기');
+    expect(chipsOf(page)).toEqual(["보낼 차례3", "*실패1", "전송 확인 필요1", "보냄5", "취소함0", "전체9"]);
+    expect(summaries(page)).toEqual(["다시 보내기"]); // 보류 아닌 a7만
+    expect(page).toContain(`href="/admin/participation/outbox?status=hold#hold-${HOLD_ID}">전송 확인 필요 목록에서 처리`);
+    expect(page).toContain('name="id" value="a7"');
+    expect(page).not.toContain(`name="id" value="${HOLD_ID}"`);
+  });
+
+  it("'전송 확인 필요' 보기: 원인·처음 보낸 시각·멈춘 시각·보낸 횟수, 두 갈래 양식(결정 값·확인 표시 필수)", async () => {
+    m.listResendHolds.mockResolvedValue(ok({ items: [holdRow(), holdRow({ id: "55555555-5555-4555-8555-555555555555", kind: "admin.payment_reported", audience: "admins", last_error: "SOMETHING_ELSE", first_sent_at: null, attempts: null, campaign_id: null })] }));
+    m.listOutbox.mockResolvedValue(listWith([]));
+    const page = await outbox("hold");
+    expect(m.listOutbox).toHaveBeenCalledWith({ actorId: ACTOR, status: "failed", limit: 1 }); // 칩 숫자용
+    expect(chipsOf(page)).toEqual(["보낼 차례3", "실패1", "*전송 확인 필요2", "보냄5", "취소함0", "전체9"]);
+    expect(page).not.toContain("전송 확인이 필요한 알림 2건"); // 이 보기에서는 위 안내 대신 목록
+    expect(page).toContain(`id="hold-${HOLD_ID}"`);
+    expect(page).toContain("보류 원인: 처음 보낸 지 23시간이 지나도록 발송 결과를 확인하지 못했습니다.");
+    expect(page).toContain("처음 보낸 시각 2026-12-10 10:00 KST · 멈춘 시각 2026-12-11 11:30 KST · 보낸 횟수 2번");
+    expect(page).toContain("보류 원인: 발송 결과를 확인하지 못해 멈췄습니다(오류 코드 SOMETHING_ELSE).");
+    expect(page).toContain("처음 보낸 시각 기록 없음 · 멈춘 시각 2026-12-11 11:30 KST</p>");
+    expect(summaries(page)).toEqual(["받은 것 확인 → 알림 닫기", "받지 못함 확인 → 다시 보낼 차례", "받은 것 확인 → 알림 닫기", "받지 못함 확인 → 다시 보낼 차례"]);
+    expect(page).toContain('name="decision" value="delivered"');
+    expect(page).toContain('name="decision" value="resend"');
+    expect(page).toContain('<input type="checkbox" required="" name="ack" value="NOT_DELIVERED_CHECKED"/>');
+    expect((page.match(/name="ack"/g) ?? []).length).toBe(2); // resend 양식에만
+    expect(page).not.toContain("보낼 차례로 되돌리기"); // 일반 다시 보내기 없음
+    expect((page.match(/<label class="ds-pp-check ds-pp-check--wrap">/g) ?? []).length).toBe(2); // 좁은 칸에서 글을 체크 칸 아래로(320×200% 낱말 끊김 막기, 12-12 실측)
+    const css = readFileSync("src/styles/design.css", "utf8");
+    expect(css).toContain(".ds-pp-form label.ds-pp-check--wrap { flex-wrap: wrap; }");
+    expect(css).toContain(".ds-pp-form .ds-pp-check--wrap span { flex: 1 1 8em; min-width: 0; }");
+  });
+
+  it("보류 목록 읽기 실패: 오류 안내, 보류 보기는 보여 줄 수 없음 문장, 칩 숫자 없음", async () => {
+    m.listResendHolds.mockResolvedValue({ ok: false, code: "FORBIDDEN", status: 403, message: "승인된 관리자만 처리할 수 있습니다.", order: null, detail: null });
+    m.listOutbox.mockResolvedValue(listWith([]));
+    const page = await outbox("hold");
+    expect(page).toContain("전송 확인이 필요한 알림을 불러오지 못했습니다");
+    expect(page).toContain("승인된 관리자만 처리할 수 있습니다. 발송 결과를 확인하지 못해 멈춘 알림은 일반 다시 보내기로는 나가지 않습니다.");
+    expect(page).toContain("전송 확인이 필요한 알림을 보여 드릴 수 없습니다.");
+    expect(page).toMatch(/aria-current="page" href="\/admin\/participation\/outbox\?status=hold">전송 확인 필요<\/a>/);
+  });
+
+  it("실거래 꺼짐이면 보류도 꺼짐 안내만(따로 오류 안내 없음)", async () => {
+    m.listOutbox.mockResolvedValue(DISABLED);
+    m.listResendHolds.mockResolvedValue(DISABLED);
+    const page = await outbox();
+    expect(page).toContain("지금은 대기열을 불러오지 않습니다");
+    expect(page).not.toContain("전송 확인");
+  });
+
+  // 12-12 보완(Codex-master msg_12900edc6ca9, Codex-test msg_e00dc87850b1 재현): 보류 판정은 일반 목록의 서버 표식
+  const row = (id: string, status: string, extra: Record<string, unknown>) => ({
+    id, seq: 3000, kind: "admin.payment_reported", audience: "admins", recipient_name: null, order_id: "o1", campaign_id: CAMP, status, created_at: "2026-12-10T01:00:00Z", cancel_reason: null, ...extra,
+  });
+  const HOLD_FAIL = { ok: false, code: "INTERNAL", status: 500, message: "잠시 뒤 다시 시도해 주세요.", order: null, detail: null };
+
+  it("결함 재현: 보류 목록 읽기 실패여도 서버 표식이 보류면 일반 다시 보내기·취소 없음, 칩 숫자는 counts.resend_hold", async () => {
+    m.listResendHolds.mockResolvedValue(HOLD_FAIL);
+    m.listOutbox.mockResolvedValue(ok({
+      items: [row("h-fail", "failed", { resend_hold_at: "2026-12-11T02:30:00Z" }), row("h-pend", "pending", { resend_hold_at: "2026-12-11T03:30:00Z" }), row("c1", "failed", { resend_hold_at: null })],
+      counts: { pending: 1, sent: 0, failed: 2, cancelled: 0, resend_hold: 2 },
+    }));
+    const page = await outbox("all");
+    expect(page).toContain("전송 확인이 필요한 알림을 불러오지 못했습니다");
+    expect(summaries(page)).toEqual(["다시 보내기"]); // 보류 아닌 c1만
+    expect(page).toContain('name="id" value="c1"');
+    expect(page).not.toContain('name="id" value="h-fail"');
+    expect(page).not.toContain('name="id" value="h-pend"');
+    expect((page.match(/전송 확인 필요 목록에서 처리/g) ?? []).length).toBe(2);
+    expect(chipsOf(page)).toEqual(["보낼 차례1", "실패2", "전송 확인 필요2", "보냄0", "취소함0", "*전체3"]);
+  });
+
+  it("보류 목록에 없는(페이지 밖·늦게 멈춘) 알림도 서버 표식이 보류면 보류, 위 안내 숫자는 counts.resend_hold", async () => {
+    m.listOutbox.mockResolvedValue(ok({ items: [row("late", "failed", { resend_hold_at: "2026-12-12T01:00:00Z" })], counts: { pending: 0, sent: 0, failed: 1, cancelled: 0, resend_hold: 7 } }));
+    const page = await outbox("failed");
+    expect(summaries(page)).toEqual([]);
+    expect(page).toContain("전송 확인이 필요한 알림 7건");
+    expect(chipsOf(page)).toContain("전송 확인 필요7");
+  });
+
+  it("표식을 알 수 없는 응답(칸 없음): 실패·보낼 차례는 일반 다시 보내기·취소를 감추고 안내, 보냄·취소함은 그대로", async () => {
+    m.listOutbox.mockResolvedValue(ok({ items: [row("u1", "failed", {}), row("u2", "pending", {}), row("u3", "sent", {})], counts: { pending: 1, sent: 1, failed: 1, cancelled: 0 } }));
+    const page = await outbox("all");
+    expect(summaries(page)).toEqual([]);
+    expect((page.match(/전송 확인이 필요한 알림인지 확인하지 못해 다시 보내기·취소를 잠시 감췄습니다/g) ?? []).length).toBe(2);
+    expect(page).not.toContain("전송 확인이 필요한 알림 "); // 위 안내·칩은 없음(보류 근거 없음)
+    expect(chipsOf(page)).toEqual(["보낼 차례1", "실패1", "보냄1", "취소함0", "*전체3"]);
+  });
+
+  it("parseOutbox 보류 표식: 칸 있음·null·없음·이상한 값과 counts.resend_hold", async () => {
+    const { parseOutbox } = await import("@/app/admin/participation/_view/labels");
+    const r = parseOutbox({
+      items: [row("a", "failed", { resend_hold_at: "2026-12-11T02:30:00Z", resend_hold_first_sent_at: "2026-12-10T01:00:00Z" }), row("b", "failed", { resend_hold_at: null }), row("c", "failed", {}), row("d", "failed", { resend_hold_at: 5 })],
+      counts: { resend_hold: 3 },
+    });
+    expect(r.items.map((x) => x.hold)).toEqual(["held", "clear", "unknown", "unknown"]);
+    expect(r.items[0]?.holdFirstSentAt).toBe("2026-12-10T01:00:00Z");
+    expect(r.holdCount).toBe(3);
+    expect(parseOutbox({ items: [], counts: {} }).holdCount).toBeNull();
+  });
 });
 
 describe("서버 동작", () => {
@@ -311,10 +443,33 @@ describe("서버 동작", () => {
   it("승인 관리자가 아니면 Backend 함수를 부르지 않는다", async () => {
     m.viewer = { kind: "member", userId: "x", approval: "approved", roles: ["member"] };
     const a = await actions();
-    for (const run of [a.verifyPaymentAction, a.reopenRefundAction, a.recordLatePaymentAction, a.retryOutboxItemAction]) {
+    for (const run of [a.verifyPaymentAction, a.reopenRefundAction, a.recordLatePaymentAction, a.retryOutboxItemAction, a.resolveResendHoldAction]) {
       expect(await run(prev, fd({ orderId: ORDER, expectedVersion: "3", receivedKrw: "44000", id: "a1", reason: "r" }))).toEqual({ seq: 5, tone: "error", message: "승인된 관리자만 처리할 수 있습니다." });
     }
-    for (const f of [m.verifyPayment, m.reopenRefund, m.recordLatePayment, m.retryOutboxItem]) expect(f).not.toHaveBeenCalled();
+    for (const f of [m.verifyPayment, m.reopenRefund, m.recordLatePayment, m.retryOutboxItem, m.resolveResendHold]) expect(f).not.toHaveBeenCalled();
+  });
+
+  it("오래 열린 페이지에서 보류 알림 다시 보내기·취소: 서버 거절 문장을 그대로 보이고 이동하지 않음", async () => {
+    const a = await actions();
+    const held = { ok: false, code: "INVALID_TRANSITION", status: 409, message: "전송 확인이 필요한 알림입니다. 전송 확인 필요 목록에서 처리해 주세요.", order: null, detail: null };
+    m.retryOutboxItem.mockResolvedValue(held);
+    expect(await a.retryOutboxItemAction(prev, fd({ id: "h1", reason: "다시" }))).toEqual({ seq: 5, tone: "error", message: held.message });
+    m.cancelOutboxItem.mockResolvedValue(held);
+    expect(await a.cancelOutboxItemAction(prev, fd({ id: "h1", reason: "취소" }))).toEqual({ seq: 5, tone: "error", message: held.message });
+  });
+
+  it("전송 확인 처리: 세션 actorId·결정·사유·확인 표시를 그대로 넘기고 성공하면 보류 보기로, 실패는 서버 문장", async () => {
+    const a = await actions();
+    m.resolveResendHold.mockResolvedValue(done);
+    await expect(a.resolveResendHoldAction(prev, fd({ id: "h1", decision: "resend", reason: "전화로 확인", ack: "NOT_DELIVERED_CHECKED" }))).rejects.toMatchObject({ to: "/admin/participation/outbox?status=hold&notice=done" });
+    expect(m.resolveResendHold).toHaveBeenCalledWith({ actorId: ACTOR, id: "h1", decision: "resend", reason: "전화로 확인", ack: "NOT_DELIVERED_CHECKED" });
+    await expect(a.resolveResendHoldAction(prev, fd({ id: "h1", decision: "delivered", reason: "받았다고 함" }))).rejects.toMatchObject({ to: "/admin/participation/outbox?status=hold&notice=done" });
+    expect(m.resolveResendHold).toHaveBeenLastCalledWith({ actorId: ACTOR, id: "h1", decision: "delivered", reason: "받았다고 함", ack: null });
+    m.resolveResendHold.mockResolvedValue({ ok: false, code: "INVALID_TRANSITION", status: 409, message: "확인을 기다리는 알림이 아닙니다.", order: null, detail: null });
+    expect(await a.resolveResendHoldAction(prev, fd({ id: "h1", decision: "delivered", reason: "또" }))).toEqual({ seq: 5, tone: "error", message: "확인을 기다리는 알림이 아닙니다." });
+    m.resolveResendHold.mockResolvedValue(DISABLED);
+    expect((await a.resolveResendHoldAction(prev, fd({ id: "h1", decision: "delivered", reason: "또" }))).tone).toBe("warning");
+    expect(m.revalidatePath).toHaveBeenCalledWith("/admin/participation/outbox");
   });
 
   it("입금 확인: 금액 쉼표·원 제거, actorId는 세션, 실거래 꺼짐은 쉬운 말 경고", async () => {

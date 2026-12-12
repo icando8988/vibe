@@ -350,14 +350,15 @@ export function homeStats(p: ReturnType<typeof parseCampaigns>) {
 
 /* ── 알림 대기열 ── */
 
-export const OUTBOX_VIEWS: readonly { key: NotificationStatus | "all"; label: string }[] = [
+export const OUTBOX_VIEWS: readonly { key: NotificationStatus | "all" | "hold"; label: string }[] = [
   { key: "pending", label: "보낼 차례" },
   { key: "failed", label: "실패" },
+  { key: "hold", label: "전송 확인 필요" },
   { key: "sent", label: "보냄" },
   { key: "cancelled", label: "취소함" },
   { key: "all", label: "전체" },
 ];
-export const toOutboxView = (v: unknown): NotificationStatus | "all" =>
+export const toOutboxView = (v: unknown): NotificationStatus | "all" | "hold" =>
   (OUTBOX_VIEWS.find((x) => x.key === v)?.key ?? "pending");
 
 export interface OutboxItem {
@@ -371,9 +372,15 @@ export interface OutboxItem {
   status: string;
   createdAt: string | null;
   cancelReason: string | null;
+  /**
+   * 서버 판정 보류 표식(12-12, Codex-master msg_12900edc6ca9, Backend 계약 resend_hold_at).
+   * held: resend_hold_at 있음 / clear: 칸이 있고 null / unknown: 칸이 없음(옛 DB·응답 이상) → 화면은 일반 재시도·취소를 숨긴다.
+   */
+  hold: "held" | "clear" | "unknown";
+  holdFirstSentAt: string | null;
 }
 
-export function parseOutbox(detail: Record<string, unknown> | null): { items: OutboxItem[]; counts: Record<string, number> } {
+export function parseOutbox(detail: Record<string, unknown> | null): { items: OutboxItem[]; counts: Record<string, number>; holdCount: number | null } {
   const rows = detail && Array.isArray(detail.items) ? detail.items : [];
   const items: OutboxItem[] = [];
   for (const r of rows) {
@@ -391,12 +398,59 @@ export function parseOutbox(detail: Record<string, unknown> | null): { items: Ou
       campaignId: str(r.campaign_id),
       createdAt: str(r.created_at),
       cancelReason: str(r.cancel_reason),
+      hold: !("resend_hold_at" in r) ? "unknown" : r.resend_hold_at === null ? "clear" : str(r.resend_hold_at) ? "held" : "unknown",
+      holdFirstSentAt: str(r.resend_hold_first_sent_at),
     });
   }
   const c = detail && isObj(detail.counts) ? detail.counts : {};
   const pending = int(c.pending) ?? 0, failed = int(c.failed) ?? 0, sent = int(c.sent) ?? 0, cancelled = int(c.cancelled) ?? 0;
   const counts: Record<string, number> = { pending, failed, sent, cancelled, all: pending + failed + sent + cancelled };
-  return { items, counts };
+  return { items, counts, holdCount: int(c.resend_hold) };
+}
+
+/** 전송 확인 대기(보류) 알림 한 줄(listResendHolds detail.items, Resend R3). 받는 사람 주소는 오지 않는다. */
+export interface ResendHoldItem {
+  id: string;
+  kindLabel: string;
+  audience: "admins" | "member";
+  orderId: string | null;
+  campaignId: string | null;
+  status: string;
+  attempts: number | null;
+  lastError: string | null;
+  firstSentAt: string | null;
+  holdAt: string | null;
+  createdAt: string | null;
+}
+
+export function parseResendHolds(detail: Record<string, unknown> | null): ResendHoldItem[] {
+  const rows = detail && Array.isArray(detail.items) ? detail.items : [];
+  const items: ResendHoldItem[] = [];
+  for (const r of rows) {
+    if (!isObj(r)) continue;
+    const id = str(r.id), status = str(r.status), kind = str(r.kind);
+    if (!id || !status || !kind) continue;
+    const known = (NOTIFICATION_KINDS as Record<string, { label: string } | undefined>)[kind];
+    items.push({
+      id, status,
+      kindLabel: known?.label ?? kind,
+      audience: r.audience === "admins" ? "admins" : "member",
+      orderId: str(r.order_id),
+      campaignId: str(r.campaign_id),
+      attempts: int(r.attempts),
+      lastError: str(r.last_error),
+      firstSentAt: str(r.first_sent_at),
+      holdAt: str(r.hold_at),
+      createdAt: str(r.created_at),
+    });
+  }
+  return items;
+}
+
+/** 보류 원인(DB last_error 코드)을 쉬운 말로. 모르는 코드는 코드 그대로 덧붙인다. */
+export function holdCauseText(code: string | null): string {
+  if (code === "IDEMPOTENCY_EXPIRED") return "처음 보낸 지 23시간이 지나도록 발송 결과를 확인하지 못했습니다. 같은 메일이 두 번 가지 않도록 자동으로 다시 보내지 않고 멈췄습니다.";
+  return code ? `발송 결과를 확인하지 못해 멈췄습니다(오류 코드 ${code}).` : "발송 결과를 확인하지 못해 멈췄습니다.";
 }
 
 /** 환불 계좌 보기 단추를 둘 환불 단계(서버 participation_admin_get_refund_account가 계좌를 주는 단계와 같음) */

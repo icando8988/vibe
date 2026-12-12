@@ -14,7 +14,7 @@ import {
   cancelOrder, closeShortfall, getRefundAccount, recordLatePayment, refundStep, rejectReport, reopenRefund, saveBankAccount, setCampaignAccount, setLiveSwitch,
   verifyPayment, type AdminOutcome,
 } from "@/server/participations/admin-service";
-import { cancelOutboxItem, retryOutboxItem } from "@/server/notifications/outbox-service";
+import { cancelOutboxItem, resolveResendHold, retryOutboxItem } from "@/server/notifications/outbox-service";
 import type { PpFormState, RefundAccountState } from "./_view/form-state";
 import { kst, ORDER_VIEWS } from "./_view/labels";
 
@@ -131,6 +131,14 @@ export async function retryOutboxItemAction(prev: PpFormState, fd: FormData): Pr
   if (!actor) return denied(prev);
   const out = await retryOutboxItem({ actorId: actor, id: text(fd, "id"), reason: text(fd, "reason") });
   return finish(out, prev, `${BASE}/outbox`, "status=failed&");
+}
+
+/** 전송 확인 대기(보류) 처리: decision = delivered(받음 확인 → 닫기) | resend(받지 못함 확인 → 새로 보낼 차례, 확인 표시 필수). 일반 다시 보내기와 다른 경로. */
+export async function resolveResendHoldAction(prev: PpFormState, fd: FormData): Promise<PpFormState> {
+  const actor = await actorId();
+  if (!actor) return denied(prev);
+  const out = await resolveResendHold({ actorId: actor, id: text(fd, "id"), decision: text(fd, "decision"), reason: text(fd, "reason"), ack: text(fd, "ack") || null });
+  return finish(out, prev, `${BASE}/outbox`, "status=hold&");
 }
 
 /**

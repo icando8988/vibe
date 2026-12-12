@@ -995,6 +995,9 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 p.ds-pp-account-number { margin: 0; font-weight: 650; }
 .ds-pp-form label.ds-pp-check { display: flex; align-items: center; gap: .55rem; min-height: 44px; font-weight: 600; cursor: pointer; }
 .ds-pp-form .ds-pp-check input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; }
+/* 12-12 전송 확인 대기: 확인 표시 글이 길어 좁은 칸(320×200%)에서 낱말 중간이 끊기면 글을 체크 칸 아래 줄 전체 폭으로 */
+.ds-pp-form label.ds-pp-check--wrap { flex-wrap: wrap; }
+.ds-pp-form .ds-pp-check--wrap span { flex: 1 1 8em; min-width: 0; }
 .ds-pp-form select { min-width: 0; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--ds-muted); border-radius: 10px; background: var(--ds-paper); color: var(--ds-ink); font: inherit; }
 .ds-pp-row-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ds-pp-locked { display: grid; gap: .6rem; justify-items: start; }
