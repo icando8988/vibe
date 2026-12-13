@@ -33,7 +33,7 @@ describe("어두운 바탕 위 안내·빈 목록 글", () => {
 describe("새 글·수정 폼(PostForm) 칸 이름·게시 방식", () => {
   const f = read("src/kits/threads/components/posts/PostForm.tsx");
   it("칸 이름 3개는 neutral-300", () => {
-    for (const t of ["게시글 내용</label>", "이미지 & 캐러셀 (최대 20장)</label>", "게시방식 결정</label>"]) {
+    for (const t of ["게시글 내용</label>", "이미지 & 캐러셀 (최대 20장, 한 장", "게시방식 결정</label>"]) {
       const line = f.split("\n").find((l) => l.includes(t)) ?? "";
       expect(line).toContain("text-neutral-300");
       expect(line).not.toContain("text-neutral-700");
@@ -45,7 +45,7 @@ describe("새 글·수정 폼(PostForm) 칸 이름·게시 방식", () => {
   });
   it("어두운 바탕 위 경고 2곳(계정 없음·업로드 오류)은 red-400, 흰 카드 안 오류 글은 그대로", () => {
     expect(f).toContain('<p className="mt-2 text-xs text-red-400">');
-    expect(f).toContain('{uploadError && <p className="mt-1 text-xs text-red-400">{uploadError}</p>}');
+    expect(f).toContain('{uploadError && <p className="mt-1 text-xs text-red-400" role="alert">{uploadError}</p>}');
     expect(f).toContain('{aiError && <p className="text-xs text-red-600">{aiError}</p>}');
     expect(f).toContain('{imageGenError && <p className="text-xs text-red-600">{imageGenError}</p>}');
   });

@@ -5,9 +5,11 @@
  *   올린 경로는 원문 저장 때 images로 보낸다. 대표 사진은 하나(굵은 테두리).
  * - 본문은 HTML로 적는다. 서버가 저장할 때 허용 태그만 남긴다(계약 3절).
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { LibraryPicker } from "@/components/library/LibraryPicker";
 import { HubForm } from "./hub-form";
 import type { HubAction, PrepareUpload } from "./form-state";
+import type { importLibraryDocument } from "../_source/library-actions";
 
 export type EditorImage = { path: string; alt?: string; url: string | null };
 export type EditorValue = { itemId: string | null; version: number | null; title: string; summary: string; bodyHtml: string; tags: string; linkUrl: string; images: EditorImage[]; coverIndex: number | null };
@@ -26,11 +28,38 @@ async function put(url: string, file: File): Promise<boolean> {
 }
 
 /** channel: 채널 입구에서 시작한 새 원문(티스토리·워드프레스)만. 저장 서버 동작이 허용 목록으로 다시 확인한다. */
-export function ItemEditor({ value, save, prepareUpload, channel }: { value: EditorValue; save: HubAction; prepareUpload: PrepareUpload; channel?: "tistory" | "wordpress" }) {
+export function ItemEditor({ value, save, prepareUpload, importDocument, channel }: { value: EditorValue; save: HubAction; prepareUpload: PrepareUpload; importDocument?: typeof importLibraryDocument; channel?: "tistory" | "wordpress" }) {
   const [images, setImages] = useState<EditorImage[]>(value.images);
   const [cover, setCover] = useState<number | null>(value.coverIndex);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const bodyField = useRef<HTMLTextAreaElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [documentMessage, setDocumentMessage] = useState<{ text: string; error?: boolean } | null>(null);
+
+  async function addDocument(id: string) {
+    if (!importDocument || importing) return;
+    setImporting(true);
+    setDocumentMessage(null);
+    try {
+      const doc = await importDocument(id);
+      if (!doc.ok) {
+        setDocumentMessage({ text: doc.message, error: true });
+        return;
+      }
+      const body = bodyField.current;
+      if (!body) return;
+      body.value = body.value.trim() ? `${body.value}\n\n${doc.bodyHtml}` : doc.bodyHtml;
+      const title = titleField.current;
+      if (title && !title.value.trim()) title.value = doc.title;
+      setDocumentMessage({ text: "문서의 글을 본문에 넣었습니다." });
+    } catch {
+      setDocumentMessage({ text: "문서를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요.", error: true });
+    } finally {
+      setImporting(false);
+    }
+  }
 
   const onFiles = async (files: FileList | null) => {
     if (!files || !files.length) return;
@@ -42,8 +71,10 @@ export function ItemEditor({ value, save, prepareUpload, channel }: { value: Edi
     const added: EditorImage[] = [];
     for (const f of list) {
       if (!TYPES.includes(f.type)) { setMsg("사진은 JPG·PNG·WEBP·GIF만 올릴 수 있습니다."); continue; }
+      if (f.size === 0) { setMsg("내용이 없는 사진은 올릴 수 없습니다."); continue; }
       if (f.size > MAX_BYTES) { setMsg("사진 한 장은 10MB까지입니다."); continue; }
-      const prep = await prepareUpload({ contentType: f.type, size: f.size });
+      const prep = await prepareUpload({ contentType: f.type, size: f.size }).catch(() => null);
+      if (!prep) { setMsg("사진 올리기를 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요."); continue; }
       if (!prep.ok) { setMsg(prep.message); continue; }
       if (await put(prep.signedUrl, f)) added.push({ path: prep.path, url: URL.createObjectURL(f) });
       else setMsg("사진을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.");
@@ -71,16 +102,24 @@ export function ItemEditor({ value, save, prepareUpload, channel }: { value: Edi
     hidden.expectedVersion = String(value.version ?? "");
   }
 
-  return (
+  return (<>
+    {importDocument ? (
+      <div>
+        <LibraryPicker target="doc" theme="light" label="자료실 문서 불러오기" disabled={importing || busy} onPicked={addDocument}
+          documentNote="고른 문서의 앞 4,000자를 원문 본문 끝에 추가합니다." />
+        {importing ? <p role="status">문서의 글을 불러오는 중입니다…</p> : null}
+        {documentMessage ? <p role={documentMessage.error ? "alert" : "status"}>{documentMessage.text}</p> : null}
+      </div>
+    ) : null}
     <HubForm action={save} hidden={hidden}>
       <label>제목 <span className="ds-pp-hint">(1~200자)</span>
-        <input type="text" name="title" defaultValue={value.title} maxLength={200} required />
+        <input ref={titleField} type="text" name="title" defaultValue={value.title} maxLength={200} required />
       </label>
       <label>짧은 소개 <span className="ds-pp-hint">(300자까지, 인스타 캡션과 쓰레드 글의 바탕)</span>
         <textarea name="summary" defaultValue={value.summary} maxLength={300} />
       </label>
       <label>본문 <span className="ds-pp-hint">(HTML로 적기, 저장할 때 허용 태그만 남김)</span>
-        <textarea name="bodyHtml" className="ds-ph-editor" defaultValue={value.bodyHtml} required rows={10} />
+        <textarea ref={bodyField} name="bodyHtml" className="ds-ph-editor" defaultValue={value.bodyHtml} required rows={10} />
       </label>
       <label>태그 <span className="ds-pp-hint">(쉼표로 나눔, 30개까지, 각 30자)</span>
         <input type="text" name="tags" defaultValue={value.tags} />
@@ -114,7 +153,7 @@ export function ItemEditor({ value, save, prepareUpload, channel }: { value: Edi
       <label>원문 링크 <span className="ds-pp-hint">(https만, 비워도 됨)</span>
         <input type="url" name="linkUrl" defaultValue={value.linkUrl} pattern="https://.+" />
       </label>
-      <button className="ds-button ds-button--secondary" type="submit" disabled={busy}>{value.itemId ? "원문 저장" : "원문 만들기"}</button>
+      <button className="ds-button ds-button--secondary" type="submit" disabled={busy || importing}>{value.itemId ? "원문 저장" : "원문 만들기"}</button>
     </HubForm>
-  );
+  </>);
 }

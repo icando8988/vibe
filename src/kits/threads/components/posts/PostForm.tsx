@@ -11,8 +11,7 @@ import { FreePhotoPicker } from "@/kits/threads/components/posts/FreePhotoPicker
 import type { ThreadsTone } from "@/kits/threads/lib/ai/generator";
 import { LibraryPicker } from "@/components/library/LibraryPicker";
 import { KeepInLibrary } from "@/components/library/KeepInLibrary";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+import { THREADS_IMAGE_LIMIT_MB, threadsImageSizeError } from "@/kits/threads/lib/threads/imageUpload";
 
 type PublishMode = "draft" | "schedule" | "now";
 type Tone = ThreadsTone;
@@ -120,8 +119,9 @@ export function PostForm({
           setUploadError("이미지 또는 동영상 파일만 업로드할 수 있습니다.");
           continue;
         }
-        if (file.size > MAX_IMAGE_BYTES) {
-          setUploadError("각 이미지 크기는 5MB를 넘을 수 없습니다.");
+        const sizeError = threadsImageSizeError(file.size);
+        if (sizeError) {
+          setUploadError(sizeError);
           continue;
         }
 
@@ -557,7 +557,7 @@ export function PostForm({
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-300">이미지 & 캐러셀 (최대 20장)</label>
+        <label className="mb-1 block text-sm font-medium text-neutral-300">이미지 & 캐러셀 (최대 20장, 한 장 {THREADS_IMAGE_LIMIT_MB}MB)</label>
 
         <div className="mb-2 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <label className="block text-sm font-medium text-neutral-700">
@@ -674,7 +674,7 @@ export function PostForm({
         </div>
         <input type="hidden" name="imageUrl" value={imageUrls.join(",")} />
         <input type="hidden" name="videoFileName" value={videoFileName} />
-        {uploadError && <p className="mt-1 text-xs text-red-400">{uploadError}</p>}
+        {uploadError && <p className="mt-1 text-xs text-red-400" role="alert">{uploadError}</p>}
 
         {imageUrls.length > 0 && (
           <div className="mt-3 space-y-2">

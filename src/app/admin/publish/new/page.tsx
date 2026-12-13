@@ -9,6 +9,7 @@ import { createKitPostAction, sourcePickAction } from "../source-actions";
 import { failToSourceError, isHubPickChannel, isKitChannel, kitPostsFor, parsePickQuery } from "../_source/form";
 import { HubDraftConfirmView, PickImagesView, PickSourceView } from "../_source/pick-view";
 import { ItemEditor } from "../_view/item-editor";
+import { importLibraryDocument } from "../_source/library-actions";
 import { publishGate, SubMain } from "../_view/shell";
 
 /**
@@ -56,6 +57,7 @@ export default async function NewPublishItemPage({ searchParams }: { searchParam
             value={{ itemId: null, version: null, title: "", summary: "", bodyHtml: "", tags: "", linkUrl: "", images: [], coverIndex: null }}
             save={saveItemAction}
             prepareUpload={prepareUploadAction}
+            importDocument={importLibraryDocument}
             channel={pick.channel}
           />
         </section>

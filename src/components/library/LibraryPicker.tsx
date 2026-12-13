@@ -21,6 +21,7 @@ export function LibraryPicker({
   remaining,
   label,
   theme,
+  documentNote,
 }: {
   target: LibraryKitTarget | "doc";
   /** 그림: (키트 공개 주소) / 문서: (자료 id, 제목) */
@@ -31,6 +32,7 @@ export function LibraryPicker({
   label?: string;
   /** 색을 직접 정함(없으면 대상으로 판단). 쓰레드 글쓰기의 문서 고르기는 흰 화면이라 light(묶음 C 2단계) */
   theme?: "light" | "dark";
+  documentNote?: string;
 }) {
   const ids = useId();
   // 어두운 키트(인스타 피드·카드뉴스)는 옆 「무료 사진」 단추(BTN_GHOST)와 같은 색·폭(Design 12-07). 쓰레드는 옆 단추도 흰색, 블로그는 흰 편집기라 기본.
@@ -127,7 +129,7 @@ export function LibraryPicker({
         </form>
         <p className={styles.note}>
           {doc
-            ? "내 자료실 문서만 보입니다. 고른 문서의 글(앞 4,000자)을 문구 AI에 참고 자료로 함께 넘깁니다(txt·md 2MB, pdf·docx·pptx·xlsx 20MB 이하, pdf는 앞 20쪽)."
+            ? documentNote ?? "내 자료실 문서만 보입니다. 고른 문서의 글(앞 4,000자)을 문구 AI에 참고 자료로 함께 넘깁니다(txt·md 2MB, pdf·docx·pptx·xlsx 20MB 이하, pdf는 앞 20쪽)."
             : "내 자료실 그림만 보입니다. 고르면 이 프로그램용으로 한 장 복사해 넣습니다(jpg·png·webp)."}
         </p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
