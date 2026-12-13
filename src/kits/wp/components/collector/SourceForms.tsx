@@ -83,7 +83,7 @@ export function PerplexitySource({ collecting, busy, collect, ready, modeLabel, 
       </div>
       <p className="text-[11px] text-[color:var(--muted)]">※ 본인 Perplexity API 키(pplx-…)가 필요합니다(유료, 회원님 키로 청구).{SHARED_NOTE && ` ${SHARED_NOTE}에 등록한 키를 그대로 씁니다.`}</p>
       {modeLabel && (
-        <p className="text-xs text-[color:var(--muted)]">검색 방식: {modeLabel} · <Link href="/admin/automation/wp/settings" onClick={onGoSettings} className="font-bold text-[color:var(--wp)] underline">설정에서 변경</Link></p>
+        <p className="text-xs text-[color:var(--muted)]">검색 방식: {modeLabel} · <Link href="/admin/automation/wp/settings" onClick={onGoSettings} className="wp-inline-link font-bold text-[color:var(--wp)]">설정에서 변경</Link></p>
       )}
     </form>
   );

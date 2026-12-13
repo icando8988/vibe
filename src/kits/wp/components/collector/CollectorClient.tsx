@@ -340,8 +340,8 @@ export function CollectorClient() {
           {message.type === "success" ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-green-600" /> : <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />}
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{message.text}</p>
-            {message.needKey && <p className="mt-1.5 text-xs">키 등록이 필요하신가요? <a href={KEYS_URL} target="_blank" rel="noreferrer" className="font-bold underline">{KEYS_LABEL} ↗</a> · <Link href="/admin/automation/wp/settings" className="font-bold underline">⚙️ AI 키·모델에서 상태 보기</Link></p>}
-            {message.perplexitySettings && <p className="mt-1.5 text-xs"><Link href="/admin/automation/wp/settings" onClick={savePerplexityDraft} className="font-bold underline">설정에서 Perplexity 확인하기</Link></p>}
+            {message.needKey && <p className="mt-1.5 text-xs">키 등록이 필요하신가요? <a href={KEYS_URL} target="_blank" rel="noreferrer" className="wp-inline-link font-bold">{KEYS_LABEL} ↗</a> · <Link href="/admin/automation/wp/settings" className="wp-inline-link font-bold">⚙️ AI 키·모델에서 상태 보기</Link></p>}
+            {message.perplexitySettings && <p className="mt-1.5 text-xs"><Link href="/admin/automation/wp/settings" onClick={savePerplexityDraft} className="wp-inline-link font-bold">설정에서 Perplexity 확인하기</Link></p>}
           </div>
         </div>
       )}

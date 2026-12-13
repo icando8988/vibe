@@ -46,19 +46,19 @@ function MenuBody({ email, onNavigate }: { email: string; onNavigate?: () => voi
   return (
     <>
       <nav className="min-h-0 shrink overflow-y-auto pr-1">
-        <Link href={OVERVIEW_ITEM.href} onClick={onNavigate} className={itemCls(isOn(OVERVIEW_ITEM.href))}>
+        <Link href={OVERVIEW_ITEM.href} onClick={onNavigate} aria-current={isOn(OVERVIEW_ITEM.href) ? "page" : undefined} className={itemCls(isOn(OVERVIEW_ITEM.href))}>
           <span>{OVERVIEW_ITEM.icon}</span>
           <span>{OVERVIEW_ITEM.label}</span>
         </Link>
 
-        <p className="mt-4 px-3 text-[10px] font-extrabold tracking-wider text-sky-300/70">매일 하는 일</p>
+        <p className="mt-4 px-3 text-xs font-extrabold tracking-wider text-sky-200">매일 하는 일</p>
         <ol className="relative mt-1.5">
           <span className="absolute bottom-6 left-[25px] top-6 w-0.5 bg-white/15" aria-hidden />
           {FLOW_STEPS.map((s) => {
             const on = isOn(s.href);
             return (
               <li key={s.href} className="relative">
-                <Link href={s.href} onClick={onNavigate} className={itemCls(on)}>
+                <Link href={s.href} onClick={onNavigate} aria-current={on ? "page" : undefined} className={itemCls(on)}>
                   <span
                     className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
                       on ? "bg-[#166534] text-white" : "bg-sky-200 text-[#0f2a4a]"
@@ -68,7 +68,7 @@ function MenuBody({ email, onNavigate }: { email: string; onNavigate?: () => voi
                   </span>
                   <span className="min-w-0">
                     <span className="block">{s.icon} {s.label}</span>
-                    <span className={`block text-[11px] font-medium ${on ? "text-slate-500" : "text-sky-200/70"}`}>{s.description}</span>
+                    <span className="wp-sidebar-description block text-xs font-medium">{s.description}</span>
                   </span>
                 </Link>
               </li>
@@ -81,12 +81,12 @@ function MenuBody({ email, onNavigate }: { email: string; onNavigate?: () => voi
         {UTILITY_ITEMS.map((u) => {
           const on = isOn(u.href);
           return (
-            <Link key={u.href} href={u.href} onClick={onNavigate} className={itemCls(on)}>
+            <Link key={u.href} href={u.href} onClick={onNavigate} aria-current={on ? "page" : undefined} className={itemCls(on)}>
               <span>{u.icon}</span>
               <span className="min-w-0">
                 <span className="block">{u.label}</span>
                 {u.description && (
-                  <span className={`block text-[11px] font-medium ${on ? "text-slate-500" : "text-sky-200/70"}`}>{u.description}</span>
+                  <span className="wp-sidebar-description block text-xs font-medium">{u.description}</span>
                 )}
               </span>
             </Link>
@@ -98,7 +98,7 @@ function MenuBody({ email, onNavigate }: { email: string; onNavigate?: () => voi
         <p className="truncate text-xs text-sky-100" title={email}>{email}</p>
         <button
           type="submit"
-          className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/25 px-2.5 py-1 text-xs font-semibold text-sky-100 hover:bg-white/10"
+          className="wp-sidebar-signout mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
         >
           <LogOut className="h-3 w-3" /> 로그아웃
         </button>
@@ -113,7 +113,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
   return (
     <>
       {/* 데스크톱 좌측 바 */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-[#0f2a4a] px-3 py-5 text-white md:flex">
+      <aside className="wp-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-[#0f2a4a] px-3 py-5 text-white md:flex">
         <div className="shrink-0 px-3">
           <Brand />
           {PROGRAMS_URL && (
@@ -128,7 +128,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
       </aside>
 
       {/* 휴대폰 위쪽 바(☰) */}
-      <header className="sticky top-0 z-40 bg-[#0f2a4a] text-white shadow-lg md:hidden">
+      <header className="wp-sidebar sticky top-0 z-40 bg-[#0f2a4a] text-white shadow-lg md:hidden">
         <div className="flex items-center gap-3 px-4 py-3">
           <Brand compact />
           <button

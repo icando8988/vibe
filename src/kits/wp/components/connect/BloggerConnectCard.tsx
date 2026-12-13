@@ -4,6 +4,7 @@
 // 구글 블로그 연결 4단계: 1) 구글 앱 키(유튜브용과 같은 키) 2) 구글 콘솔에 리디렉션 주소·Blogger API 3) 구글 연결 4) 올릴 블로그 고르기
 const openGuide = () => window.open(GOOGLE_APP_GUIDE_URL, "platform-guide-popup", "width=720,height=860,scrollbars=yes,resizable=yes");
 import { useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { SITE_URL, KEYS_URL, KEYS_LABEL, GOOGLE_APP_GUIDE_URL } from "@/kits/wp/lib/deployment";
 
 type Blog = { id: string; name: string; url: string };
@@ -79,30 +80,30 @@ export function BloggerConnectCard({ initial, result }: { initial: BloggerInitia
 
   const step = (n: number, done: boolean, title: string, body: React.ReactNode) => (
     <li className="flex gap-3">
-      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black text-white ${done ? "bg-[color:var(--launch)]" : "bg-slate-400"}`}>{done ? "✓" : n}</span>
-      <div className="text-sm"><p className="font-extrabold">{title}</p><div className="mt-0.5 text-[color:var(--muted)]">{body}</div></div>
+      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black text-white ${done ? "bg-[color:var(--launch)]" : "bg-slate-600"}`}>{done ? "✓" : n}</span>
+      <div className="min-w-0 text-sm leading-relaxed"><p className="font-extrabold">{title}</p><div className="mt-0.5 text-[color:var(--muted)]">{body}</div></div>
     </li>
   );
 
   return (
-    <div className="lp-card" style={{ boxShadow: "inset 0 8px 0 var(--blogger), 0 8px 26px rgba(15,42,74,.09)" }}>
+    <div className="lp-card min-w-0" style={{ boxShadow: "inset 0 8px 0 var(--blogger), 0 8px 26px rgba(15,42,74,.09)" }}>
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <h2 className="text-lg font-black">🅑 구글 블로그 연결</h2>
         {state.connected ? (state.needsReconnect ? <span className="lp-tag lp-tag-warn">다시 연결 필요</span> : <span className="lp-tag lp-tag-ok">연결됨</span>) : <span className="lp-tag lp-tag-idle">연결 전</span>}
       </div>
 
       <ol className="mt-4 space-y-3">
-        {step(1, state.hasApp, "구글 앱 키 등록", state.hasApp ? "등록돼 있습니다(유튜브 자동화와 같은 키)." : <>본인 구글 OAuth 앱의 Client ID·Secret을 <a href={KEYS_URL} target="_blank" rel="noreferrer" className="font-bold text-[color:var(--wp)] underline">{KEYS_LABEL}</a>에 넣어 주세요.</>)}
+        {step(1, state.hasApp, "구글 앱 키 등록", state.hasApp ? "등록돼 있습니다(유튜브 자동화와 같은 키)." : <>본인 구글 OAuth 앱의 Client ID·Secret을 <a href={KEYS_URL} target="_blank" rel="noreferrer" className="wp-inline-link font-bold">{KEYS_LABEL}<ExternalLink aria-hidden="true" focusable="false" className="wp-inline-link-icon" /></a>에 넣어 주세요.</>)}
         {step(2, state.connected, "구글 콘솔 설정(처음 한 번)", <>Blogger API를 켜고, 승인된 리디렉션 주소에 아래 주소를 추가합니다.<br />
-          <code className="mt-1 inline-block break-all rounded bg-[color:var(--surface-soft)] px-1.5 py-0.5 text-xs">{REDIRECT}</code>{" "}
-          <button type="button" onClick={copy} className="text-xs font-bold text-[color:var(--wp)] underline">{copied ? "복사됨" : "복사"}</button></>)}
+          <code className="wp-connect-address mt-1 block rounded bg-[color:var(--surface-soft)] px-2 py-1">{REDIRECT}</code>
+          <button type="button" onClick={copy} className="wp-connect-action mt-1 text-sm font-bold">{copied ? "복사됨" : "복사"}</button></>)}
         {step(3, state.connected && !state.needsReconnect, "구글 연결", state.connected ? <>{state.email ?? "구글 계정"} 으로 연결돼 있습니다.</> : "동의 화면에서 블로그 권한을 허용해 주세요.")}
-        {step(4, state.connected && !!state.blog, "올릴 블로그 고르기", state.connected && state.blog ? <a href={state.blog.url} target="_blank" rel="noreferrer" className="font-bold text-[color:var(--blogger)] underline">{state.blog.name}</a> : "연결 뒤 내 블로그 목록에서 고릅니다.")}
+        {step(4, state.connected && !!state.blog, "올릴 블로그 고르기", state.connected && state.blog ? <a href={state.blog.url} target="_blank" rel="noreferrer" className="wp-inline-link font-bold">{state.blog.name}<ExternalLink aria-hidden="true" focusable="false" className="wp-inline-link-icon" /></a> : "연결 뒤 내 블로그 목록에서 고릅니다.")}
       </ol>
 
-      <div className="mt-3 space-y-2 rounded-xl bg-[color:var(--surface-soft)] px-3 py-2.5 text-xs">
+      <div className="mt-3 space-y-2 rounded-xl bg-[color:var(--surface-soft)] px-3 py-2.5 text-sm leading-relaxed">
         <p>구글 앱이 아직 없으면 내 구글 계정으로 직접 만듭니다(유튜브·구글 블로그 공용, 이 프로그램은 <b>Blogger API v3</b>도 켜야 합니다).</p>
-        <button type="button" onClick={openGuide} className="font-bold text-[color:var(--wp)] underline">📘 내 구글 앱 만들기(공용 매뉴얼) ↗</button>
+        <button type="button" onClick={openGuide} className="wp-connect-action font-bold">📘 내 구글 앱 만들기(공용 매뉴얼) ↗</button>
         <p className="rounded-lg bg-amber-50 px-2 py-1.5 text-amber-900">⚠️ 구글 앱이 <b>「테스트 중」</b>이면 연결이 <b>7일마다 끊깁니다.</b> 테스트 사용자 등록만으로는 유지되지 않으니, 구글 콘솔 「대상 → 앱 게시」로 프로덕션으로 바꾼 뒤 다시 연결해 주세요.</p>
       </div>
 

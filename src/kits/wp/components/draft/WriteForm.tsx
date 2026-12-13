@@ -74,10 +74,10 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
             <SourceEvidence source={source.source} />
           </div>
         ) : sourceError ? (
-          <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {sourceError} <Link href="/admin/automation/wp/collector" className="font-bold underline">글 수집으로 가기</Link></p>
+          <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">⚠️ {sourceError} <Link href="/admin/automation/wp/collector" className="wp-inline-link font-bold">글 수집으로 가기</Link></p>
         ) : <p className="text-xs text-[color:var(--muted)]">글감을 불러오는 중…</p>)}
         {!hasKey && (
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">🔑 원고를 만들려면 본인 Anthropic(Claude) API 키가 필요합니다. <a href={KEYS_URL} target="_blank" rel="noreferrer" className="font-bold underline">{KEYS_LABEL}</a>에서 한 번만 넣어 주세요.</p>
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">🔑 원고를 만들려면 본인 Anthropic(Claude) API 키가 필요합니다. <a href={KEYS_URL} target="_blank" rel="noreferrer" className="wp-inline-link font-bold">{KEYS_LABEL}</a>에서 한 번만 넣어 주세요.</p>
         )}
         <label className={label}>주제 *
           <input className={field} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="예: 초보자를 위한 겨울 캠핑 장비 준비" maxLength={200} required />
@@ -100,8 +100,8 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
             <button type="button" className={chip(platform === "wordpress")} onClick={() => setPlatform("wordpress")}>🅦 워드프레스{connected.wordpress ? "" : " (연결 전)"}</button>
             <button type="button" className={chip(platform === "blogger")} onClick={() => setPlatform("blogger")}>🅑 구글 블로그{connected.blogger ? "" : " (연결 전)"}</button>
           </div>
-          {!connected.wordpress && platform === "wordpress" && <p>워드프레스 연결이 필요합니다. <Link href="/admin/publish/settings">발행 허브에서 연결</Link></p>}
-          {!connected.blogger && platform === "blogger" && <p>구글 블로그 연결이 필요합니다. <Link href="/admin/automation/wp/connect">블로그 연결에서 연결</Link></p>}
+          {!connected.wordpress && platform === "wordpress" && <p>워드프레스 연결이 필요합니다. <Link className="wp-inline-link" href="/admin/publish/settings">발행 허브에서 연결</Link></p>}
+          {!connected.blogger && platform === "blogger" && <p>구글 블로그 연결이 필요합니다. <Link className="wp-inline-link" href="/admin/automation/wp/connect">블로그 연결에서 연결</Link></p>}
         </div>
         <div>
           <p className={label}>글 언어</p>
@@ -125,7 +125,7 @@ export function WriteForm({ hasKey, connected, sourceId = null }: { hasKey: bool
         {busy && <p className="text-xs text-[color:var(--muted)]">창을 닫지 마세요. 끝나면 편집 화면으로 넘어갑니다. 다시 누르지 않아도 됩니다.</p>}
         {error && (
           <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">⚠️ {error.text}
-            {error.needKey && <> <a href={KEYS_URL} target="_blank" rel="noreferrer" className="underline">키 등록하러 가기</a></>}
+            {error.needKey && <> <a href={KEYS_URL} target="_blank" rel="noreferrer" className="wp-inline-link">키 등록하러 가기</a></>}
           </p>
         )}
       </div>

@@ -46,7 +46,7 @@ export function PublishPanel({ post, canPublish, connected }: { post: PublishSta
   const connectionNotice = !connected && (
     <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
       {post.platform === "blogger" ? "구글 계정을 연결하고 발행할 블로그를 선택해 주세요." : "워드프레스 연결이 필요합니다."}{" "}
-      <a href="/admin/automation/wp/connect" className="font-bold underline">{post.platform === "blogger" ? "블로그 연결·선택하기" : "연결하러 가기"}</a>
+      <a href="/admin/automation/wp/connect" className="wp-inline-link font-bold">{post.platform === "blogger" ? "블로그 연결·선택하기" : "연결하러 가기"}</a>
     </p>
   );
 

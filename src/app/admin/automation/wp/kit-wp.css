@@ -91,4 +91,74 @@
 .kit-wp .wba-article table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
 .kit-wp .wba-article th, .kit-wp .wba-article td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
 .kit-wp .wba-article img { max-width: 100%; border-radius: 14px; }
-.kit-wp .wba-article a { color: var(--wp); text-decoration: underline; }
+.kit-wp .wba-article a { color: var(--wp); }
+
+/* 워드프레스 키트 안 모든 링크 밑줄 없음(주인님 지시 msg_078562280c96, 기본·hover). 글자색은 각 링크의 기존 값 그대로 둔다 */
+.kit-wp a,
+.kit-wp a:hover,
+.kit-wp .ds-cs-kit-slot a.ds-text-link {
+  text-decoration: none;
+}
+/* 문장 안 링크·원고 미리보기 본문 링크·키트 공용 원문 연결 띠의 "원문 보기": 밑줄 대신 색과 무관한 테두리 상자로 구분(WCAG 1.4.1).
+   줄이 바뀌면 줄마다 상자를 닫는다. 원고 HTML과 공용 부품·design.css는 바꾸지 않는다(design.css .ds-cs-kit-slot .ds-text-link가 0,2,0으로 밑줄을 넣어 위에서 0,3,1로 뺀다) */
+.kit-wp :is(a.wp-inline-link, .wba-article a),
+.kit-wp .ds-cs-kit-slot a.ds-text-link {
+  padding: 0 .3em;
+  border: 1px solid #6b86a1;
+  border-radius: .35em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  overflow-wrap: break-word;
+}
+.kit-wp :is(a.wp-inline-link, .wba-article a):hover,
+.kit-wp .ds-cs-kit-slot a.ds-text-link:hover { background: #e0eefb; }
+.kit-wp .wp-inline-link-icon {
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  margin-left: .2em;
+  vertical-align: -.1em;
+}
+
+.kit-wp .wp-sidebar-description { color: #cfe9ff; }
+.kit-wp .wp-sidebar a[aria-current="page"] .wp-sidebar-description { color: #435b76; }
+
+.kit-wp .wp-sidebar-signout {
+  min-height: 44px;
+  border: 1px solid #83a4c1;
+  border-radius: 12px;
+  background: #173858;
+  color: #f0f8ff;
+}
+.kit-wp .wp-sidebar-signout:hover { background: #22496e; }
+
+.kit-wp .wp-sidebar :is(a, button):focus-visible {
+  outline: 2px solid #bae6fd;
+  outline-offset: -2px;
+}
+.kit-wp .wp-sidebar a[aria-current="page"]:focus-visible { outline-color: #174d7d; }
+
+.kit-wp .wp-connect {
+  --muted: #435b76;
+  --launch: #15783d;
+}
+.kit-wp .wp-connect .lp-btn { color: #fff; }
+.kit-wp .wp-connect .lp-btn:hover { background: #126334; }
+.kit-wp .wp-connect-address { overflow-wrap: anywhere; }
+.kit-wp code.wp-connect-address { color: var(--foreground); font-size: .875rem; }
+.kit-wp .wp-connect a.wp-inline-link { color: #174d7d; }
+
+.kit-wp .wp-connect-action {
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid #6b86a1;
+  border-radius: .55rem;
+  background: #fff;
+  color: #174d7d;
+  text-align: left;
+}
+.kit-wp .wp-connect-action:hover { background: #e8f3ff; }
+.kit-wp .wp-connect :is(a, button):focus-visible {
+  outline: 2px solid #174d7d;
+  outline-offset: 2px;
+}
