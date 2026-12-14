@@ -18,6 +18,8 @@ import {
   changedKeysText, departurePreview, formValuesOf, goalPreview, homeContentFailureText, homeContentPageNotice, kmTextToMeters, kstStamp, metersToKmText,
 } from "@/app/admin/home-content/_view/home-content-labels";
 
+// 12-14 주인님 확정 문구로 기본 출항일이 2029-03-15가 됐다(DEC-HOME-HERO-COPY-20261214). 미정 칸 동작은 미정 값을 직접 넣어 본다.
+const TBD_CONTENT: HomeContent = { ...HOME_CONTENT_DEFAULTS, hero: { ...HOME_CONTENT_DEFAULTS.hero, departureDate: "TBD" } };
 const src = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const data = (content: HomeContent, extra: Partial<HomeContentAdminData> = {}): HomeContentAdminData =>
   ({ content, defaults: HOME_CONTENT_DEFAULTS, version: 7, updatedAt: "2026-12-11T05:04:00Z", events: [], ...extra });
@@ -67,7 +69,7 @@ describe("관리자 양식 ↔ 저장 계약", () => {
   });
 
   it("미정이면 날짜 칸이 잠기고 체크돼 있어 보내지 않는다 → 저장값 TBD", () => {
-    const html = form(data(HOME_CONTENT_DEFAULTS));
+    const html = form(data(TBD_CONTENT));
     expect(html).toContain('<input type="checkbox" aria-controls="he-departureDate" checked=""/>');
     expect(html).toMatch(/<input id="he-departureDate" type="date" disabled=""[^>]*name="departureDate" value=""\/>/);
     expect(submitted(html).has("departureDate")).toBe(false);
@@ -152,8 +154,9 @@ describe("화면 글 함수", () => {
     expect(changedKeysText(["hero.zzz"])).toBe("기타");
     expect(changedKeysText([])).toBe("바뀐 칸 없음");
   });
-  it("양식 값은 기본값에서 미정·하루 거리 글로", () => {
-    expect(formValuesOf(HOME_CONTENT_DEFAULTS)).toMatchObject({ departureTbd: true, departureDate: "", trainingDailyKm: "38.5", heroTitleLines: "지구 한 바퀴,\n페달로 잇는\nmission" });
+  it("양식 값은 기본값에서 출항일·하루 거리 글로(미정 값이면 미정 체크)", () => {
+    expect(formValuesOf(HOME_CONTENT_DEFAULTS)).toMatchObject({ departureTbd: false, departureDate: "2029-03-15", trainingDailyKm: "38.5", heroTitleLines: "고희에 떠나는 원더풀 오디세이,\n페달로 지구 한 바퀴를 잇다" });
+    expect(formValuesOf(TBD_CONTENT)).toMatchObject({ departureTbd: true, departureDate: "" });
   });
 });
 
@@ -203,7 +206,7 @@ describe("공개 홈 연결", () => {
   it("공개 읽기 실패·모양 오류면 홈 기본값과 최신콘텐츠 안내를 표시한다", async () => {
     const content = await loadHomeContent(fake({ nope: 1 }));
     const html = renderToStaticMarkup(createElement(ProjectHome, { content }));
-    expect(html).toContain('<h1 id="home-title"><span class="ds-hero-photo-line">지구 한 바퀴,</span> <span class="ds-hero-photo-line"><span class="ds-hero-photo-accent">페달</span>로 잇는</span> <span class="ds-hero-photo-line" lang="en">mission</span></h1>');
+    expect(html).toContain('<h1 id="home-title"><span class="ds-hero-photo-line">고희에 떠나는 원더풀 오디세이,</span> <span class="ds-hero-photo-line"><span class="ds-hero-photo-accent">페달</span>로 지구 한 바퀴를 잇다</span></h1>');
     expect(html).toContain("38,500<small aria-hidden=\"true\">km</small>");
     expect(html).toContain("게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다.");
   });

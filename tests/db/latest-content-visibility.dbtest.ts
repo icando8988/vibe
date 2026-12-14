@@ -327,8 +327,11 @@ describe("최신콘텐츠 R4 자동 노출·노출 중지", () => {
     expect(await chk({ ...stored, hero: { ...noNote, ctaLabel: "보기" } })).toBe("INVALID_SHAPE");
 
     // 지금 공개 읽기(옛 7개 키·옛 안내문) → 앱이 올려 읽으면 새 기본값과 같다
+    // 단 12-14 확정 문구(DEC-HOME-HERO-COPY-20261214)로 바뀐 제목·소개·출항일은 migration 기본 행의 옛 초기값 그대로 보인다
     const pub = async () => ((await run(d, "anon", null, "select public.home_content_public() r")).rows[0] as J).r;
-    expect(parseHomeContent(await pub())).toEqual(HOME_CONTENT_DEFAULTS);
+    const seedHero = { titleLines: stored.hero.titleLines, lead: stored.hero.lead, departureDate: stored.hero.departureDate };
+    expect(seedHero).toEqual({ titleLines: ["지구 한 바퀴,", "페달로 잇는", "mission"], lead: "원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·Threads·Instagram에 남길 계획입니다.", departureDate: "TBD" });
+    expect(parseHomeContent(await pub())).toEqual({ ...HOME_CONTENT_DEFAULTS, hero: { ...HOME_CONTENT_DEFAULTS.hero, ...seedHero } });
     // 관리자 저장(8개 키) → 바뀐 키 기록, 공개에 그대로
     const content = { hero: { ...stored.hero, ctaLabel: "새 글 모아 보기" }, metrics: stored.metrics };
     const saved = await asUser(d, ADMIN, "select public.home_content_admin_save($1::jsonb, 1, null) r", [JSON.stringify(content)]);

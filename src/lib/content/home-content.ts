@@ -60,11 +60,11 @@ export const HOME_CONTENT_LIMITS = {
 export const HOME_CONTENT_DEFAULTS: HomeContent = Object.freeze({
   hero: Object.freeze({
     eyebrow: "Wonderful_Odyssey",
-    titleLines: Object.freeze(["지구 한 바퀴,", "페달로 잇는", "mission"]) as unknown as string[],
+    titleLines: Object.freeze(["고희에 떠나는 원더풀 오디세이,", "페달로 지구 한 바퀴를 잇다"]) as unknown as string[],
     titleAccent: "페달",
-    lead: "원더풀의 자전거 세계일주 도전 계획. 자전거 한 대로 대륙과 마을을 잇는 길을 준비하고, 그 이야기를 블로그·Threads·Instagram에 남길 계획입니다.",
+    lead: "1,000일의 매일 38.5km 훈련을 거쳐 70세에 시작하는 자전거 세계일주. 지구별여행자 원민철이 두 바퀴로 대륙과 마을을 잇는 400일의 여정을 블로그·Threads·Instagram에 기록합니다.",
     departureLabel: "부산항 출항 예정일",
-    departureDate: "TBD",
+    departureDate: "2029-03-15",
     note: "게시가 확인된 글과 채널별 준비 상태는 최신콘텐츠에서 확인할 수 있습니다. 구독·신청 기능은 없습니다.",
     ctaLabel: "최신콘텐츠 보기",
   }),

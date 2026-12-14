@@ -47,6 +47,8 @@ html { scroll-padding-bottom: .6rem; } /* FOCUS-RING-SCROLL: Tab으로 초점이
 .ds-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.2rem; }
 .ds-header .ds-brand { display: inline-flex; align-items: center; gap: .7rem; color: var(--ds-ink); text-decoration: none; font-weight: 800; line-height: 1.3; min-height: 44px; }
 .ds-brand-symbol { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; background: var(--ds-blue); color: white; border-radius: 50%; font-size: 1.7rem; }
+/* 머리줄 기호 안 자전거·지구본 선 그림 크기는 여기 한 곳(원 크기의 78%, 185px 이하 1.5rem 원에도 같은 비율). */
+.ds-brand-logo-svg { width: 78%; height: 78%; display: block; }
 .ds-brand-caption { display: block; font-size: .78rem; color: var(--ds-muted); font-weight: 500; margin-top: .3rem; }
 .ds-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.1rem; }
 .ds-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .15rem; font-weight: 650; text-decoration: none; }
@@ -278,6 +280,12 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 .ds-hero--portrait::before { content: none; }
 .ds-hero--portrait .ds-hero-photo-kicker::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--photo-gold) 25%, transparent); }
 .ds-main .ds-hero--portrait h1 { text-shadow: none; } /* 사이트는 시스템 글꼴만 써서 세리프는 넣지 않음(새 글꼴은 별도 결정) */
+/* HOME-HERO-COPY R2(12-14): 새 확정 문구의 긴 낱말("오디세이,"·"지구별여행자")이 글자 200%·좁은 칸에서 칸보다 넓어 낱말 가운데가 끊겼다.
+   글 칸을 크기 기준 상자로 두고, 칸이 좁을 때만 제목 줄·소개 글자 상한을 칸 폭에 맞춘다(보통 크기·넓은 화면은 상한에 닿지 않아 그대로).
+   글 칸은 flex-basis 26rem으로 폭이 정해져 container 폭 0 함정 없음. 영어 줄은 아래 [lang="en"] 규칙이 뒤에서 우선한다. */
+.ds-hero--portrait .ds-hero-photo-copy { container-type: inline-size; }
+.ds-main .ds-hero--portrait h1 .ds-hero-photo-line { font-size: min(1em, 21cqi); }
+.ds-main .ds-hero--portrait .ds-lead { font-size: min(1.16rem, 15cqi); }
 .ds-main .ds-hero--portrait h1 [lang="en"] { font-size: min(1em, 15vw); } /* R3: 글자 200%·좁은 폭에서 mission 글자 끊김 막음(보통 크기에선 1em 그대로) */
 .ds-hero--portrait .ds-hero-photo-facts { border-top-color: var(--photo-line); }
 .ds-main .ds-hero--portrait .ds-button--primary, .ds-main .ds-hero--portrait .ds-button--secondary { border-radius: 2px; }
@@ -395,6 +403,9 @@ form.ds-editor-fields + h2:is(.ds-admin-profile-password, .ds-admin-profile-logo
 }
 
 .ds-header .ds-brand { flex-shrink: 0; word-break: keep-all; }
+/* 12-14 머리줄 이름 Wonderful Odyssey(Codex-master msg_6bcfafc570ae): 글자 200%·좁은 폭에서 기호+간격 때문에 "Wonde|rful"처럼 낱말 중간이 끊기지 않게, 들어가지 않으면 기호가 한 줄을 쓰고 이름은 낱말 사이에서만 넘어간다(칸보다 긴 낱말만 마지막 수단으로 끊음). 보통 폭은 한 줄 그대로. */
+.ds-header .ds-brand { flex-wrap: wrap; row-gap: .25rem; }
+.ds-header .ds-brand > span[lang] { min-width: 0; overflow-wrap: break-word; }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] { flex-wrap: nowrap; min-width: 0; column-gap: .7rem; }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] > :is(a, form) { flex: none; white-space: nowrap; }
 .ds-header .ds-nav[aria-label="관리자 메뉴"] .ds-brand-caption { min-width: 0; max-width: 9.5rem; line-height: 1.35; margin-top: 0; }
